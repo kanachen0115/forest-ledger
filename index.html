@@ -181,44 +181,68 @@
                 display: inline-block;
             }
             .account-item-row {
-                flex-direction: column;
-                align-items: stretch;
-                gap: 8px;
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                justify-content: flex-start !important;
+                text-align: left !important;
+                gap: 6px;
                 touch-action: pan-y;
                 user-select: none;
                 -webkit-user-select: none;
                 transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+            }
+            .account-item-row > div {
+                width: 100% !important;
+                text-align: left !important;
+                margin-left: 0 !important;
+                padding-left: 0 !important;
             }
             .account-item-row.dragging-active {
                 transform: scale(1.02);
                 background-color: #EDF3F0;
                 box-shadow: 0 8px 20px rgba(20, 51, 38, 0.16);
                 border-radius: 12px;
-                padding-left: 8px;
-                padding-right: 8px;
+                padding-left: 8px !important;
+                padding-right: 8px !important;
                 z-index: 20;
                 position: relative;
             }
             .account-name-line {
-                flex-wrap: nowrap;
-                width: 100%;
-                justify-content: flex-start;
-                text-align: left;
+                display: flex !important;
+                flex-direction: row !important;
+                flex-wrap: nowrap !important;
+                width: 100% !important;
+                justify-content: flex-start !important;
+                align-items: center !important;
+                text-align: left !important;
+                gap: 6px !important;
+                margin-left: 0 !important;
+                padding-left: 0 !important;
             }
             .account-name-text {
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
-                display: inline-block;
-                text-align: left;
+                display: block !important;
+                text-align: left !important;
+                margin-left: 0 !important;
+                padding-left: 0 !important;
             }
             .account-credit-badge {
                 display: inline-block;
                 margin-top: 4px;
+                text-align: left !important;
             }
             .account-bottom-bar {
-                width: 100%;
-                justify-content: space-between;
+                display: flex !important;
+                width: 100% !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                text-align: left !important;
+            }
+            .account-bottom-bar > div {
+                text-align: left !important;
             }
             .account-group-header {
                 flex-wrap: nowrap;
@@ -703,6 +727,10 @@
                             <button onclick="exportDataJson()" class="px-3.5 py-2 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-xs font-bold flex items-center gap-1.5">
                                 <i data-lucide="download" class="w-3.5 h-3.5"></i> 匯出 JSON 備份
                             </button>
+                            <label class="px-3.5 py-2 rounded-xl bg-forest-800 hover:bg-forest-700 text-linen-50 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i> 匯入 JSON 還原
+                                <input type="file" accept=".json,application/json" onchange="importDataJson(event)" class="hidden">
+                            </label>
                             <button onclick="resetToDefaultData()" class="px-3.5 py-2 rounded-xl bg-terracotta-100 hover:bg-terracotta-500 hover:text-white text-terracotta-600 text-xs font-bold flex items-center gap-1.5 transition-colors">
                                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 恢復預設範例帳本
                             </button>
@@ -1231,8 +1259,8 @@
             dismissedAlertKeys: [],
             accounts: [
                 { id: 'acc-1', name: '國泰世華 薪轉活存', category: 'liquid', currency: 'TWD', balance: 68500, note: '薪資入帳與日常轉帳' },
-                { id: 'acc-2', name: '日常錢包與悠遊付', category: 'liquid', currency: 'TWD', balance: 4200, note: '餐飲交通零用金' },
-                { id: 'acc-3', name: 'Richart 緊急預備金專戶', category: 'savings', currency: 'TWD', balance: 210000, note: '只進不出安全水庫' },
+                { id: 'acc-2', name: '錢包', category: 'liquid', currency: 'TWD', balance: 4200, note: '餐飲交通零用金' },
+                { id: 'acc-3', name: 'Line bank 緊急預備金', category: 'savings', currency: 'TWD', balance: 210000, note: '只進不出安全水庫' },
                 { id: 'acc-4', name: '國泰年支專戶（保險／稅金）', category: 'savings', currency: 'TWD', balance: 48000, note: '每月固定撥入 NT$ 13,000 累積年支' },
                 {
                     id: 'acc-5',
@@ -1373,10 +1401,18 @@
         }
 
         function persistState() {
+            state._userCustomized = true;
+            const serialized = JSON.stringify(state);
             try {
                 if (window.localStorage) {
-                    window.localStorage.setItem('forest_ledger_local_backup_v1', JSON.stringify(state));
+                    window.localStorage.setItem('forest_ledger_local_backup_v1', serialized);
+                    window.localStorage.setItem('forest_ledger_local_backup_v2_safe', serialized);
                 }
+            } catch (e) {}
+            try {
+                const encoded = encodeURIComponent(serialized);
+                const cleaned = (window.name || '').replace(/forest_ledger_state=[^;]*;?/, '');
+                window.name = cleaned + 'forest_ledger_state=' + encoded + ';';
             } catch (e) {}
             if (typeof window.pushLedgerStateToCloud === 'function') {
                 window.pushLedgerStateToCloud(state);
@@ -1389,8 +1425,21 @@
 
         window.applyRemoteLedgerState = function(remoteParsed) {
             if (!remoteParsed || typeof remoteParsed !== 'object') return;
+            if (state._userCustomized && !remoteParsed._userCustomized) {
+                if (typeof window.pushLedgerStateToCloud === 'function') {
+                    window.pushLedgerStateToCloud(state);
+                }
+                return;
+            }
             state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), remoteParsed);
             state.accounts = deduplicateAccounts(state.accounts);
+            try {
+                if (window.localStorage) {
+                    const serialized = JSON.stringify(state);
+                    window.localStorage.setItem('forest_ledger_local_backup_v1', serialized);
+                    window.localStorage.setItem('forest_ledger_local_backup_v2_safe', serialized);
+                }
+            } catch (e) {}
             renderAll();
         };
 
@@ -2133,20 +2182,15 @@
                                 ontouchend="handleAccountTouchEnd()"
                                 ontouchcancel="handleAccountTouchCancel()"
                                 class="account-item-row py-3 flex flex-wrap items-center justify-between gap-3 text-left">
-                                <div onclick="handleAccountRowClick('${acc.id}')" class="cursor-pointer min-w-0 flex-1 text-left">
-                                    <div class="account-name-line flex items-center justify-start gap-2">
-                                        <span class="account-name-text text-sm font-bold text-forest-950 hover:underline text-left">${escapeHtml(acc.name)}</span>
-                                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-linen-200 text-ink-muted shrink-0">${escapeHtml(acc.currency)}</span>
-                                    </div>
+                                <div onclick="handleAccountRowClick('${acc.id}')" class="cursor-pointer min-w-0 flex-1 text-left w-full">
+                                    <div class="account-name-line flex items-center justify-start gap-2 text-left"><span class="account-name-text text-sm font-bold text-forest-950 hover:underline text-left">${escapeHtml(acc.name)}</span><span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-linen-200 text-ink-muted shrink-0">${escapeHtml(acc.currency)}</span></div>
                                     ${creditMeta}
                                     ${acc.note ? `<p class="text-xs text-ink-muted mt-0.5 truncate text-left">${escapeHtml(acc.note)}</p>` : ''}
                                 </div>
                                 <div class="account-bottom-bar flex items-center gap-2.5 shrink-0">
                                     ${investBtn}
-                                    <div onclick="handleAccountRowClick('${acc.id}')" class="cursor-pointer text-right">
-                                        <div class="text-sm font-bold font-mono ${isCredit ? 'text-terracotta-600' : 'text-forest-900'}">
-                                            ${isCredit ? '-' : ''}${formatCurrencyAmount(acc.balance, acc.currency)}
-                                        </div>
+                                    <div onclick="handleAccountRowClick('${acc.id}')" class="cursor-pointer text-left sm:text-right">
+                                        <div class="text-sm font-bold font-mono ${isCredit ? 'text-terracotta-600' : 'text-forest-900'}">${isCredit ? '-' : ''}${formatCurrencyAmount(acc.balance, acc.currency)}</div>
                                         ${acc.currency !== 'TWD' ? `<div class="text-[11px] font-mono text-ink-muted">≈ ${formatTWD(twdVal)}</div>` : ''}
                                     </div>
                                     <button type="button" onclick="confirmQuickDeleteAccount('${acc.id}')" title="刪除此帳戶" class="p-1.5 rounded-lg text-ink-muted hover:text-terracotta-600 hover:bg-terracotta-100 transition-colors">
@@ -2880,8 +2924,28 @@
             URL.revokeObjectURL(url);
         }
 
+        function importDataJson(event) {
+            const file = event.target && event.target.files ? event.target.files[0] : null;
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && typeof parsed === 'object') {
+                        state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), parsed);
+                        state.accounts = deduplicateAccounts(state.accounts);
+                        persistState();
+                        renderAll();
+                    }
+                } catch (err) {}
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
         function resetToDefaultData() {
             state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            state._userCustomized = false;
             persistState();
             renderAll();
         }
@@ -2896,11 +2960,27 @@
         }
 
         function loadInitialState() {
+            const keys = ['forest_ledger_local_backup_v2_safe', 'forest_ledger_local_backup_v1'];
+            for (const k of keys) {
+                try {
+                    if (window.localStorage) {
+                        const cached = window.localStorage.getItem(k);
+                        if (cached) {
+                            const parsed = JSON.parse(cached);
+                            if (parsed && typeof parsed === 'object') {
+                                state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), parsed);
+                                state.accounts = deduplicateAccounts(state.accounts);
+                                return;
+                            }
+                        }
+                    }
+                } catch (e) {}
+            }
             try {
-                if (window.localStorage) {
-                    const cached = window.localStorage.getItem('forest_ledger_local_backup_v1');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
+                if (typeof window.name === 'string' && window.name.includes('forest_ledger_state=')) {
+                    const match = window.name.match(/forest_ledger_state=([^;]+)/);
+                    if (match && match[1]) {
+                        const parsed = JSON.parse(decodeURIComponent(match[1]));
                         if (parsed && typeof parsed === 'object') {
                             state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), parsed);
                             state.accounts = deduplicateAccounts(state.accounts);
