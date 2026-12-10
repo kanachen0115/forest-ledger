@@ -184,17 +184,33 @@
                 flex-direction: column;
                 align-items: stretch;
                 gap: 8px;
+                touch-action: pan-y;
+                user-select: none;
+                -webkit-user-select: none;
+                transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+            }
+            .account-item-row.dragging-active {
+                transform: scale(1.02);
+                background-color: #EDF3F0;
+                box-shadow: 0 8px 20px rgba(20, 51, 38, 0.16);
+                border-radius: 12px;
+                padding-left: 8px;
+                padding-right: 8px;
+                z-index: 20;
+                position: relative;
             }
             .account-name-line {
                 flex-wrap: nowrap;
                 width: 100%;
+                justify-content: flex-start;
+                text-align: left;
             }
             .account-name-text {
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
-                display: block;
-                width: 100%;
+                display: inline-block;
+                text-align: left;
             }
             .account-credit-badge {
                 display: inline-block;
@@ -982,20 +998,54 @@
         import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'forest-ledger-standalone';
+        const CONFIG_STORAGE_KEY = 'forest_ledger_fb_cfg_v1';
+        const ROOM_STORAGE_KEY = 'forest_ledger_room_id_v1';
         let db = null;
         let auth = null;
         let currentUser = null;
         let activeRoomId = null;
         let unsubscribeLedger = null;
         let isApplyingRemoteUpdate = false;
+        let hasLoadedCloudData = false;
         let syncSaveTimer = null;
+
+        function readSavedString(key) {
+            try {
+                if (typeof window.name === 'string' && window.name.includes(key + '=')) {
+                    const match = window.name.match(new RegExp(key + '=([^;]+)'));
+                    if (match && match[1]) return decodeURIComponent(match[1]);
+                }
+            } catch (e) {}
+            try {
+                return window.localStorage ? window.localStorage.getItem(key) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function writeSavedString(key, val) {
+            try {
+                const encoded = encodeURIComponent(val);
+                const cleaned = (window.name || '').replace(new RegExp(key + '=[^;]*;?'), '');
+                window.name = cleaned + key + '=' + encoded + ';';
+            } catch (e) {}
+            try {
+                if (window.localStorage) window.localStorage.setItem(key, val);
+            } catch (e) {}
+        }
 
         function getInitialRoomIdFromUrlOrUser(uid) {
             try {
                 const params = new URLSearchParams(window.location.search);
                 const urlRoom = (params.get('ledger') || '').trim();
-                if (urlRoom) return urlRoom;
+                if (urlRoom) {
+                    writeSavedString(ROOM_STORAGE_KEY, urlRoom);
+                    return urlRoom;
+                }
             } catch (e) {}
+            const savedRoom = readSavedString(ROOM_STORAGE_KEY);
+            if (savedRoom) return savedRoom;
+            writeSavedString(ROOM_STORAGE_KEY, uid);
             return uid;
         }
 
@@ -1020,12 +1070,15 @@
                 unsubscribeLedger = null;
             }
             activeRoomId = roomId;
-            updateSyncStatusUI('● 雲端即時同步已連線（電腦與手機自動互通）', true);
+            hasLoadedCloudData = false;
+            writeSavedString(ROOM_STORAGE_KEY, roomId);
+            updateSyncStatusUI('● 正在讀取您的雲端帳本資料...', true);
 
             const ledgerDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'forest_ledgers', roomId);
 
             getDoc(ledgerDocRef).then((snap) => {
                 if (!snap.exists() && typeof window.getLedgerStateSnapshot === 'function') {
+                    hasLoadedCloudData = true;
                     setDoc(ledgerDocRef, {
                         payload: JSON.stringify(window.getLedgerStateSnapshot()),
                         updatedAt: Date.now()
@@ -1039,6 +1092,7 @@
                 if (!data || !data.payload) return;
                 try {
                     const remoteState = JSON.parse(data.payload);
+                    hasLoadedCloudData = true;
                     isApplyingRemoteUpdate = true;
                     if (typeof window.applyRemoteLedgerState === 'function') {
                         window.applyRemoteLedgerState(remoteState);
@@ -1060,10 +1114,10 @@
         }
 
         window.pushLedgerStateToCloud = function(latestState) {
-            if (isApplyingRemoteUpdate || !db || !currentUser || !activeRoomId) return;
+            if (isApplyingRemoteUpdate || !db || !currentUser || !activeRoomId || !hasLoadedCloudData) return;
             clearTimeout(syncSaveTimer);
             syncSaveTimer = setTimeout(() => {
-                if (!db || !currentUser || !activeRoomId) return;
+                if (!db || !currentUser || !activeRoomId || !hasLoadedCloudData) return;
                 const ledgerDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'forest_ledgers', activeRoomId);
                 setDoc(ledgerDocRef, {
                     payload: JSON.stringify(latestState),
@@ -1107,7 +1161,7 @@
                     updateSyncStatusUI('格式不完整：請確認包含 apiKey 與 projectId', false);
                     return;
                 }
-                window.name = 'FB_CFG:' + JSON.stringify(parsed);
+                writeSavedString(CONFIG_STORAGE_KEY, JSON.stringify(parsed));
                 location.reload();
             } catch (e) {
                 updateSyncStatusUI('JSON 格式錯誤，請確認屬性名稱都有雙引號', false);
@@ -1118,9 +1172,10 @@
             if (typeof __firebase_config !== 'undefined') {
                 return JSON.parse(__firebase_config);
             }
-            if (typeof window.name === 'string' && window.name.startsWith('FB_CFG:')) {
+            const savedCfg = readSavedString(CONFIG_STORAGE_KEY);
+            if (savedCfg) {
                 try {
-                    return JSON.parse(window.name.slice(7));
+                    return JSON.parse(savedCfg);
                 } catch (e) {}
             }
             return null;
@@ -1318,6 +1373,11 @@
         }
 
         function persistState() {
+            try {
+                if (window.localStorage) {
+                    window.localStorage.setItem('forest_ledger_local_backup_v1', JSON.stringify(state));
+                }
+            } catch (e) {}
             if (typeof window.pushLedgerStateToCloud === 'function') {
                 window.pushLedgerStateToCloud(state);
             }
@@ -2046,13 +2106,11 @@
 
                 const rowsHtml = list.length === 0
                     ? '<div class="py-4 text-center text-xs text-ink-muted">尚無此類別帳戶，點擊右上角「新增帳戶／卡片」建立</div>'
-                    : list.map((acc, idx) => {
+                    : list.map((acc) => {
                         const twdVal = toTWD(acc.balance, acc.currency);
                         const isInvest = acc.category === 'investment';
                         const isCredit = acc.category === 'credit';
                         const holdingsCount = Array.isArray(acc.holdings) ? acc.holdings.length : 0;
-                        const isFirst = idx === 0;
-                        const isLast = idx === list.length - 1;
 
                         const creditMeta = isCredit && (acc.statementDay || acc.dueDay)
                             ? `<span class="account-credit-badge text-[11px] px-2 py-0.5 rounded-md bg-terracotta-100 text-terracotta-600 font-medium">結帳 ${acc.statementDay || '-'} 日・繳款 ${acc.dueDay || '-'} 日</span>`
@@ -2063,28 +2121,29 @@
                             : '';
 
                         return `
-                            <div class="account-item-row py-3 flex flex-wrap items-center justify-between gap-3">
-                                <div class="flex items-center gap-2 min-w-0 flex-1">
-                                    <div class="flex flex-col gap-0.5 shrink-0">
-                                        <button type="button" onclick="moveAccountOrder('${acc.id}', -1)" ${isFirst ? 'disabled' : ''} title="往上移動" class="p-1 rounded bg-linen-200 hover:bg-linen-300 disabled:opacity-30 text-forest-900 transition-colors">
-                                            <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
-                                        </button>
-                                        <button type="button" onclick="moveAccountOrder('${acc.id}', 1)" ${isLast ? 'disabled' : ''} title="往下移動" class="p-1 rounded bg-linen-200 hover:bg-linen-300 disabled:opacity-30 text-forest-900 transition-colors">
-                                            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
-                                        </button>
+                            <div
+                                data-acc-id="${acc.id}"
+                                data-acc-cat="${acc.category}"
+                                draggable="true"
+                                ondragstart="handleAccountDragStart(event, '${acc.id}')"
+                                ondragover="handleAccountDragOver(event)"
+                                ondrop="handleAccountDrop(event, '${acc.id}')"
+                                ontouchstart="handleAccountTouchStart(event, this, '${acc.id}', '${acc.category}')"
+                                ontouchmove="handleAccountTouchMove(event)"
+                                ontouchend="handleAccountTouchEnd()"
+                                ontouchcancel="handleAccountTouchCancel()"
+                                class="account-item-row py-3 flex flex-wrap items-center justify-between gap-3 text-left">
+                                <div onclick="handleAccountRowClick('${acc.id}')" class="cursor-pointer min-w-0 flex-1 text-left">
+                                    <div class="account-name-line flex items-center justify-start gap-2">
+                                        <span class="account-name-text text-sm font-bold text-forest-950 hover:underline text-left">${escapeHtml(acc.name)}</span>
+                                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-linen-200 text-ink-muted shrink-0">${escapeHtml(acc.currency)}</span>
                                     </div>
-                                    <div onclick="openAccountModal('${acc.id}')" class="cursor-pointer min-w-0 flex-1">
-                                        <div class="account-name-line flex flex-wrap items-center gap-2">
-                                            <span class="account-name-text text-sm font-bold text-forest-950 hover:underline">${escapeHtml(acc.name)}</span>
-                                            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-linen-200 text-ink-muted shrink-0">${escapeHtml(acc.currency)}</span>
-                                        </div>
-                                        ${creditMeta}
-                                        ${acc.note ? `<p class="text-xs text-ink-muted mt-0.5 truncate">${escapeHtml(acc.note)}</p>` : ''}
-                                    </div>
+                                    ${creditMeta}
+                                    ${acc.note ? `<p class="text-xs text-ink-muted mt-0.5 truncate text-left">${escapeHtml(acc.note)}</p>` : ''}
                                 </div>
                                 <div class="account-bottom-bar flex items-center gap-2.5 shrink-0">
                                     ${investBtn}
-                                    <div onclick="openAccountModal('${acc.id}')" class="cursor-pointer text-right">
+                                    <div onclick="handleAccountRowClick('${acc.id}')" class="cursor-pointer text-right">
                                         <div class="text-sm font-bold font-mono ${isCredit ? 'text-terracotta-600' : 'text-forest-900'}">
                                             ${isCredit ? '-' : ''}${formatCurrencyAmount(acc.balance, acc.currency)}
                                         </div>
@@ -2109,7 +2168,7 @@
                                     ${g.key === 'credit' ? '-' : ''}${formatTWD(subtotal)}
                                 </span>
                             </div>
-                            <p class="text-[11px] text-ink-muted">${g.desc}</p>
+                            <p class="text-[11px] text-ink-muted">${g.desc}（手機長按帳戶可上下拖曳排序）</p>
                         </div>
                         <div class="divide-y divide-linen-200">${rowsHtml}</div>
                     </div>
@@ -2579,25 +2638,106 @@
             renderAll();
         }
 
-        function moveAccountOrder(accId, direction) {
-            const target = state.accounts.find(a => a.id === accId);
-            if (!target) return;
-            const sameCatIndices = [];
-            state.accounts.forEach((a, i) => {
-                if (a.category === target.category) sameCatIndices.push(i);
-            });
-            const posInGroup = sameCatIndices.indexOf(state.accounts.indexOf(target));
-            const swapPos = posInGroup + direction;
-            if (swapPos < 0 || swapPos >= sameCatIndices.length) return;
+        let draggedAccountId = null;
+        let touchDragState = { timer: null, active: false, el: null, accId: null, category: null, suppressClick: false };
 
-            const idxA = sameCatIndices[posInGroup];
-            const idxB = sameCatIndices[swapPos];
-            const temp = state.accounts[idxA];
-            state.accounts[idxA] = state.accounts[idxB];
-            state.accounts[idxB] = temp;
-
+        function reorderAccountsByIds(sourceId, targetId) {
+            if (!sourceId || !targetId || sourceId === targetId) return false;
+            const srcIdx = state.accounts.findIndex(a => a.id === sourceId);
+            const tgtIdx = state.accounts.findIndex(a => a.id === targetId);
+            if (srcIdx === -1 || tgtIdx === -1) return false;
+            if (state.accounts[srcIdx].category !== state.accounts[tgtIdx].category) return false;
+            const [moved] = state.accounts.splice(srcIdx, 1);
+            state.accounts.splice(tgtIdx, 0, moved);
             persistState();
-            renderAll();
+            return true;
+        }
+
+        function handleAccountRowClick(accId) {
+            if (touchDragState.suppressClick) {
+                touchDragState.suppressClick = false;
+                return;
+            }
+            openAccountModal(accId);
+        }
+
+        function handleAccountDragStart(e, accId) {
+            draggedAccountId = accId;
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', accId);
+            }
+        }
+
+        function handleAccountDragOver(e) {
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleAccountDrop(e, targetAccId) {
+            e.preventDefault();
+            const sourceId = draggedAccountId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : null);
+            draggedAccountId = null;
+            if (reorderAccountsByIds(sourceId, targetAccId)) {
+                renderAll();
+            }
+        }
+
+        function handleAccountTouchStart(e, el, accId, category) {
+            if (!e.touches || e.touches.length !== 1) return;
+            clearTimeout(touchDragState.timer);
+            touchDragState.active = false;
+            touchDragState.el = el;
+            touchDragState.accId = accId;
+            touchDragState.category = category;
+            touchDragState.timer = setTimeout(() => {
+                touchDragState.active = true;
+                touchDragState.suppressClick = true;
+                el.classList.add('dragging-active');
+                if (navigator.vibrate) navigator.vibrate(25);
+            }, 350);
+        }
+
+        function handleAccountTouchMove(e) {
+            if (!touchDragState.active) {
+                clearTimeout(touchDragState.timer);
+                return;
+            }
+            if (!e.touches || e.touches.length === 0) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            const underEl = document.elementFromPoint(touch.clientX, touch.clientY);
+            const targetRow = underEl ? underEl.closest('.account-item-row') : null;
+            if (targetRow && targetRow !== touchDragState.el) {
+                const targetId = targetRow.getAttribute('data-acc-id');
+                const targetCat = targetRow.getAttribute('data-acc-cat');
+                if (targetCat === touchDragState.category && reorderAccountsByIds(touchDragState.accId, targetId)) {
+                    renderAccountsPage();
+                    const newActiveEl = document.querySelector(`.account-item-row[data-acc-id="${touchDragState.accId}"]`);
+                    if (newActiveEl) {
+                        newActiveEl.classList.add('dragging-active');
+                        touchDragState.el = newActiveEl;
+                    }
+                }
+            }
+        }
+
+        function handleAccountTouchEnd() {
+            clearTimeout(touchDragState.timer);
+            if (touchDragState.active) {
+                if (touchDragState.el) touchDragState.el.classList.remove('dragging-active');
+                touchDragState.active = false;
+                renderAll();
+                setTimeout(() => { touchDragState.suppressClick = false; }, 150);
+            }
+            touchDragState.el = null;
+        }
+
+        function handleAccountTouchCancel() {
+            clearTimeout(touchDragState.timer);
+            if (touchDragState.el) touchDragState.el.classList.remove('dragging-active');
+            touchDragState.active = false;
+            touchDragState.el = null;
         }
 
         function openWeeklySettingModal() {
@@ -2756,6 +2896,19 @@
         }
 
         function loadInitialState() {
+            try {
+                if (window.localStorage) {
+                    const cached = window.localStorage.getItem('forest_ledger_local_backup_v1');
+                    if (cached) {
+                        const parsed = JSON.parse(cached);
+                        if (parsed && typeof parsed === 'object') {
+                            state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), parsed);
+                            state.accounts = deduplicateAccounts(state.accounts);
+                            return;
+                        }
+                    }
+                }
+            } catch (e) {}
             state = JSON.parse(JSON.stringify(DEFAULT_DATA));
             state.accounts = deduplicateAccounts(state.accounts);
         }
