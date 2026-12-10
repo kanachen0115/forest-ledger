@@ -3026,26 +3026,6 @@
             state = JSON.parse(JSON.stringify(DEFAULT_DATA));
             state.accounts = migrateAccountNames(deduplicateAccounts(state.accounts));
         }
-                        }
-                    }
-                } catch (e) {}
-            }
-            try {
-                if (typeof window.name === 'string' && window.name.includes('forest_ledger_state=')) {
-                    const match = window.name.match(/forest_ledger_state=([^;]+)/);
-                    if (match && match[1]) {
-                        const parsed = JSON.parse(decodeURIComponent(match[1]));
-                        if (parsed && typeof parsed === 'object') {
-                            state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), parsed);
-                            state.accounts = deduplicateAccounts(state.accounts);
-                            return;
-                        }
-                    }
-                }
-            } catch (e) {}
-            state = JSON.parse(JSON.stringify(DEFAULT_DATA));
-            state.accounts = deduplicateAccounts(state.accounts);
-        }
 
         function renderAll() {
             renderTopPriorityAlerts();
