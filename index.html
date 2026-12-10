@@ -2034,10 +2034,10 @@
             if (!container) return;
 
             const groups = [
-                { key: 'liquid', title: '1. 流動資產', desc: '現金、薪轉活存、日常支付工具' },
-                { key: 'savings', title: '2. 存款資產', desc: '緊急預備金專戶、年支專戶、定存' },
-                { key: 'investment', title: '3. 投資資產', desc: '台股、美股、基金、加密貨幣（支援多標的加倉與調整）' },
-                { key: 'credit', title: '4. 負債總額', desc: '信用卡本期未繳帳單與貸款' }
+                { key: 'liquid', title: '1. 流動資產', desc: '現金、日常活存與行動支付帳戶' },
+                { key: 'savings', title: '2. 存款資產', desc: '緊急預備金專戶、年支專戶與定存' },
+                { key: 'investment', title: '3. 投資資產', desc: '台股、美股、基金與加密貨幣部位' },
+                { key: 'credit', title: '4. 負債總額', desc: '信用卡未繳帳單與貸款明細' }
             ];
 
             container.innerHTML = groups.map(g => {
@@ -2045,12 +2045,14 @@
                 const subtotal = list.reduce((s, a) => s + toTWD(a.balance, a.currency), 0);
 
                 const rowsHtml = list.length === 0
-                    ? '<div class="py-4 text-center text-xs text-ink-muted">尚無此類別帳戶，可點擊右上角「新增帳戶／卡片」建立</div>'
-                    : list.map(acc => {
+                    ? '<div class="py-4 text-center text-xs text-ink-muted">尚無此類別帳戶，點擊右上角「新增帳戶／卡片」建立</div>'
+                    : list.map((acc, idx) => {
                         const twdVal = toTWD(acc.balance, acc.currency);
                         const isInvest = acc.category === 'investment';
                         const isCredit = acc.category === 'credit';
                         const holdingsCount = Array.isArray(acc.holdings) ? acc.holdings.length : 0;
+                        const isFirst = idx === 0;
+                        const isLast = idx === list.length - 1;
 
                         const creditMeta = isCredit && (acc.statementDay || acc.dueDay)
                             ? `<span class="account-credit-badge text-[11px] px-2 py-0.5 rounded-md bg-terracotta-100 text-terracotta-600 font-medium">結帳 ${acc.statementDay || '-'} 日・繳款 ${acc.dueDay || '-'} 日</span>`
@@ -2062,13 +2064,23 @@
 
                         return `
                             <div class="account-item-row py-3 flex flex-wrap items-center justify-between gap-3">
-                                <div onclick="openAccountModal('${acc.id}')" class="cursor-pointer min-w-0 flex-1">
-                                    <div class="account-name-line flex flex-wrap items-center gap-2">
-                                        <span class="account-name-text text-sm font-bold text-forest-950 hover:underline">${escapeHtml(acc.name)}</span>
-                                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-linen-200 text-ink-muted shrink-0">${escapeHtml(acc.currency)}</span>
+                                <div class="flex items-center gap-2 min-w-0 flex-1">
+                                    <div class="flex flex-col gap-0.5 shrink-0">
+                                        <button type="button" onclick="moveAccountOrder('${acc.id}', -1)" ${isFirst ? 'disabled' : ''} title="往上移動" class="p-1 rounded bg-linen-200 hover:bg-linen-300 disabled:opacity-30 text-forest-900 transition-colors">
+                                            <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        <button type="button" onclick="moveAccountOrder('${acc.id}', 1)" ${isLast ? 'disabled' : ''} title="往下移動" class="p-1 rounded bg-linen-200 hover:bg-linen-300 disabled:opacity-30 text-forest-900 transition-colors">
+                                            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                                        </button>
                                     </div>
-                                    ${creditMeta}
-                                    ${acc.note ? `<p class="text-xs text-ink-muted mt-0.5 truncate">${escapeHtml(acc.note)}</p>` : ''}
+                                    <div onclick="openAccountModal('${acc.id}')" class="cursor-pointer min-w-0 flex-1">
+                                        <div class="account-name-line flex flex-wrap items-center gap-2">
+                                            <span class="account-name-text text-sm font-bold text-forest-950 hover:underline">${escapeHtml(acc.name)}</span>
+                                            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-linen-200 text-ink-muted shrink-0">${escapeHtml(acc.currency)}</span>
+                                        </div>
+                                        ${creditMeta}
+                                        ${acc.note ? `<p class="text-xs text-ink-muted mt-0.5 truncate">${escapeHtml(acc.note)}</p>` : ''}
+                                    </div>
                                 </div>
                                 <div class="account-bottom-bar flex items-center gap-2.5 shrink-0">
                                     ${investBtn}
@@ -2563,6 +2575,27 @@
 
         function confirmQuickDeleteAccount(accId) {
             state.accounts = state.accounts.filter(a => a.id !== accId);
+            persistState();
+            renderAll();
+        }
+
+        function moveAccountOrder(accId, direction) {
+            const target = state.accounts.find(a => a.id === accId);
+            if (!target) return;
+            const sameCatIndices = [];
+            state.accounts.forEach((a, i) => {
+                if (a.category === target.category) sameCatIndices.push(i);
+            });
+            const posInGroup = sameCatIndices.indexOf(state.accounts.indexOf(target));
+            const swapPos = posInGroup + direction;
+            if (swapPos < 0 || swapPos >= sameCatIndices.length) return;
+
+            const idxA = sameCatIndices[posInGroup];
+            const idxB = sameCatIndices[swapPos];
+            const temp = state.accounts[idxA];
+            state.accounts[idxA] = state.accounts[idxB];
+            state.accounts[idxB] = temp;
+
             persistState();
             renderAll();
         }
