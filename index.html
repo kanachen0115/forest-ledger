@@ -1446,7 +1446,7 @@
                 return;
             }
             state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), remoteParsed);
-            state.accounts = deduplicateAccounts(state.accounts);
+            state.accounts = migrateAccountNames(deduplicateAccounts(state.accounts));
             try {
                 if (window.localStorage) {
                     const serialized = JSON.stringify(state);
@@ -2973,6 +2973,26 @@
             });
         }
 
+        function migrateAccountNames(list) {
+            let changed = false;
+            const updated = (list || []).map(acc => {
+                if (!acc) return acc;
+                if (acc.name === '日常錢包與悠遊付') {
+                    changed = true;
+                    return Object.assign({}, acc, { name: '錢包' });
+                }
+                if (acc.name === 'Richart 緊急預備金專戶') {
+                    changed = true;
+                    return Object.assign({}, acc, { name: 'Line bank 緊急預備金' });
+                }
+                return acc;
+            });
+            if (changed) {
+                setTimeout(() => { persistState(); }, 100);
+            }
+            return updated;
+        }
+
         function loadInitialState() {
             const keys = ['forest_ledger_local_backup_v2_safe', 'forest_ledger_local_backup_v1'];
             for (const k of keys) {
@@ -2983,9 +3003,29 @@
                             const parsed = JSON.parse(cached);
                             if (parsed && typeof parsed === 'object') {
                                 state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), parsed);
-                                state.accounts = deduplicateAccounts(state.accounts);
+                                state.accounts = migrateAccountNames(deduplicateAccounts(state.accounts));
                                 return;
                             }
+                        }
+                    }
+                } catch (e) {}
+            }
+            try {
+                if (typeof window.name === 'string' && window.name.includes('forest_ledger_state=')) {
+                    const match = window.name.match(/forest_ledger_state=([^;]+)/);
+                    if (match && match[1]) {
+                        const parsed = JSON.parse(decodeURIComponent(match[1]));
+                        if (parsed && typeof parsed === 'object') {
+                            state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), parsed);
+                            state.accounts = migrateAccountNames(deduplicateAccounts(state.accounts));
+                            return;
+                        }
+                    }
+                }
+            } catch (e) {}
+            state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            state.accounts = migrateAccountNames(deduplicateAccounts(state.accounts));
+        }
                         }
                     }
                 } catch (e) {}
