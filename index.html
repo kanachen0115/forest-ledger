@@ -2303,22 +2303,24 @@
 
                 return `
                     <div class="py-3">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div class="min-w-0">
-                                <div class="text-sm font-bold text-forest-950 truncate">${escapeHtml(h.symbol)}</div>
-                                <div class="text-xs text-ink-muted font-mono">持有數量：${Number(h.qty || 0).toLocaleString('en-US', { maximumFractionDigits: 6 })}</div>
+                                <div class="text-sm font-bold text-forest-950 break-words">${escapeHtml(h.symbol)}</div>
+                                <div class="text-xs text-ink-muted font-mono mt-0.5">持有數量：${Number(h.qty || 0).toLocaleString('en-US', { maximumFractionDigits: 6 })}</div>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="flex items-center justify-between sm:justify-end gap-1.5 shrink-0 pt-1 sm:pt-0">
                                 <span class="text-sm font-bold font-mono text-forest-900 mr-1">${formatCurrencyAmount(h.value, acc.currency)}</span>
-                                <button type="button" onclick="startHoldingAdjust('add', '${acc.id}', '${h.id}')" class="px-2 py-1 rounded-lg bg-amberwarm-100 hover:bg-amberwarm-500 text-amberwarm-600 hover:text-forest-950 text-xs font-bold transition-colors">
-                                    + 加倉
-                                </button>
-                                <button type="button" onclick="startHoldingAdjust('edit', '${acc.id}', '${h.id}')" title="修改數量與總金額" class="p-1.5 rounded-lg bg-linen-200 hover:bg-linen-300 text-ink transition-colors">
-                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                                </button>
-                                <button type="button" onclick="removeHoldingItem('${acc.id}', '${h.id}')" title="刪除標的" class="p-1.5 rounded-lg text-ink-muted hover:text-terracotta-600 hover:bg-terracotta-100 transition-colors">
-                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                </button>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="startHoldingAdjust('add', '${acc.id}', '${h.id}')" class="px-2 py-1 rounded-lg bg-amberwarm-100 hover:bg-amberwarm-500 text-amberwarm-600 hover:text-forest-950 text-xs font-bold transition-colors">
+                                        + 加倉
+                                    </button>
+                                    <button type="button" onclick="startHoldingAdjust('edit', '${acc.id}', '${h.id}')" title="修改數量與總金額" class="p-1.5 rounded-lg bg-linen-200 hover:bg-linen-300 text-ink transition-colors">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button type="button" onclick="removeHoldingItem('${acc.id}', '${h.id}')" title="刪除標的" class="p-1.5 rounded-lg text-ink-muted hover:text-terracotta-600 hover:bg-terracotta-100 transition-colors">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                         ${adjustFormHtml}
