@@ -566,9 +566,9 @@
                     <div>
                         <h2 class="text-base font-bold flex items-center gap-1.5 text-amber-400">
                             <i data-lucide="cloud-lightning" class="w-4 h-4"></i>
-                            <span>手機與電腦・全自動雲端同步</span>
+                            <span>手機與電腦・全自動雲端同步（GitHub 私密空間）</span>
                         </h2>
-                        <p class="text-xs text-linen-300/85 mt-1 leading-relaxed">免註冊帳號！只要在兩台裝置綁定同一組「雲端同步房間 ID」，以後每次記帳都會自動同步、開啟網頁自動更新。</p>
+                        <p class="text-xs text-linen-300/85 mt-1 leading-relaxed">使用你自己的 GitHub 帳號私密 Gist 同步，完全免費、資料不外流且 100% 穩定不限流。首次使用請先產生一組勾選 <code class="px-1 py-0.5 rounded bg-forest-900 text-amber-300">gist</code> 權限的 GitHub Token。</p>
                     </div>
                 </div>
 
@@ -577,11 +577,21 @@
                         <span class="text-linen-300">目前同步狀態：</span>
                         <span id="cloudSyncStatusBadge" class="font-bold text-amber-400">尚未綁定雲端房間</span>
                     </div>
-                    <div class="flex flex-col sm:flex-row gap-2">
-                        <input type="text" id="cloudSyncIdInput" placeholder="輸入雲端同步 ID（或點右方建立雲端同步房間）" class="flex-1 px-3 py-2 rounded-xl bg-forest-950 border border-forest-700 text-xs font-mono text-linen-50 placeholder-linen-300/40 focus:outline-none focus:border-amber-400">
-                        <div class="flex gap-1.5 shrink-0">
-                            <button type="button" onclick="copyCloudSyncId()" class="px-3 py-2 rounded-xl bg-forest-700 hover:bg-forest-600 text-linen-50 text-xs font-semibold transition">複製 ID</button>
-                            <button type="button" onclick="createNewCloudSyncRoom()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-forest-950 text-xs font-bold transition">建立雲端同步房間</button>
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[11px] text-linen-300/80">1. GitHub Token（需勾選 gist 權限）</label>
+                            <a href="https://github.com/settings/tokens/new?scopes=gist&description=森活帳本雲端同步" target="_blank" rel="noopener noreferrer" class="text-[11px] text-amber-400 underline hover:text-amber-300">點此一鍵前往 GitHub 產生 Token →</a>
+                        </div>
+                        <input type="password" id="cloudGithubTokenInput" onchange="saveGithubTokenInput()" placeholder="貼上 ghp_... 或 github_pat_... 開頭的 Token" class="w-full px-3 py-2 rounded-xl bg-forest-950 border border-forest-700 text-xs font-mono text-linen-50 placeholder-linen-300/40 focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[11px] text-linen-300/80">2. 雲端同步房間 ID（Gist ID）</label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="text" id="cloudSyncIdInput" placeholder="輸入雲端同步 ID（或點右方建立雲端同步房間）" class="flex-1 px-3 py-2 rounded-xl bg-forest-950 border border-forest-700 text-xs font-mono text-linen-50 placeholder-linen-300/40 focus:outline-none focus:border-amber-400">
+                            <div class="flex gap-1.5 shrink-0">
+                                <button type="button" onclick="copyCloudSyncId()" class="px-3 py-2 rounded-xl bg-forest-700 hover:bg-forest-600 text-linen-50 text-xs font-semibold transition">複製 ID</button>
+                                <button type="button" onclick="createNewCloudSyncRoom()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-forest-950 text-xs font-bold transition">建立雲端同步房間</button>
+                            </div>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2 pt-1">
@@ -903,6 +913,7 @@
         // ==================== 1. 狀態與預設資料結構 ====================
         const STORAGE_KEY = 'forest_ledger_v3_data';
         const CLOUD_SYNC_ID_KEY = 'forest_ledger_cloud_sync_id';
+        const CLOUD_GH_TOKEN_KEY = 'forest_ledger_gh_token';
 
         const defaultData = {
             updatedAt: 0,
@@ -915,30 +926,30 @@
             annualTarget: 150000,
             dismissedAlerts: [],
             accounts: [
-                { id: 'acc_wallet', name: '隨身錢包現金', category: 'liquid', currency: 'TWD', balance: 4500, note: '每週生活費扣款帳戶', holdings: [] },
-                { id: 'acc_main', name: '主力薪轉活存', category: 'liquid', currency: 'TWD', balance: 68000, note: '日常轉帳與繳費主力戶', holdings: [] },
-                { id: 'acc_emergency', name: 'Line bank 緊急預備金', category: 'savings', currency: 'TWD', balance: 185000, note: '雷打不動緊急預備金專戶', holdings: [] },
-                { id: 'acc_annual', name: '年支專用帳戶', category: 'savings', currency: 'TWD', balance: 52000, note: '保險、稅金與年度大額支出', holdings: [] },
+                { id: 'acc_wallet', name: '日常錢包（生活費）', category: 'liquid', currency: 'TWD', balance: 4500, note: '每週生活費扣款主力' },
+                { id: 'acc_cathay', name: '國泰世華活存', category: 'liquid', currency: 'TWD', balance: 68000, note: '薪轉與日常自動扣繳' },
+                { id: 'acc_emergency', name: 'Line bank 緊急預備金', category: 'savings', currency: 'TWD', balance: 185000, note: '雷打不動緊急預備金專戶' },
+                { id: 'acc_annual', name: '富邦年支專戶', category: 'savings', currency: 'TWD', balance: 62000, note: '保險費、稅金、旅遊預留' },
                 {
-                    id: 'acc_invest',
-                    name: '證券與加密資產戶',
-                    category: 'investment',
-                    currency: 'USD',
-                    balance: 500,
-                    note: '台股、美股與加密貨幣持倉',
+                    id: 'acc_invest_tw', name: '元大證券台股戶', category: 'investment', currency: 'TWD', balance: 15000, note: '長期指數投資',
                     holdings: [
-                        { id: 'h_1', market: 'TW', symbol: '006208', shares: 1000, price: 112.5 },
-                        { id: 'h_2', market: 'US', symbol: 'VOO', shares: 2.5, price: 545.0 },
-                        { id: 'h_3', market: 'CRYPTO', symbol: 'USDT', shares: 1200, price: 1 }
+                        { id: 'h_006208', market: 'TW', symbol: '006208', shares: 2000, price: 112.5 }
                     ]
                 },
-                { id: 'acc_cc', name: '主力信用卡', category: 'liability', currency: 'TWD', balance: 0, billingDay: 15, dueDay: 3, note: '每月自動扣繳', holdings: [] }
+                {
+                    id: 'acc_invest_us', name: 'Firstrade 美股戶', category: 'investment', currency: 'USD', balance: 420, note: '美股 ETF',
+                    holdings: [
+                        { id: 'h_voo', market: 'US', symbol: 'VOO', shares: 5.5, price: 545.2 }
+                    ]
+                },
+                { id: 'acc_cc_cathay', name: '國泰 CUBE 信用卡', category: 'liability', currency: 'TWD', balance: 8450, billingDay: 15, dueDay: 3, note: '每月自動扣繳' }
             ],
             rules: [
-                { id: 'r_1', type: 'income', title: '每月薪資入帳', amount: 65000, day: 5, cycle: 'monthly', accountId: 'acc_main', toAccountId: '', cryptoHoldingId: '' },
-                { id: 'r_2', type: 'fixed', title: '房租與管理費', amount: 15000, day: 5, cycle: 'monthly', accountId: 'acc_main', toAccountId: '', cryptoHoldingId: '' },
-                { id: 'r_3', type: 'transfer', title: '撥入緊急預備金', amount: 8000, day: 6, cycle: 'monthly', accountId: 'acc_main', toAccountId: 'acc_emergency', cryptoHoldingId: '' },
-                { id: 'r_4', type: 'transfer', title: '撥入年支專戶', amount: 5000, day: 6, cycle: 'monthly', accountId: 'acc_main', toAccountId: 'acc_annual', cryptoHoldingId: '' }
+                { id: 'r_salary', type: 'income', title: '每月薪資入帳', amount: 65000, day: 5, cycle: 'monthly', accountId: 'acc_cathay', toAccountId: '' },
+                { id: 'r_rent', type: 'fixed', title: '房租支出', amount: 14000, day: 5, cycle: 'monthly', accountId: 'acc_cathay', toAccountId: '' },
+                { id: 'r_phone', type: 'fixed', title: '手機網路月租', amount: 699, day: 15, cycle: 'monthly', accountId: 'acc_cathay', toAccountId: '' },
+                { id: 'r_emg_trf', type: 'transfer', title: '撥入緊急預備金', amount: 8000, day: 6, cycle: 'monthly', accountId: 'acc_cathay', toAccountId: 'acc_emergency' },
+                { id: 'r_ann_trf', type: 'transfer', title: '撥入年支專戶', amount: 5000, day: 6, cycle: 'monthly', accountId: 'acc_cathay', toAccountId: 'acc_annual' }
             ],
             transactions: []
         };
@@ -946,19 +957,12 @@
         function loadData() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return JSON.parse(JSON.stringify(defaultData));
-                const parsed = JSON.parse(raw);
-                return {
-                    ...JSON.parse(JSON.stringify(defaultData)),
-                    ...parsed,
-                    rates: { ...defaultData.rates, ...(parsed.rates || {}) },
-                    accounts: Array.isArray(parsed.accounts) ? parsed.accounts : JSON.parse(JSON.stringify(defaultData.accounts)),
-                    rules: Array.isArray(parsed.rules) ? parsed.rules : JSON.parse(JSON.stringify(defaultData.rules)),
-                    transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
-                };
-            } catch (e) {
-                return JSON.parse(JSON.stringify(defaultData));
-            }
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return { ...JSON.parse(JSON.stringify(defaultData)), ...parsed };
+                }
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(defaultData));
         }
 
         let appData = loadData();
@@ -968,11 +972,11 @@
         let expandedInvestAccounts = {};
         let expenseChartInstance = null;
 
-        let longPressTimer = null;
         let draggingAccountId = null;
         let draggingCategory = null;
         let dropTargetAccountId = null;
         let isAccountDragging = false;
+        let longPressTimer = null;
         let pointerStartY = 0;
 
         function saveData(skipCloud = false) {
@@ -980,13 +984,26 @@
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
             } catch (e) {}
-            if (!skipCloud && getCloudSyncId()) {
+            if (!skipCloud && getCloudSyncId() && getGithubToken()) {
                 scheduleCloudPush();
             }
         }
 
-        // ==================== 雲端全自動即時同步引擎（免註冊・支援跨網域 CORS） ====================
+        // ==================== 雲端全自動即時同步引擎（GitHub 私密 Gist・100% 穩定） ====================
         let cloudPushTimer = null;
+
+        function getGithubToken() {
+            return (localStorage.getItem(CLOUD_GH_TOKEN_KEY) || '').trim();
+        }
+
+        function saveGithubTokenInput() {
+            const input = document.getElementById('cloudGithubTokenInput');
+            if (!input) return;
+            const val = input.value.trim();
+            if (val) localStorage.setItem(CLOUD_GH_TOKEN_KEY, val);
+            else localStorage.removeItem(CLOUD_GH_TOKEN_KEY);
+            updateCloudSyncUI();
+        }
 
         function getCloudSyncId() {
             return (localStorage.getItem(CLOUD_SYNC_ID_KEY) || '').trim();
@@ -1001,17 +1018,23 @@
 
         function updateCloudSyncUI(customStatus = '') {
             const id = getCloudSyncId();
+            const token = getGithubToken();
+            const tokenInput = document.getElementById('cloudGithubTokenInput');
             const input = document.getElementById('cloudSyncIdInput');
             const badge = document.getElementById('cloudSyncStatusBadge');
+            if (tokenInput && document.activeElement !== tokenInput) {
+                tokenInput.value = token;
+            }
             if (input && document.activeElement !== input) {
                 input.value = id;
             }
             if (badge) {
                 if (customStatus) {
                     badge.textContent = customStatus;
-                } else if (id) {
-                    const shortId = id.includes(':') ? id.split(':')[1].slice(0, 8) : id.slice(0, 8);
-                    badge.textContent = `已連線自動同步（ID: ${shortId}...）`;
+                } else if (id && token) {
+                    badge.textContent = `已連線自動同步（Gist: ${id.slice(0, 8)}...）`;
+                } else if (token && !id) {
+                    badge.textContent = '已填入 Token，請點「建立雲端同步房間」或貼上 ID';
                 } else {
                     badge.textContent = '尚未綁定雲端房間';
                 }
@@ -1025,78 +1048,61 @@
             }, 900);
         }
 
-        function generateRandomRoomKey() {
-            const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-            let res = 'fl_';
-            for (let i = 0; i < 20; i++) {
-                res += chars[Math.floor(Math.random() * chars.length)];
-            }
-            return res;
-        }
-
         async function createNewCloudSyncRoom() {
-            updateCloudSyncUI('正在建立雲端同步房間...');
+            const tokenInput = document.getElementById('cloudGithubTokenInput');
+            if (tokenInput && tokenInput.value.trim()) {
+                localStorage.setItem(CLOUD_GH_TOKEN_KEY, tokenInput.value.trim());
+            }
+            const token = getGithubToken();
+            if (!token) {
+                updateCloudSyncUI('請先貼上 GitHub Token（需勾選 gist 權限）');
+                showToast('請先點上方連結產生並貼上 GitHub Token！');
+                if (tokenInput) tokenInput.focus();
+                return;
+            }
+
+            updateCloudSyncUI('正在建立 GitHub 私密同步房間...');
             appData.updatedAt = Date.now();
-            const payloadStr = JSON.stringify(appData);
+            const payloadStr = JSON.stringify(appData, null, 2);
 
-            // 線路 1：npoint.io（原生完整支援瀏覽器跨網域 CORS 讀寫，直接回傳 JSON ID）
             try {
-                const res = await fetch('https://api.npoint.io/', {
+                const res = await fetch('https://api.github.com/gists', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: payloadStr
+                    headers: {
+                        'Accept': 'application/vnd.github+json',
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        description: '森活帳本雲端自動同步資料庫（請勿刪除）',
+                        public: false,
+                        files: {
+                            'forest_ledger_sync.json': {
+                                content: payloadStr
+                            }
+                        }
+                    })
                 });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data && data.id) {
-                        const roomId = `np:${data.id}`;
-                        setCloudSyncId(roomId);
-                        copyCloudSyncId();
-                        showToast('已建立雲端同步房間並自動複製 ID！');
-                        return;
-                    }
-                }
-            } catch (e) {}
 
-            // 線路 2：jsonstorage.net 免費跨網域儲存備援
-            try {
-                const res2 = await fetch('https://api.jsonstorage.net/v1/json', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: payloadStr
-                });
-                if (res2.ok) {
-                    const data2 = await res2.json();
-                    const rawUri = data2?.uri || '';
-                    const parts = rawUri.split('/v1/json/');
-                    if (parts[1]) {
-                        const roomId = `js:${parts[1]}`;
-                        setCloudSyncId(roomId);
-                        copyCloudSyncId();
-                        showToast('已建立雲端同步房間並自動複製 ID！');
-                        return;
-                    }
-                }
-            } catch (e) {}
-
-            // 線路 3：dweet / kvdb 備援通道
-            try {
-                const roomKey = generateRandomRoomKey();
-                const res3 = await fetch(`https://kvdb.io/A9xK7mP2qW4vN8zR3tY6/${roomKey}`, {
-                    method: 'POST',
-                    body: payloadStr
-                });
-                if (res3.ok) {
-                    const roomId = `kv:${roomKey}`;
-                    setCloudSyncId(roomId);
-                    copyCloudSyncId();
-                    showToast('已建立雲端同步房間並自動複製 ID！');
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    const reason = errData?.message || `HTTP ${res.status}`;
+                    updateCloudSyncUI(`建立失敗：${reason}`);
+                    showToast(`建立失敗（${reason}），請確認 Token 勾選了 gist 權限`);
                     return;
                 }
-            } catch (e) {}
 
-            updateCloudSyncUI('建立失敗，請確認網路連線後重試');
-            showToast('雲端連線失敗，請檢查網路狀態');
+                const data = await res.json();
+                if (data && data.id) {
+                    setCloudSyncId(data.id);
+                    copyCloudSyncId();
+                    showToast('已建立私密雲端同步房間並自動複製 ID！');
+                    return;
+                }
+            } catch (e) {
+                updateCloudSyncUI('建立失敗，請確認網路連線後重試');
+                showToast('連線 GitHub 失敗，請檢查網路狀態');
+            }
         }
 
         function copyCloudSyncId() {
@@ -1119,50 +1125,38 @@
         }
 
         async function pushCloudSyncNow(manual = false) {
+            const tokenInput = document.getElementById('cloudGithubTokenInput');
+            if (tokenInput && tokenInput.value.trim()) {
+                localStorage.setItem(CLOUD_GH_TOKEN_KEY, tokenInput.value.trim());
+            }
+            const token = getGithubToken();
             const roomId = getCloudSyncId();
-            if (!roomId) {
-                if (manual) showToast('請先建立或輸入雲端同步 ID');
+            if (!token || !roomId) {
+                if (manual) showToast('請先填入 GitHub Token 與同步房間 ID');
                 return false;
             }
-            if (manual) updateCloudSyncUI('正在上傳至雲端...');
+            if (manual) updateCloudSyncUI('正在上傳至 GitHub 雲端...');
             appData.updatedAt = Date.now();
-            const payloadStr = JSON.stringify(appData);
+            const payloadStr = JSON.stringify(appData, null, 2);
 
             try {
-                let ok = false;
-                if (roomId.startsWith('np:')) {
-                    const id = roomId.slice(3);
-                    const res = await fetch(`https://api.npoint.io/${encodeURIComponent(id)}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: payloadStr
-                    });
-                    ok = res.ok;
-                } else if (roomId.startsWith('js:')) {
-                    const path = roomId.slice(3);
-                    const res = await fetch(`https://api.jsonstorage.net/v1/json/${path}`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: payloadStr
-                    });
-                    ok = res.ok;
-                } else if (roomId.startsWith('kv:')) {
-                    const key = roomId.slice(3);
-                    const res = await fetch(`https://kvdb.io/A9xK7mP2qW4vN8zR3tY6/${encodeURIComponent(key)}`, {
-                        method: 'POST',
-                        body: payloadStr
-                    });
-                    ok = res.ok;
-                } else {
-                    const res = await fetch(`https://api.npoint.io/${encodeURIComponent(roomId)}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: payloadStr
-                    });
-                    ok = res.ok;
-                }
+                const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(roomId)}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Accept': 'application/vnd.github+json',
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        files: {
+                            'forest_ledger_sync.json': {
+                                content: payloadStr
+                            }
+                        }
+                    })
+                });
 
-                if (!ok) throw new Error('上傳失敗');
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const now = new Date();
                 const tStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
                 updateCloudSyncUI(`已自動同步（${tStr}）`);
@@ -1170,16 +1164,24 @@
                 return true;
             } catch (e) {
                 if (manual) {
-                    updateCloudSyncUI('上傳失敗，請確認 ID 是否正確');
-                    showToast('上傳失敗，請確認同步 ID 是否正確');
+                    updateCloudSyncUI('上傳失敗，請確認 Token 與 ID 是否正確');
+                    showToast('上傳失敗，請確認 Token 與同步 ID 是否正確');
                 }
                 return false;
             }
         }
 
         async function connectAndPullCloudSync() {
+            const tokenInput = document.getElementById('cloudGithubTokenInput');
+            if (tokenInput && tokenInput.value.trim()) {
+                localStorage.setItem(CLOUD_GH_TOKEN_KEY, tokenInput.value.trim());
+            }
             const input = document.getElementById('cloudSyncIdInput');
             const roomId = (input ? input.value : getCloudSyncId()).trim();
+            if (!getGithubToken()) {
+                showToast('請先貼上同一組 GitHub Token');
+                return;
+            }
             if (!roomId) {
                 showToast('請先輸入另一台裝置產生的雲端同步 ID');
                 return;
@@ -1189,24 +1191,24 @@
         }
 
         async function pullCloudSyncNow(manual = false) {
+            const token = getGithubToken();
             const roomId = getCloudSyncId();
-            if (!roomId) return false;
+            if (!token || !roomId) return false;
             if (manual) updateCloudSyncUI('正在從雲端同步最新資料...');
             try {
-                let url = '';
-                if (roomId.startsWith('np:')) {
-                    url = `https://api.npoint.io/${encodeURIComponent(roomId.slice(3))}`;
-                } else if (roomId.startsWith('js:')) {
-                    url = `https://api.jsonstorage.net/v1/json/${roomId.slice(3)}`;
-                } else if (roomId.startsWith('kv:')) {
-                    url = `https://kvdb.io/A9xK7mP2qW4vN8zR3tY6/${encodeURIComponent(roomId.slice(3))}`;
-                } else {
-                    url = `https://api.npoint.io/${encodeURIComponent(roomId)}`;
-                }
+                const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(roomId)}`, {
+                    headers: {
+                        'Accept': 'application/vnd.github+json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    cache: 'no-store'
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const gistData = await res.json();
+                const fileObj = gistData?.files?.['forest_ledger_sync.json'] || Object.values(gistData?.files || {})[0];
+                if (!fileObj || !fileObj.content) throw new Error('檔案內容為空');
 
-                const res = await fetch(url, { cache: 'no-store' });
-                if (!res.ok) throw new Error('讀取失敗');
-                const remoteData = await res.json();
+                const remoteData = JSON.parse(fileObj.content);
                 if (remoteData && Array.isArray(remoteData.accounts)) {
                     const localTime = Number(appData.updatedAt) || 0;
                     const remoteTime = Number(remoteData.updatedAt) || 0;
@@ -1223,8 +1225,8 @@
                 }
             } catch (e) {
                 if (manual) {
-                    updateCloudSyncUI('找不到此同步 ID，請確認輸入無誤');
-                    showToast('讀取雲端資料失敗，請檢查同步 ID');
+                    updateCloudSyncUI('讀取失敗，請確認 Token 與同步 ID 是否正確');
+                    showToast('讀取雲端資料失敗，請檢查 Token 與同步 ID');
                 }
             }
             return false;
