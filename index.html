@@ -52,7 +52,6 @@
             color: #163A28;
             -webkit-tap-highlight-color: transparent;
         }
-        /* 自訂捲軸 */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -74,7 +73,6 @@
         .tab-inactive:hover {
             background-color: #EFE8D8;
         }
-        /* 滑動卡片過渡效果 */
         .swipe-card {
             touch-action: pan-y;
             transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s ease;
@@ -82,7 +80,6 @@
         .swipe-card.swiping {
             transition: none;
         }
-        /* 帳戶長按排序狀態 */
         .account-drag-ready {
             transform: scale(1.02);
             box-shadow: 0 10px 24px -6px rgba(12, 36, 24, 0.22);
@@ -167,7 +164,7 @@
         <!-- ==================== 分頁 1：總覽 ==================== -->
         <section id="view-overview" class="space-y-4 sm:space-y-5">
 
-            <!-- 頂部注意事項獨立外框（手機版精巧不佔空間） -->
+            <!-- 頂部注意事項獨立外框 -->
             <div id="topAlertsContainer" class="hidden bg-amber-100/70 border border-amber-500/40 rounded-2xl p-2.5 sm:p-3.5 space-y-2 shadow-2xs">
                 <div class="flex items-center justify-between px-1">
                     <span class="text-[11px] font-bold text-amber-600 flex items-center gap-1">
@@ -176,9 +173,7 @@
                     </span>
                     <span class="text-[10px] text-forest-700/70 hidden sm:inline">右滑完成記帳 / 左滑略過</span>
                 </div>
-                <div id="topAlertsList" class="space-y-1.5">
-                    <!-- JS 動態生成 -->
-                </div>
+                <div id="topAlertsList" class="space-y-1.5"></div>
             </div>
 
             <!-- 總資產淨值黑綠主卡片 -->
@@ -291,7 +286,6 @@
 
             <!-- 卡片 C：年支預算與紀錄 -->
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-xs space-y-4">
-                <!-- 標題＋按鈕單行並排，說明文字獨立佔滿整行 -->
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                         <h2 class="text-[15px] sm:text-base font-bold text-forest-950 flex items-center gap-1.5 whitespace-nowrap">
@@ -319,7 +313,7 @@
                     </div>
                 </div>
 
-                <!-- 年支明細列表（預設收合下拉式選單，只留當年並可切換當年／當月） -->
+                <!-- 年支明細列表 -->
                 <div class="pt-1 border-t border-linen-200">
                     <button type="button" onclick="toggleAnnualExpensesDropdown()" class="w-full py-2 px-1.5 flex items-center justify-between gap-2 text-xs font-medium text-forest-800 hover:bg-linen-200/70 rounded-xl transition text-left">
                         <span class="flex items-center gap-1.5 min-w-0">
@@ -332,7 +326,6 @@
                         </span>
                     </button>
                     <div id="annualDropdownWrapper" class="hidden mt-2 space-y-2">
-                        <!-- 當年 / 當月 篩選切換鈕 -->
                         <div class="flex items-center justify-between bg-linen-200/80 p-1 rounded-xl border border-linen-300/70">
                             <span id="annualPeriodTitle" class="text-[11px] font-medium text-forest-700 pl-2">顯示範圍</span>
                             <div class="flex items-center gap-1">
@@ -340,9 +333,7 @@
                                 <button type="button" id="btnAnnualFilterMonth" onclick="setAnnualFilterMode('month')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition">當月</button>
                             </div>
                         </div>
-                        <div id="annualExpensesList" class="space-y-2 max-h-64 overflow-y-auto pr-0.5">
-                            <!-- JS 動態生成 -->
-                        </div>
+                        <div id="annualExpensesList" class="space-y-2 max-h-64 overflow-y-auto pr-0.5"></div>
                     </div>
                 </div>
             </div>
@@ -384,14 +375,11 @@
                 </button>
             </div>
 
-            <div id="accountsSectionsContainer" class="space-y-4">
-                <!-- JS 動態生成四大分類（流動、儲蓄、投資、負債） -->
-            </div>
+            <div id="accountsSectionsContainer" class="space-y-4"></div>
         </section>
 
         <!-- ==================== 分頁 3：預算分配 ==================== -->
         <section id="view-allocation" class="hidden space-y-4 sm:space-y-5">
-            <!-- 頂部自由金總覽卡片 -->
             <div class="bg-forest-950 text-linen-50 rounded-3xl p-5 sm:p-6 shadow-md border border-forest-800 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
@@ -401,7 +389,6 @@
                     <div id="allocFreeCashDisplay" class="text-2xl sm:text-4xl font-bold text-amber-400 tabular-nums whitespace-nowrap">NT$ 0</div>
                 </div>
 
-                <!-- 分配比例進度條 -->
                 <div class="space-y-1.5">
                     <div class="w-full h-3 bg-linen-200/25 rounded-full overflow-hidden flex">
                         <div id="barFixedExp" class="bg-terracotta-500 h-full transition-all duration-300" style="width: 0%"></div>
@@ -415,7 +402,6 @@
                 </div>
             </div>
 
-            <!-- 四大預算項目小卡總覽 -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
                 <div class="bg-linen-100 rounded-2xl p-3.5 border border-linen-300">
                     <p class="text-[11px] sm:text-xs font-semibold text-forest-700">1. 固定收入</p>
@@ -439,7 +425,6 @@
                 </div>
             </div>
 
-            <!-- 1. 固定收入設定 -->
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <h3 class="text-[15px] sm:text-base font-bold text-forest-950 whitespace-nowrap">1. 固定收入</h3>
@@ -451,7 +436,6 @@
                 <div id="fixedIncomeList" class="space-y-2"></div>
             </div>
 
-            <!-- 2. 固定支出（睜開眼就要付的錢） -->
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
                 <div class="space-y-1">
                     <div class="flex items-center justify-between gap-2">
@@ -466,7 +450,6 @@
                 <div id="fixedExpenseList" class="space-y-2"></div>
             </div>
 
-            <!-- 3. 生活支出（每星期 3,000） -->
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <div>
@@ -477,7 +460,6 @@
                 </div>
             </div>
 
-            <!-- 4. 固定投資（轉帳） -->
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
                 <div class="space-y-1">
                     <div class="flex items-center justify-between gap-2">
@@ -495,7 +477,6 @@
 
         <!-- ==================== 分頁 4：收支明細 ==================== -->
         <section id="view-transactions" class="hidden space-y-4 sm:space-y-5">
-            <!-- 支出分析圖表卡 -->
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-4">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="text-base sm:text-lg font-bold text-forest-950">本月支出結構分析</h2>
@@ -532,7 +513,6 @@
                 </div>
             </div>
 
-            <!-- 收支紀錄清單 -->
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h3 class="text-base font-bold text-forest-950">帳務明細紀錄</h3>
@@ -545,9 +525,7 @@
                         <option value="transfer">內部轉帳</option>
                     </select>
                 </div>
-                <div id="transactionsListContainer" class="space-y-2">
-                    <!-- JS 動態生成 -->
-                </div>
+                <div id="transactionsListContainer" class="space-y-2"></div>
             </div>
         </section>
 
@@ -582,10 +560,44 @@
                 </div>
             </div>
 
+            <!-- 雲端全自動即時同步（免註冊・手機電腦自動互通） -->
+            <div class="bg-forest-950 text-linen-50 rounded-2xl p-4 sm:p-5 border border-forest-800 space-y-3.5 shadow-sm">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-bold flex items-center gap-1.5 text-amber-400">
+                            <i data-lucide="cloud-lightning" class="w-4 h-4"></i>
+                            <span>手機與電腦・全自動雲端同步</span>
+                        </h2>
+                        <p class="text-xs text-linen-300/85 mt-1 leading-relaxed">免註冊帳號！只要在兩台裝置綁定同一組「雲端同步 ID」，以後每次記帳都會自動同步、開啟網頁自動更新。</p>
+                    </div>
+                </div>
+
+                <div class="bg-forest-900/90 rounded-xl p-3 border border-forest-800 space-y-2.5">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-linen-300">目前同步狀態：</span>
+                        <span id="cloudSyncStatusBadge" class="font-bold text-amber-400">尚未綁定雲端房間</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="cloudSyncIdInput" placeholder="輸入雲端同步 ID（或點右方建立新房間）" class="flex-1 px-3 py-2 rounded-xl bg-forest-950 border border-forest-700 text-xs font-mono text-linen-50 placeholder-linen-300/40 focus:outline-none focus:border-amber-400">
+                        <button type="button" onclick="createNewCloudSyncRoom()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-forest-950 text-xs font-bold shrink-0 transition">建立新同步 ID</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" onclick="connectAndPullCloudSync()" class="py-2 px-3 rounded-xl bg-forest-700 hover:bg-forest-600 text-linen-50 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+                            <span>綁定並從雲端下載</span>
+                        </button>
+                        <button type="button" onclick="pushCloudSyncNow(true)" class="py-2 px-3 rounded-xl bg-forest-800 hover:bg-forest-700 border border-forest-600 text-linen-50 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+                            <span>立即上傳本機資料</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <!-- 備份與匯出匯入 -->
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
-                <h2 class="text-base font-bold text-forest-950">資料備份與還原（JSON）</h2>
-                <p class="text-xs text-forest-700/80">所有資料皆自動儲存在您的瀏覽器本機中，建議定期匯出備份檔保存。</p>
+                <h2 class="text-base font-bold text-forest-950">本機檔案備份與還原（JSON）</h2>
+                <p class="text-xs text-forest-700/80">可隨時下載完整備份檔案保存。</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <button type="button" onclick="exportBackupJSON()" class="py-2.5 px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
                         <i data-lucide="download" class="w-4 h-4"></i>
@@ -686,9 +698,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-forest-800 mb-1.5">勾選要納入計算的指定帳戶（僅計算勾選項目）</label>
-                    <div id="emergencyAccountCheckboxes" class="space-y-2 max-h-56 overflow-y-auto pr-0.5">
-                        <!-- JS 動態生成 -->
-                    </div>
+                    <div id="emergencyAccountCheckboxes" class="space-y-2 max-h-56 overflow-y-auto pr-0.5"></div>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-2">
                     <button type="button" onclick="closeModal('emergencyTargetModal')" class="py-3 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
@@ -889,6 +899,7 @@
     <script>
         // ==================== 1. 狀態與預設資料結構 ====================
         const STORAGE_KEY = 'forest_ledger_v3_data';
+        const CLOUD_SYNC_ID_KEY = 'forest_ledger_cloud_sync_id';
         const CURRENT_YEAR = new Date().getFullYear();
 
         const defaultData = {
@@ -936,7 +947,6 @@
         let annualFilterMode = 'year';
         let expenseChartInstance = null;
 
-        // 帳戶長按排序狀態
         let longPressTimer = null;
         let draggingAccountId = null;
         let draggingCategory = null;
@@ -964,12 +974,155 @@
             }
         }
 
-        function saveData() {
+        function saveData(skipCloudPush = false) {
             try {
+                appData.updatedAt = Date.now();
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                if (!skipCloudPush && getCloudSyncId()) {
+                    scheduleCloudPush();
+                }
             } catch (e) {
                 console.error('儲存資料失敗', e);
             }
+        }
+
+        // ==================== 雲端全自動即時同步引擎（JSONBlob 免註冊雲端儲存） ====================
+        let cloudPushTimer = null;
+
+        function getCloudSyncId() {
+            return (localStorage.getItem(CLOUD_SYNC_ID_KEY) || '').trim();
+        }
+
+        function setCloudSyncId(id) {
+            const clean = (id || '').trim();
+            if (clean) localStorage.setItem(CLOUD_SYNC_ID_KEY, clean);
+            else localStorage.removeItem(CLOUD_SYNC_ID_KEY);
+            updateCloudSyncUI();
+        }
+
+        function updateCloudSyncUI(customStatus = '') {
+            const id = getCloudSyncId();
+            const input = document.getElementById('cloudSyncIdInput');
+            const badge = document.getElementById('cloudSyncStatusBadge');
+            if (input && document.activeElement !== input) {
+                input.value = id;
+            }
+            if (badge) {
+                if (customStatus) {
+                    badge.textContent = customStatus;
+                } else if (id) {
+                    badge.textContent = `已連線自動同步（ID: ${id.slice(0, 8)}...）`;
+                } else {
+                    badge.textContent = '尚未綁定雲端房間';
+                }
+            }
+        }
+
+        function scheduleCloudPush() {
+            if (cloudPushTimer) clearTimeout(cloudPushTimer);
+            cloudPushTimer = setTimeout(() => {
+                pushCloudSyncNow(false);
+            }, 900);
+        }
+
+        async function createNewCloudSyncRoom() {
+            updateCloudSyncUI('正在建立雲端同步房間...');
+            try {
+                appData.updatedAt = Date.now();
+                const res = await fetch('https://jsonblob.com/api/jsonBlob', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(appData)
+                });
+                if (!res.ok) throw new Error('建立失敗');
+                const locationHeader = res.headers.get('Location') || res.headers.get('X-jsonblob') || '';
+                const blobId = locationHeader.split('/').pop();
+                if (!blobId) throw new Error('無法取得 ID');
+                setCloudSyncId(blobId);
+                showToast('已建立雲端同步 ID！請複製此 ID 到另一台裝置貼上並按「綁定並從雲端下載」');
+            } catch (e) {
+                updateCloudSyncUI('建立失敗，請稍後重試');
+                showToast('雲端連線失敗，請檢查網路狀態');
+            }
+        }
+
+        async function pushCloudSyncNow(manual = false) {
+            const blobId = getCloudSyncId();
+            if (!blobId) {
+                if (manual) showToast('請先建立或輸入雲端同步 ID');
+                return false;
+            }
+            if (manual) updateCloudSyncUI('正在上傳至雲端...');
+            try {
+                appData.updatedAt = Date.now();
+                const res = await fetch(`https://jsonblob.com/api/jsonBlob/${encodeURIComponent(blobId)}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(appData)
+                });
+                if (!res.ok) throw new Error('上傳失敗');
+                const now = new Date();
+                const tStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                updateCloudSyncUI(`已自動同步（${tStr}）`);
+                if (manual) showToast('本機資料已成功同步上傳至雲端！');
+                return true;
+            } catch (e) {
+                if (manual) {
+                    updateCloudSyncUI('上傳失敗，請確認 ID 是否正確');
+                    showToast('上傳失敗，請確認同步 ID 是否正確');
+                }
+                return false;
+            }
+        }
+
+        async function connectAndPullCloudSync() {
+            const input = document.getElementById('cloudSyncIdInput');
+            const blobId = (input ? input.value : getCloudSyncId()).trim();
+            if (!blobId) {
+                showToast('請先輸入另一台裝置產生的雲端同步 ID');
+                return;
+            }
+            setCloudSyncId(blobId);
+            await pullCloudSyncNow(true);
+        }
+
+        async function pullCloudSyncNow(manual = false) {
+            const blobId = getCloudSyncId();
+            if (!blobId) return false;
+            if (manual) updateCloudSyncUI('正在從雲端同步最新資料...');
+            try {
+                const res = await fetch(`https://jsonblob.com/api/jsonBlob/${encodeURIComponent(blobId)}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!res.ok) throw new Error('讀取失敗');
+                const remoteData = await res.json();
+                if (remoteData && Array.isArray(remoteData.accounts)) {
+                    const localTime = Number(appData.updatedAt) || 0;
+                    const remoteTime = Number(remoteData.updatedAt) || 0;
+                    if (manual || remoteTime >= localTime) {
+                        appData = { ...JSON.parse(JSON.stringify(defaultData)), ...remoteData };
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                        renderAll();
+                    }
+                    const now = new Date();
+                    const tStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                    updateCloudSyncUI(`已與雲端同步一致（${tStr}）`);
+                    if (manual) showToast('已從雲端同步最新帳本！手機與電腦現在完全一致');
+                    return true;
+                }
+            } catch (e) {
+                if (manual) {
+                    updateCloudSyncUI('找不到此同步 ID，請確認輸入無誤');
+                    showToast('讀取雲端資料失敗，請檢查同步 ID');
+                }
+            }
+            return false;
         }
 
         function escapeHtml(str) {
@@ -1019,124 +1172,39 @@
                         appData.lastRateSync = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
                         return true;
                     }
-                } catch (err) {
-                    // 嘗試下一個匯率來源
-                }
+                } catch (err) {}
             }
             return false;
         }
 
         async function fetchCryptoPrices() {
             const cryptoMap = {
-                BTC: 'bitcoin',
-                ETH: 'ethereum',
-                SOL: 'solana',
-                USDT: 'tether',
-                USDC: 'usd-coin',
-                BNB: 'binancecoin',
-                XRP: 'ripple',
-                ADA: 'cardano',
-                DOGE: 'dogecoin',
-                AVAX: 'avalanche-2',
-                DOT: 'polkadot',
-                LINK: 'chainlink',
-                MATIC: 'matic-network',
-                POL: 'matic-network',
-                TON: 'the-open-network',
-                SUI: 'sui',
-                TRX: 'tron',
-                SHIB: 'shiba-inu',
-                LTC: 'litecoin',
-                BCH: 'bitcoin-cash',
-                UNI: 'uniswap',
-                ATOM: 'cosmos',
-                NEAR: 'near',
-                APT: 'aptos',
-                ARB: 'arbitrum',
-                OP: 'optimism',
-                PEPE: 'pepe',
-                BONK: 'bonk',
-                WIF: 'dogwifcoin',
-                FET: 'fetch-ai',
-                RENDER: 'render-token',
-                INJ: 'injective-protocol',
-                AAVE: 'aave',
-                XLM: 'stellar',
-                HBAR: 'hedera-hashgraph',
-                ETC: 'ethereum-classic',
-                FIL: 'filecoin',
-                CRO: 'crypto-com-chain',
-                OKB: 'okb',
-                MNT: 'mantle',
-                KAS: 'kaspa',
-                TIA: 'celestia',
-                SEI: 'sei-network',
-                JUP: 'jupiter-exchange-solana',
-                PYTH: 'pyth-network',
-                ONDO: 'ondo-finance',
-                ENA: 'ethena',
-                WLD: 'worldcoin-wld',
-                TRUMP: 'official-trump',
-                BGB: 'bitget-token',
-                HYPE: 'hyperliquid',
-                TAO: 'bittensor',
-                PENDLE: 'pendle',
-                ENA: 'ethena',
-                ORDI: 'ordinals',
-                SATS: '1000sats-ordinals',
-                STRK: 'starknet',
-                ZK: 'zksync',
-                EIGEN: 'eigenlayer',
-                VIRTUAL: 'virtual-protocol',
-                AI16Z: 'ai16z',
-                FARTCOIN: 'fartcoin',
-                PENGU: 'pudgy-penguins',
-                BOME: 'book-of-meme',
-                FLOKI: 'floki',
-                JASMY: 'jasmycoin',
-                GALA: 'gala',
-                SAND: 'the-sandbox',
-                MANA: 'decentraland',
-                AXS: 'axie-infinity',
-                IMX: 'immutable-x',
-                RUNE: 'thorchain',
-                GRT: 'the-graph',
-                MKR: 'maker',
-                LDO: 'lido-dao',
-                CRV: 'curve-dao-token',
-                SNX: 'havven',
-                COMP: 'compound-governance-token',
-                DYDX: 'dydx-chain',
-                CAKE: 'pancakeswap-token',
-                THETA: 'theta-token',
-                ALGO: 'algorand',
-                VET: 'vechain',
-                EOS: 'eos',
-                XTZ: 'tezos',
-                IOTA: 'iota',
-                EGLD: 'elrond-erd-2',
-                FLOW: 'flow',
-                KAVA: 'kava',
-                CHZ: 'chiliz',
-                CFX: 'conflux-token',
-                ZEC: 'zcash',
-                XMR: 'monero',
-                BTT: 'bittorrent',
-                CORE: 'coredaoorg',
-                NOT: 'notcoin',
-                DOGS: 'dogs-2',
-                HMSTR: 'hamster-kombat',
-                CATI: 'catizen',
-                ACT: 'act-i-the-ai-prophecy',
-                PNUT: 'peanut-the-squirrel',
-                GOAT: 'goatseus-maximus',
-                MOODENG: 'moo-deng',
-                POPCAT: 'popcat',
-                BRETT: 'based-brett',
-                MOG: 'mog-coin',
-                MEW: 'cat-in-a-dogs-world',
-                NEIRO: 'neiro-3',
-                TURBO: 'turbo'
+                BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', USDT: 'tether', USDC: 'usd-coin',
+                BNB: 'binancecoin', XRP: 'ripple', ADA: 'cardano', DOGE: 'dogecoin', AVAX: 'avalanche-2',
+                DOT: 'polkadot', LINK: 'chainlink', MATIC: 'matic-network', POL: 'matic-network',
+                TON: 'the-open-network', SUI: 'sui', TRX: 'tron', SHIB: 'shiba-inu', LTC: 'litecoin',
+                BCH: 'bitcoin-cash', UNI: 'uniswap', ATOM: 'cosmos', NEAR: 'near', APT: 'aptos',
+                ARB: 'arbitrum', OP: 'optimism', PEPE: 'pepe', BONK: 'bonk', WIF: 'dogwifcoin',
+                FET: 'fetch-ai', RENDER: 'render-token', INJ: 'injective-protocol', AAVE: 'aave',
+                XLM: 'stellar', HBAR: 'hedera-hashgraph', ETC: 'ethereum-classic', FIL: 'filecoin',
+                CRO: 'crypto-com-chain', OKB: 'okb', MNT: 'mantle', KAS: 'kaspa', TIA: 'celestia',
+                SEI: 'sei-network', JUP: 'jupiter-exchange-solana', PYTH: 'pyth-network',
+                ONDO: 'ondo-finance', ENA: 'ethena', WLD: 'worldcoin-wld', TRUMP: 'official-trump',
+                BGB: 'bitget-token', HYPE: 'hyperliquid', TAO: 'bittensor', PENDLE: 'pendle',
+                ORDI: 'ordinals', SATS: '1000sats-ordinals', STRK: 'starknet', ZK: 'zksync',
+                EIGEN: 'eigenlayer', VIRTUAL: 'virtual-protocol', AI16Z: 'ai16z', FARTCOIN: 'fartcoin',
+                PENGU: 'pudgy-penguins', BOME: 'book-of-meme', FLOKI: 'floki', JASMY: 'jasmycoin',
+                GALA: 'gala', SAND: 'the-sandbox', MANA: 'decentraland', AXS: 'axie-infinity',
+                IMX: 'immutable-x', RUNE: 'thorchain', GRT: 'the-graph', MKR: 'maker', LDO: 'lido-dao',
+                CRV: 'curve-dao-token', SNX: 'havven', COMP: 'compound-governance-token',
+                DYDX: 'dydx-chain', CAKE: 'pancakeswap-token', THETA: 'theta-token', ALGO: 'algorand',
+                VET: 'vechain', EOS: 'eos', XTZ: 'tezos', IOTA: 'iota', EGLD: 'elrond-erd-2',
+                FLOW: 'flow', KAVA: 'kava', CHZ: 'chiliz', CFX: 'conflux-token', ZEC: 'zcash',
+                XMR: 'monero', BTT: 'bittorrent', CORE: 'coredaoorg', NOT: 'notcoin', DOGS: 'dogs-2',
+                HMSTR: 'hamster-kombat', CATI: 'catizen', ACT: 'act-i-the-ai-prophecy',
+                PNUT: 'peanut-the-squirrel', GOAT: 'goatseus-maximus', MOODENG: 'moo-deng',
+                POPCAT: 'popcat', BRETT: 'based-brett', MOG: 'mog-coin', MEW: 'cat-in-a-dogs-world',
+                NEIRO: 'neiro-3', TURBO: 'turbo'
             };
 
             const cryptoHoldings = [];
@@ -1154,7 +1222,6 @@
             if (cryptoHoldings.length === 0) return false;
             let updatedCount = 0;
 
-            // 先處理穩定幣
             cryptoHoldings.forEach(item => {
                 if (item.cleanSym === 'USDT' || item.cleanSym === 'USDC' || item.cleanSym === 'FDUSD' || item.cleanSym === 'DAI') {
                     item.holding.price = 1;
@@ -1163,7 +1230,6 @@
                 }
             });
 
-            // 1. 第一層：直接查詢 CryptoCompare 多幣種即時報價（無需對照 ID，直接用代號一次批量查完）
             const needList1 = cryptoHoldings.filter(i => !i.updated);
             if (needList1.length > 0) {
                 const uniqueSyms = Array.from(new Set(needList1.map(i => i.cleanSym)));
@@ -1186,7 +1252,6 @@
                 }
             }
 
-            // 2. 第二層：Binance 全市場現貨行情一次抓回（自動匹配 SYMBOLUSDT 與 1000SYMBOLUSDT，涵蓋數百種主流與迷因幣）
             const needList2 = cryptoHoldings.filter(i => !i.updated);
             if (needList2.length > 0) {
                 try {
@@ -1216,7 +1281,6 @@
                 } catch (err) {}
             }
 
-            // 3. 第三層：CoinGecko 批次查詢（支援各類鏈上新幣與 DEX 迷因幣）
             const needList3 = cryptoHoldings.filter(i => !i.updated);
             if (needList3.length > 0) {
                 const idsSet = new Set();
@@ -1241,7 +1305,6 @@
                 } catch (err) {}
             }
 
-            // 4. 第四層：針對依然未命中的冷門幣，直接呼叫 CoinGecko Search API 自動反查正確 coin id 再抓價
             const needList4 = cryptoHoldings.filter(i => !i.updated);
             if (needList4.length > 0) {
                 await Promise.all(needList4.map(async item => {
@@ -1266,7 +1329,6 @@
                 }));
             }
 
-            // 5. 第五層：股票代幣（Tokenized Stocks / RWA，如 NVDAX、AAPLX、TSLAX、SPYX、bNVDA、TSLA.X 等）自動對應底層美股現價
             const needList5 = cryptoHoldings.filter(i => !i.updated);
             if (needList5.length > 0) {
                 await Promise.all(needList5.map(async item => {
@@ -1340,7 +1402,6 @@
             };
 
             if (market === 'TW') {
-                // 1. 優先走臺灣證交所 / 櫃買中心免 Proxy 官方即時盤中報價 (MIS)
                 try {
                     const misRes = await fetch(`https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_${cleanSym}.tw|otc_${cleanSym}.tw&json=1&delay=0`);
                     if (misRes.ok) {
@@ -1353,7 +1414,6 @@
                     }
                 } catch (e) {}
 
-                // 2. 備援：同步向 Yahoo 股市查詢上市 (.TW) 與上櫃 (.TWO)
                 try {
                     return await Promise.any([
                         fetchViaProxies(`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(cleanSym + '.TW')}?interval=1d&range=5d`).then(p => p ?? Promise.reject()),
@@ -1474,7 +1534,6 @@
                 acc.holdings.forEach(h => {
                     const hVal = (Number(h.shares) || 0) * (Number(h.price) || 0);
                     if (h.market === 'TW') {
-                        // 台股直接以 TWD 計算
                         totalOriginal += (hVal / rate);
                     } else {
                         totalOriginal += hVal;
@@ -1499,6 +1558,18 @@
             };
         }
 
+        function dismissAlert(alertKey, shouldRender = true) {
+            if (!Array.isArray(appData.dismissedAlerts)) appData.dismissedAlerts = [];
+            if (!appData.dismissedAlerts.includes(alertKey)) {
+                appData.dismissedAlerts.push(alertKey);
+                saveData();
+            }
+            if (shouldRender) {
+                renderTopAlerts();
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+        }
+
         function renderTopAlerts() {
             const container = document.getElementById('topAlertsContainer');
             const listEl = document.getElementById('topAlertsList');
@@ -1512,7 +1583,6 @@
             const alerts = [];
 
             (appData.rules || []).forEach(rule => {
-                // 雙月付只在對應的單數月或雙數月提醒
                 if (rule.cycle === 'bimonthly_odd' && !isOddMonth) return;
                 if (rule.cycle === 'bimonthly_even' && isOddMonth) return;
 
@@ -1521,16 +1591,10 @@
                 const diffDays = Number(rule.day) - todayDate;
                 if (diffDays >= -2 && diffDays <= 5) {
                     const dayText = diffDays === 0 ? '今天' : (diffDays > 0 ? `${diffDays} 天後` : `已過 ${Math.abs(diffDays)} 天`);
-                    alerts.push({
-                        key: alertKey,
-                        kind: 'rule',
-                        rule,
-                        dayText
-                    });
+                    alerts.push({ key: alertKey, kind: 'rule', rule, dayText });
                 }
             });
 
-            // 信用卡繳款日提醒（尚有未繳餘額且在繳款日前 5 天～過期 2 天內）
             (appData.accounts || []).forEach(acc => {
                 if (acc.category !== 'liability' || !acc.dueDay || (Number(acc.balance) || 0) <= 0) return;
                 const alertKey = `${monthKey}_cc_due_${acc.id}`;
@@ -1538,12 +1602,7 @@
                 const diffDays = Number(acc.dueDay) - todayDate;
                 if (diffDays >= -2 && diffDays <= 5) {
                     const dayText = diffDays === 0 ? '今天繳款' : (diffDays > 0 ? `${diffDays} 天後繳款` : `已過 ${Math.abs(diffDays)} 天`);
-                    alerts.push({
-                        key: alertKey,
-                        kind: 'credit_card',
-                        acc,
-                        dayText
-                    });
+                    alerts.push({ key: alertKey, kind: 'credit_card', acc, dayText });
                 }
             });
 
@@ -1639,7 +1698,6 @@
         function renderOverviewCards() {
             renderTopAlerts();
 
-            // 1. 計算四大資產負債總額
             let liquidTotal = 0, savingsTotal = 0, investTotal = 0, liabilityTotal = 0;
             (appData.accounts || []).forEach(acc => {
                 const val = getAccountTotalTWD(acc);
@@ -1656,7 +1714,6 @@
             document.getElementById('bdInvestments').textContent = investTotal.toLocaleString();
             document.getElementById('bdLiabilities').textContent = `-${liabilityTotal.toLocaleString()}`;
 
-            // 2. 本週生活費預算
             const weekRange = getCurrentWeekRange();
             const weeklyLimit = Number(appData.weeklyLivingBudget) || 3000;
             const weeklySpent = (appData.transactions || [])
@@ -1688,7 +1745,6 @@
                 }
             }
 
-            // 3. 雷打不動緊急預備金（嚴格只計算勾選帳戶）
             const selectedIds = Array.isArray(appData.emergencyAccountIds) ? appData.emergencyAccountIds : [];
             const selectedAccounts = (appData.accounts || []).filter(acc => selectedIds.includes(acc.id));
             const emergencyCurrent = selectedAccounts.reduce((sum, acc) => sum + getAccountTotalTWD(acc), 0);
@@ -1722,13 +1778,11 @@
                 }
             }
 
-            // 4. 年支專戶餘額與進度條
             const annualAcc = (appData.accounts || []).find(a => a.id === appData.annualAccountId)
                 || (appData.accounts || []).find(a => a.name.includes('年支'));
             const annualBalance = annualAcc ? getAccountTotalTWD(annualAcc) : 0;
             const annualTarget = Number(appData.annualTarget) || 150000;
             const annualPct = Math.min(100, Math.round((annualBalance / annualTarget) * 100));
-            const annualGap = Math.max(0, annualTarget - annualBalance);
 
             document.getElementById('annualAccountBalance').textContent = `NT$ ${annualBalance.toLocaleString()}`;
             document.getElementById('annualProgressBar').style.width = `${annualPct}%`;
@@ -2086,7 +2140,6 @@
         }
 
         function handleAccountPointerDown(e, accId, category) {
-            // 若點到按鈕（編輯/刪除/展開）則不觸發長按拖曳
             if (e.target && e.target.closest('button')) return;
             if (e.pointerType === 'mouse' && e.button !== 0) return;
 
@@ -2113,17 +2166,13 @@
         }
 
         function handleAccountTouchMove(e) {
-            if (isAccountDragging) {
-                e.preventDefault();
-            }
+            if (isAccountDragging) e.preventDefault();
         }
 
         function handleAccountPointerMove(e) {
             if (!draggingAccountId) return;
             if (!isAccountDragging) {
-                if (Math.abs(e.clientY - pointerStartY) > 10) {
-                    clearLongPressState();
-                }
+                if (Math.abs(e.clientY - pointerStartY) > 10) clearLongPressState();
                 return;
             }
             if (e.cancelable) e.preventDefault();
@@ -2594,7 +2643,6 @@
             if (!amtTWD) return;
             const acc = (appData.accounts || []).find(a => a.id === tx.accountId);
             if (acc) {
-                // 若有指定用某顆加密貨幣持倉扣款，自動依即時匯率與現價換算顆數增減
                 if (tx.cryptoHoldingId && tx.type !== 'income' && Array.isArray(acc.holdings)) {
                     const holding = acc.holdings.find(h => h.id === tx.cryptoHoldingId);
                     if (holding) {
@@ -2712,7 +2760,6 @@
             document.getElementById('statLivingTotal').textContent = `NT$ ${livingSum.toLocaleString()}`;
             document.getElementById('statAnnualTotal').textContent = `NT$ ${annualSum.toLocaleString()}`;
 
-            // 更新大餅圖
             const ctx = document.getElementById('expensePieChart');
             if (ctx && typeof Chart !== 'undefined') {
                 if (expenseChartInstance) expenseChartInstance.destroy();
@@ -2736,7 +2783,6 @@
                 });
             }
 
-            // 渲染清單
             const listEl = document.getElementById('transactionsListContainer');
             const filtered = monthTxs
                 .filter(tx => selectedType === 'all' ? true : tx.type === selectedType)
@@ -2795,6 +2841,7 @@
             const settingsStatus = document.getElementById('rateUpdatedTimeText');
             if (headerStatus) headerStatus.textContent = syncLabel;
             if (settingsStatus) settingsStatus.textContent = syncLabel;
+            updateCloudSyncUI();
         }
 
         function exportBackupJSON() {
@@ -2840,7 +2887,6 @@
             if (btnText) btnText.textContent = '分析中...';
             if (icon) icon.classList.add('animate-spin');
 
-            // 彙整目前財務指標
             let liquidTotal = 0, savingsTotal = 0, investTotal = 0, liabilityTotal = 0;
             (appData.accounts || []).forEach(acc => {
                 const val = getAccountTotalTWD(acc);
@@ -2874,7 +2920,6 @@
             const totalInvestPlan = rules.filter(r => r.type === 'transfer').reduce((s, r) => s + (Number(r.amount) || 0), 0);
             const freeCash = totalIncome - totalFixed - (weeklyLimit * 5) - totalInvestPlan;
 
-            // 本地精算備援建議生成（確保離線或無 API 金鑰時也能立即產出精準建議）
             const buildLocalAdviceHtml = () => {
                 const tips = [];
                 if (emergencyPct >= 100) {
@@ -2967,8 +3012,11 @@
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
-        window.onload = function () {
+        window.onload = async function () {
             renderAll();
+            if (getCloudSyncId()) {
+                await pullCloudSyncNow(false);
+            }
             refreshAllRatesAndPrices(false);
         };
     </script>
