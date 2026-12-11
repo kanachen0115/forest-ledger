@@ -1032,57 +1032,75 @@
             const cleanSym = symbol.trim().toUpperCase();
             if (!cleanSym) return null;
 
-            const fetchYahooChart = async (yahooSym) => {
-                const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=5d`;
-                const proxyUrls = [
-                    `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
-                    `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-                    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`
+            const parseYahooJson = (data) => {
+                const meta = data?.chart?.result?.[0]?.meta;
+                const closes = data?.chart?.result?.[0]?.indicators?.quote?.[0]?.close || [];
+                const validCloses = closes.filter(v => typeof v === 'number' && v > 0);
+                const price = meta?.regularMarketPrice
+                    ?? (validCloses.length > 0 ? validCloses[validCloses.length - 1] : null)
+                    ?? meta?.chartPreviousClose
+                    ?? meta?.previousClose;
+                return (typeof price === 'number' && price > 0) ? Number(price.toFixed(4)) : null;
+            };
+
+            const fetchViaProxies = async (targetUrl) => {
+                const proxies = [
+                    async () => {
+                        const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`);
+                        if (!r.ok) throw new Error();
+                        const wrap = await r.json();
+                        return parseYahooJson(JSON.parse(wrap.contents));
+                    },
+                    async () => {
+                        const r = await fetch(`https://corsproxy.io/?${encodeURIComponent(targetUrl)}`);
+                        if (!r.ok) throw new Error();
+                        return parseYahooJson(await r.json());
+                    },
+                    async () => {
+                        const r = await fetch(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`);
+                        if (!r.ok) throw new Error();
+                        return parseYahooJson(await r.json());
+                    }
                 ];
 
-                const tryOne = async (pUrl) => {
-                    const controller = new AbortController();
-                    const timer = setTimeout(() => controller.abort(), 3000);
-                    try {
-                        const res = await fetch(pUrl, { signal: controller.signal });
-                        if (!res.ok) throw new Error('HTTP error');
-                        const data = await res.json();
-                        const meta = data?.chart?.result?.[0]?.meta;
-                        const closes = data?.chart?.result?.[0]?.indicators?.quote?.[0]?.close || [];
-                        const validCloses = closes.filter(v => typeof v === 'number' && v > 0);
-                        const price = meta?.regularMarketPrice
-                            ?? (validCloses.length > 0 ? validCloses[validCloses.length - 1] : null)
-                            ?? meta?.chartPreviousClose
-                            ?? meta?.previousClose;
-                        if (typeof price === 'number' && price > 0) {
-                            return Number(price.toFixed(4));
-                        }
-                        throw new Error('No price');
-                    } finally {
-                        clearTimeout(timer);
-                    }
-                };
-
                 try {
-                    return await Promise.any(proxyUrls.map(u => tryOne(u)));
+                    return await Promise.any(
+                        proxies.map(fn => Promise.race([
+                            fn().then(p => p ?? Promise.reject()),
+                            new Promise((_, rej) => setTimeout(rej, 4500))
+                        ]))
+                    );
                 } catch (e) {
                     return null;
                 }
             };
 
             if (market === 'TW') {
-                // 同時查詢 Yahoo 股市上市 (.TW) 與上櫃 (.TWO)，哪邊有資料就秒回
+                // 1. 優先走臺灣證交所 / 櫃買中心免 Proxy 官方即時盤中報價 (MIS)
+                try {
+                    const misRes = await fetch(`https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_${cleanSym}.tw|otc_${cleanSym}.tw&json=1&delay=0`);
+                    if (misRes.ok) {
+                        const misData = await misRes.json();
+                        const item = (misData.msgArray || []).find(m => m.c === cleanSym);
+                        if (item) {
+                            const rawP = (item.z && item.z !== '-') ? item.z : ((item.y && item.y !== '-') ? item.y : null);
+                            if (rawP && Number(rawP) > 0) return Number(Number(rawP).toFixed(4));
+                        }
+                    }
+                } catch (e) {}
+
+                // 2. 備援：同步向 Yahoo 股市查詢上市 (.TW) 與上櫃 (.TWO)
                 try {
                     return await Promise.any([
-                        fetchYahooChart(`${cleanSym}.TW`).then(p => p ?? Promise.reject()),
-                        fetchYahooChart(`${cleanSym}.TWO`).then(p => p ?? Promise.reject())
+                        fetchViaProxies(`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(cleanSym + '.TW')}?interval=1d&range=5d`).then(p => p ?? Promise.reject()),
+                        fetchViaProxies(`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(cleanSym + '.TWO')}?interval=1d&range=5d`).then(p => p ?? Promise.reject())
                     ]);
                 } catch (e) {
                     return null;
                 }
             }
 
-            return await fetchYahooChart(cleanSym);
+            return await fetchViaProxies(`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(cleanSym)}?interval=1d&range=5d`);
         }
 
         async function fetchStockPrices() {
