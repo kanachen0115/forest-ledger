@@ -796,6 +796,14 @@
                     </div>
                 </div>
                 <div>
+                    <label class="block text-xs font-semibold text-forest-800 mb-1">繳費 / 入帳週期</label>
+                    <select id="ruleCycleInput" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
+                        <option value="monthly">每月一次</option>
+                        <option value="bimonthly_odd">雙月付（單數月：1、3、5、7、9、11月）</option>
+                        <option value="bimonthly_even">雙月付（雙數月：2、4、6、8、10、12月）</option>
+                    </select>
+                </div>
+                <div>
                     <label class="block text-xs font-semibold text-forest-800 mb-1">關聯帳戶</label>
                     <select id="ruleAccountInput" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm"></select>
                 </div>
@@ -1035,11 +1043,19 @@
                 ? [`${cleanSym}.TW`, `${cleanSym}.TWO`]
                 : [cleanSym];
 
-            const fetchWithTimeout = async (url, ms = 6000) => {
+            const fetchFromProxy = async (pUrl) => {
                 const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), ms);
+                const timer = setTimeout(() => controller.abort(), 3200);
                 try {
-                    return await fetch(url, { signal: controller.signal });
+                    const res = await fetch(pUrl, { signal: controller.signal });
+                    if (!res.ok) throw new Error('HTTP error');
+                    const json = await res.json();
+                    const meta = json?.chart?.result?.[0]?.meta;
+                    const price = meta?.regularMarketPrice ?? meta?.chartPreviousClose ?? meta?.previousClose;
+                    if (typeof price === 'number' && price > 0) {
+                        return Number(price.toFixed(4));
+                    }
+                    throw new Error('Invalid price');
                 } finally {
                     clearTimeout(timer);
                 }
@@ -1048,23 +1064,16 @@
             for (const yahooSym of candidates) {
                 const targetUrl = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=5d`;
                 const proxyUrls = [
-                    `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
                     `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
+                    `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
                     `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
                 ];
-                for (const pUrl of proxyUrls) {
-                    try {
-                        const res = await fetchWithTimeout(pUrl, 6000);
-                        if (!res.ok) continue;
-                        const json = await res.json();
-                        const meta = json?.chart?.result?.[0]?.meta;
-                        const price = meta?.regularMarketPrice ?? meta?.chartPreviousClose ?? meta?.previousClose;
-                        if (typeof price === 'number' && price > 0) {
-                            return Number(price.toFixed(4));
-                        }
-                    } catch (e) {
-                        // 嘗試下一個代理
-                    }
+                try {
+                    // 三條代理同時並行競速，誰最快回傳就立刻採用
+                    const fastPrice = await Promise.any(proxyUrls.map(u => fetchFromProxy(u)));
+                    if (fastPrice !== null) return fastPrice;
+                } catch (e) {
+                    // 若此代號後綴全部失敗，再試下一個後綴（如 .TWO）
                 }
             }
             return null;
@@ -1209,10 +1218,16 @@
 
             const now = new Date();
             const todayDate = now.getDate();
-            const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            const currentMonthNum = now.getMonth() + 1;
+            const isOddMonth = currentMonthNum % 2 === 1;
+            const monthKey = `${now.getFullYear()}-${String(currentMonthNum).padStart(2, '0')}`;
             const alerts = [];
 
             (appData.rules || []).forEach(rule => {
+                // 雙月付只在對應的單數月或雙數月提醒
+                if (rule.cycle === 'bimonthly_odd' && !isOddMonth) return;
+                if (rule.cycle === 'bimonthly_even' && isOddMonth) return;
+
                 const alertKey = `${monthKey}_${rule.id}`;
                 if ((appData.dismissedAlerts || []).includes(alertKey)) return;
                 const diffDays = Number(rule.day) - todayDate;
@@ -1911,7 +1926,11 @@
             const transferRules = rules.filter(r => r.type === 'transfer');
 
             const totalIncome = incomeRules.reduce((s, r) => s + (Number(r.amount) || 0), 0);
-            const totalFixed = fixedRules.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+            const totalFixed = fixedRules.reduce((s, r) => {
+                const amt = Number(r.amount) || 0;
+                const isBimonthly = r.cycle === 'bimonthly_odd' || r.cycle === 'bimonthly_even';
+                return s + (isBimonthly ? Math.round(amt / 2) : amt);
+            }, 0);
             const weeklyLimit = Number(appData.weeklyLivingBudget) || 3000;
             const totalLiving = weeklyLimit * 5;
             const totalInvest = transferRules.reduce((s, r) => s + (Number(r.amount) || 0), 0);
@@ -1957,14 +1976,21 @@
                 return list.map(r => {
                     const acc = (appData.accounts || []).find(a => a.id === r.accountId);
                     const toAcc = r.toAccountId ? (appData.accounts || []).find(a => a.id === r.toAccountId) : null;
-                    const accDesc = r.type === 'transfer' && toAcc
+                    const isBimonthlyOdd = r.cycle === 'bimonthly_odd';
+                    const isBimonthlyEven = r.cycle === 'bimonthly_even';
+                    const isBimonthly = isBimonthlyOdd || isBimonthlyEven;
+                    const cyclePrefix = isBimonthlyOdd ? '雙月(單) ' : (isBimonthlyEven ? '雙月(雙) ' : '每月 ');
+                    const accDescBase = r.type === 'transfer' && toAcc
                         ? `${acc ? acc.name : '未指定'} → ${toAcc.name}`
                         : (acc ? acc.name : '未指定帳戶');
+                    const accDesc = isBimonthly
+                        ? `${accDescBase}（雙月付・月均 NT$ ${Math.round((Number(r.amount) || 0) / 2).toLocaleString()}）`
+                        : accDescBase;
                     return `
                         <div class="bg-linen-50 rounded-xl p-3 border border-linen-300/80 space-y-1.5 text-xs">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                                    <span class="px-1.5 py-0.5 rounded bg-forest-900/10 text-forest-800 font-semibold text-[10px] shrink-0 whitespace-nowrap">每月 ${r.day} 號</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-forest-900/10 text-forest-800 font-semibold text-[10px] shrink-0 whitespace-nowrap">${cyclePrefix}${r.day} 號</span>
                                     <span class="font-bold text-forest-950 break-words">${escapeHtml(r.title)}</span>
                                 </div>
                                 <div class="flex items-center gap-1 shrink-0">
@@ -2007,6 +2033,7 @@
                 document.getElementById('ruleTitleInput').value = r.title;
                 document.getElementById('ruleAmountInput').value = r.amount;
                 document.getElementById('ruleDayInput').value = r.day;
+                document.getElementById('ruleCycleInput').value = r.cycle || 'monthly';
                 if (r.accountId) document.getElementById('ruleAccountInput').value = r.accountId;
                 if (r.toAccountId) document.getElementById('ruleToAccountInput').value = r.toAccountId;
             } else {
@@ -2014,6 +2041,7 @@
                 document.getElementById('ruleTitleInput').value = '';
                 document.getElementById('ruleAmountInput').value = '';
                 document.getElementById('ruleDayInput').value = 5;
+                document.getElementById('ruleCycleInput').value = 'monthly';
             }
             openModal('ruleModal');
         }
@@ -2027,6 +2055,7 @@
                 title: document.getElementById('ruleTitleInput').value.trim(),
                 amount: Number(document.getElementById('ruleAmountInput').value) || 0,
                 day: Math.min(31, Math.max(1, Number(document.getElementById('ruleDayInput').value) || 1)),
+                cycle: document.getElementById('ruleCycleInput').value || 'monthly',
                 accountId: document.getElementById('ruleAccountInput').value,
                 toAccountId: type === 'transfer' ? document.getElementById('ruleToAccountInput').value : ''
             };
