@@ -246,6 +246,10 @@
                             <span id="weeklyDateRange" class="whitespace-nowrap">12/7（週一）～ 12/13（週日）</span>
                             <span id="weeklyCycleBadge" class="text-[11px] font-semibold text-forest-800 whitespace-nowrap">上限 NT$ 3,000</span>
                         </div>
+                        <div class="mt-1 bg-sky-50 border border-sky-200 rounded-xl p-2.5 flex items-start gap-2 text-[11px] text-sky-950 leading-snug shadow-2xs">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5"></i>
+                            <span id="weeklyAiTip">AI 建議：目前生活費餘額充裕，維持每日花費節奏即可。</span>
+                        </div>
                     </div>
                 </div>
 
@@ -276,6 +280,10 @@
                         <div class="flex items-center justify-between text-xs">
                             <span class="text-forest-700/85">持續穩健累積中</span>
                             <span id="emergencyGapText" class="font-semibold text-forest-950 whitespace-nowrap">尚差 NT$ 300,000</span>
+                        </div>
+                        <div class="mt-1 bg-sky-50 border border-sky-200 rounded-xl p-2.5 flex items-start gap-2 text-[11px] text-sky-950 leading-snug shadow-2xs">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5"></i>
+                            <span id="emergencyAiTip">AI 建議：建議優先將每月固定轉帳撥入此專戶，穩健建立安全墊。</span>
                         </div>
                     </div>
                 </div>
@@ -336,6 +344,29 @@
                             <!-- JS 動態生成 -->
                         </div>
                     </div>
+                </div>
+            </div>
+
+            <!-- 卡片 D：AI 智能理財顧問建議 -->
+            <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-xs space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-8 h-8 rounded-xl bg-forest-900 text-amber-400 flex items-center justify-center shrink-0 shadow-2xs">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="text-[15px] sm:text-base font-bold text-forest-950 truncate">AI 理財體質診斷與建議</h2>
+                            <p class="text-[11px] text-forest-700/80 truncate">綜合淨值、預備金、生活費與自由金即時分析</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="generateAiFinancialAdvice()" id="btnGenerateAiAdvice" class="px-3 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 active:scale-95 text-linen-50 text-xs font-semibold flex items-center gap-1.5 shrink-0 shadow-2xs transition cursor-pointer">
+                        <i data-lucide="wand-2" id="aiAdviceIcon" class="w-3.5 h-3.5 text-amber-400 pointer-events-none"></i>
+                        <span id="aiAdviceBtnText">分析建議</span>
+                    </button>
+                </div>
+
+                <div id="aiAdviceBox" class="bg-linen-50 rounded-2xl p-3.5 sm:p-4 border border-linen-300/80 text-xs sm:text-sm text-forest-900 leading-relaxed space-y-2">
+                    <p class="text-forest-700/85">點擊右上角「分析建議」，AI 將根據您目前的資產配置、緊急預備金進度與本週生活費餘額，提供個人化理財健檢與下一步行動提醒。</p>
                 </div>
             </div>
         </section>
@@ -618,6 +649,18 @@
                         <label class="block text-xs font-semibold text-forest-800 mb-1">子分類標籤</label>
                         <input type="text" id="txCategoryInput" placeholder="例如：餐飲、保險" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
                     </div>
+                </div>
+                <div id="txCryptoAssetWrapper" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-xs font-bold text-sky-950 flex items-center gap-1">
+                            <i data-lucide="coins" class="w-3.5 h-3.5 text-sky-600"></i>
+                            <span>指定加密貨幣扣款（自動換算顆數）</span>
+                        </label>
+                    </div>
+                    <select id="txCryptoHoldingInput" onchange="updateCryptoDeductionPreview()" class="w-full px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs font-semibold text-forest-950">
+                        <option value="">不扣加密貨幣（改扣帳戶現金餘額）</option>
+                    </select>
+                    <p id="txCryptoPreviewText" class="text-[11px] text-sky-900 leading-snug"></p>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-2">
                     <button type="button" onclick="closeModal('quickTxModal')" class="py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
@@ -1624,6 +1667,21 @@
             wBar.style.width = `${weeklyPct}%`;
             wBar.className = `h-full rounded-full transition-all duration-300 ${weeklyLeft < 0 ? 'bg-terracotta-500' : 'bg-forest-700'}`;
 
+            const weeklyTipEl = document.getElementById('weeklyAiTip');
+            if (weeklyTipEl) {
+                const nowDay = new Date().getDay();
+                const daysLeft = nowDay === 0 ? 1 : (8 - nowDay);
+                if (weeklyLeft < 0) {
+                    weeklyTipEl.textContent = `AI 建議：本週已超支 NT$ ${Math.abs(weeklyLeft).toLocaleString()}，接下來 ${daysLeft} 天建議減少非必要開銷。`;
+                } else if (weeklyPct <= 25) {
+                    const dailyAvg = Math.floor(weeklyLeft / daysLeft);
+                    weeklyTipEl.textContent = `AI 建議：額度僅剩 ${weeklyPct}%，本週剩餘 ${daysLeft} 天建議每日控制在 NT$ ${dailyAvg.toLocaleString()} 內。`;
+                } else {
+                    const dailyAvg = Math.floor(weeklyLeft / daysLeft);
+                    weeklyTipEl.textContent = `AI 建議：節奏良好！本週剩餘 ${daysLeft} 天，平均每天還有 NT$ ${dailyAvg.toLocaleString()} 可安心運用。`;
+                }
+            }
+
             // 3. 雷打不動緊急預備金（嚴格只計算勾選帳戶）
             const selectedIds = Array.isArray(appData.emergencyAccountIds) ? appData.emergencyAccountIds : [];
             const selectedAccounts = (appData.accounts || []).filter(acc => selectedIds.includes(acc.id));
@@ -1642,6 +1700,21 @@
             document.getElementById('emergencyGapText').textContent = emergencyGap > 0
                 ? `尚差 NT$ ${emergencyGap.toLocaleString()}`
                 : '已達成預備金目標！';
+
+            const emergencyTipEl = document.getElementById('emergencyAiTip');
+            if (emergencyTipEl) {
+                const monthlyEmgTransfer = (appData.rules || [])
+                    .filter(r => r.type === 'transfer' && selectedIds.includes(r.toAccountId))
+                    .reduce((s, r) => s + (Number(r.amount) || 0), 0);
+                if (emergencyGap === 0) {
+                    emergencyTipEl.textContent = 'AI 建議：恭喜達成安全墊目標！後續多餘資金可轉向 ETF 或長期投資放大複利。';
+                } else if (monthlyEmgTransfer > 0) {
+                    const monthsNeeded = Math.ceil(emergencyGap / monthlyEmgTransfer);
+                    emergencyTipEl.textContent = `AI 建議：按目前每月撥入 NT$ ${monthlyEmgTransfer.toLocaleString()} 估算，約再 ${monthsNeeded} 個月即可達標！`;
+                } else {
+                    emergencyTipEl.textContent = 'AI 建議：可在「預算分配」設定每月固定撥款至預備金專戶，加速累積安全感。';
+                }
+            }
 
             // 4. 年支專戶餘額與進度條
             const annualAcc = (appData.accounts || []).find(a => a.id === appData.annualAccountId)
@@ -2337,8 +2410,79 @@
             const options = (appData.accounts || []).map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
             const accSel = document.getElementById('txAccountInput');
             const toAccSel = document.getElementById('txToAccountInput');
-            if (accSel) accSel.innerHTML = options;
+            if (accSel) {
+                accSel.innerHTML = options;
+                accSel.onchange = () => populateTxCryptoOptions();
+            }
             if (toAccSel) toAccSel.innerHTML = options;
+            const amtInput = document.getElementById('txAmountInput');
+            if (amtInput) amtInput.oninput = () => updateCryptoDeductionPreview();
+        }
+
+        function populateTxCryptoOptions(selectedHoldingId = '') {
+            const wrapper = document.getElementById('txCryptoAssetWrapper');
+            const sel = document.getElementById('txCryptoHoldingInput');
+            const txType = document.getElementById('txTypeInput')?.value;
+            const accId = document.getElementById('txAccountInput')?.value;
+            if (!wrapper || !sel) return;
+
+            const acc = (appData.accounts || []).find(a => a.id === accId);
+            const cryptoHoldings = (acc && acc.category === 'investment' && Array.isArray(acc.holdings))
+                ? acc.holdings.filter(h => h.market === 'CRYPTO')
+                : [];
+
+            if (cryptoHoldings.length === 0 || txType === 'income') {
+                wrapper.classList.add('hidden');
+                sel.innerHTML = '<option value="">不扣加密貨幣（改扣帳戶現金餘額）</option>';
+                return;
+            }
+
+            wrapper.classList.remove('hidden');
+            const opts = ['<option value="">不扣加密貨幣（改扣帳戶現金餘額）</option>'].concat(
+                cryptoHoldings.map(h => {
+                    const priceUSD = Number(h.price) || 0;
+                    const sharesStr = (Number(h.shares) || 0).toLocaleString('en-US', { maximumFractionDigits: 5 });
+                    return `<option value="${h.id}">${escapeHtml(h.symbol)}（剩餘 ${sharesStr} 顆・現價 USD ${priceUSD.toLocaleString('en-US', { maximumFractionDigits: 5 })}）</option>`;
+                })
+            );
+            sel.innerHTML = opts.join('');
+            if (selectedHoldingId && cryptoHoldings.some(h => h.id === selectedHoldingId)) {
+                sel.value = selectedHoldingId;
+            }
+            updateCryptoDeductionPreview();
+        }
+
+        function updateCryptoDeductionPreview() {
+            const sel = document.getElementById('txCryptoHoldingInput');
+            const previewEl = document.getElementById('txCryptoPreviewText');
+            if (!sel || !previewEl) return;
+
+            const holdId = sel.value;
+            if (!holdId) {
+                previewEl.textContent = '目前將直接從該帳戶的現金餘額換算扣款。';
+                return;
+            }
+
+            const accId = document.getElementById('txAccountInput')?.value;
+            const acc = (appData.accounts || []).find(a => a.id === accId);
+            const holding = (acc?.holdings || []).find(h => h.id === holdId);
+            const amtTWD = Number(document.getElementById('txAmountInput')?.value) || 0;
+            const usdRate = getRateToTWD('USD');
+            const coinPriceUSD = Number(holding?.price) || 0;
+
+            if (!holding || coinPriceUSD <= 0) {
+                previewEl.textContent = '⚠️ 此幣種尚未取得最新美金現價，請先按右上角「更新現價」。';
+                return;
+            }
+
+            if (amtTWD <= 0) {
+                previewEl.textContent = `即時匯率 1 USD = ${usdRate} TWD，1 ${holding.symbol} ≈ NT$ ${(coinPriceUSD * usdRate).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+                return;
+            }
+
+            const usdNeeded = amtTWD / usdRate;
+            const coinsToDeduct = usdNeeded / coinPriceUSD;
+            previewEl.textContent = `自動換算：NT$ ${amtTWD.toLocaleString()} ≈ USD ${usdNeeded.toFixed(2)}，將自動扣除 ${coinsToDeduct.toFixed(5)} 顆 ${holding.symbol}`;
         }
 
         function onTxTypeChange() {
@@ -2355,6 +2499,7 @@
                 if (catWrap) catWrap.classList.remove('hidden');
                 if (accLabel) accLabel.textContent = type === 'income' ? '入帳帳戶' : '扣款帳戶';
             }
+            populateTxCryptoOptions();
         }
 
         function openQuickTxModal(presetType = 'living') {
@@ -2393,6 +2538,7 @@
             if (tx.accountId) document.getElementById('txAccountInput').value = tx.accountId;
             if (tx.toAccountId) document.getElementById('txToAccountInput').value = tx.toAccountId;
             onTxTypeChange();
+            if (tx.cryptoHoldingId) populateTxCryptoOptions(tx.cryptoHoldingId);
             openModal('quickTxModal');
         }
 
@@ -2401,6 +2547,38 @@
             if (!amtTWD) return;
             const acc = (appData.accounts || []).find(a => a.id === tx.accountId);
             if (acc) {
+                // 若有指定用某顆加密貨幣持倉扣款，自動依即時匯率與現價換算顆數增減
+                if (tx.cryptoHoldingId && tx.type !== 'income' && Array.isArray(acc.holdings)) {
+                    const holding = acc.holdings.find(h => h.id === tx.cryptoHoldingId);
+                    if (holding) {
+                        const usdRate = getRateToTWD('USD');
+                        const coinPriceUSD = Number(holding.price) || 0;
+                        let coinDelta = 0;
+                        if (direction === 1 && coinPriceUSD > 0) {
+                            coinDelta = (amtTWD / usdRate) / coinPriceUSD;
+                            tx.cryptoDeductedCoins = Number(coinDelta.toFixed(8));
+                        } else if (direction === -1 && typeof tx.cryptoDeductedCoins === 'number') {
+                            coinDelta = -tx.cryptoDeductedCoins;
+                        } else if (coinPriceUSD > 0) {
+                            coinDelta = (amtTWD / usdRate) / coinPriceUSD;
+                        }
+                        holding.shares = Math.max(0, Number(((Number(holding.shares) || 0) - coinDelta).toFixed(8)));
+                        if (tx.type === 'transfer' && tx.toAccountId) {
+                            const toAcc = (appData.accounts || []).find(a => a.id === tx.toAccountId);
+                            if (toAcc) {
+                                const toRate = getRateToTWD(toAcc.currency);
+                                const toDelta = amtTWD / toRate;
+                                if (toAcc.category === 'liability') {
+                                    toAcc.balance = Number(toAcc.balance || 0) - toDelta;
+                                } else {
+                                    toAcc.balance = Number(toAcc.balance || 0) + toDelta;
+                                }
+                            }
+                        }
+                        return;
+                    }
+                }
+
                 const rate = getRateToTWD(acc.currency);
                 const delta = amtTWD / rate;
                 if (tx.type === 'income') {
@@ -2428,6 +2606,7 @@
         function saveTransaction(e) {
             e.preventDefault();
             const editId = document.getElementById('txEditId').value;
+            const cryptoHoldingId = document.getElementById('txCryptoHoldingInput')?.value || '';
             const payload = {
                 type: document.getElementById('txTypeInput').value,
                 amount: Number(document.getElementById('txAmountInput').value) || 0,
@@ -2435,7 +2614,8 @@
                 title: document.getElementById('txTitleInput').value.trim(),
                 accountId: document.getElementById('txAccountInput').value,
                 toAccountId: document.getElementById('txToAccountInput').value,
-                category: document.getElementById('txCategoryInput').value.trim()
+                category: document.getElementById('txCategoryInput').value.trim(),
+                cryptoHoldingId
             };
 
             if (editId) {
@@ -2602,6 +2782,135 @@
         }
 
         // ==================== 11. 總渲染入口 ====================
+        async function generateAiFinancialAdvice() {
+            const btn = document.getElementById('btnGenerateAiAdvice');
+            const btnText = document.getElementById('aiAdviceBtnText');
+            const icon = document.getElementById('aiAdviceIcon');
+            const box = document.getElementById('aiAdviceBox');
+            if (!box) return;
+
+            if (btn) btn.disabled = true;
+            if (btnText) btnText.textContent = '分析中...';
+            if (icon) icon.classList.add('animate-spin');
+
+            // 彙整目前財務指標
+            let liquidTotal = 0, savingsTotal = 0, investTotal = 0, liabilityTotal = 0;
+            (appData.accounts || []).forEach(acc => {
+                const val = getAccountTotalTWD(acc);
+                if (acc.category === 'liquid') liquidTotal += val;
+                else if (acc.category === 'savings') savingsTotal += val;
+                else if (acc.category === 'investment') investTotal += val;
+                else if (acc.category === 'liability') liabilityTotal += val;
+            });
+            const netWorth = liquidTotal + savingsTotal + investTotal - liabilityTotal;
+
+            const selectedIds = Array.isArray(appData.emergencyAccountIds) ? appData.emergencyAccountIds : [];
+            const emergencyCurrent = (appData.accounts || [])
+                .filter(acc => selectedIds.includes(acc.id))
+                .reduce((sum, acc) => sum + getAccountTotalTWD(acc), 0);
+            const emergencyTarget = Number(appData.emergencyTarget) || 300000;
+            const emergencyPct = Math.min(100, Math.round((emergencyCurrent / emergencyTarget) * 100));
+
+            const weekRange = getCurrentWeekRange();
+            const weeklyLimit = Number(appData.weeklyLivingBudget) || 3000;
+            const weeklySpent = (appData.transactions || [])
+                .filter(tx => tx.type === 'living' && tx.date >= weekRange.startStr && tx.date <= weekRange.endStr)
+                .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+            const weeklyLeft = weeklyLimit - weeklySpent;
+
+            const rules = Array.isArray(appData.rules) ? appData.rules : [];
+            const totalIncome = rules.filter(r => r.type === 'income').reduce((s, r) => s + (Number(r.amount) || 0), 0);
+            const totalFixed = rules.filter(r => r.type === 'fixed').reduce((s, r) => {
+                const amt = Number(r.amount) || 0;
+                return s + ((r.cycle === 'bimonthly_odd' || r.cycle === 'bimonthly_even') ? Math.round(amt / 2) : amt);
+            }, 0);
+            const totalInvestPlan = rules.filter(r => r.type === 'transfer').reduce((s, r) => s + (Number(r.amount) || 0), 0);
+            const freeCash = totalIncome - totalFixed - (weeklyLimit * 5) - totalInvestPlan;
+
+            // 本地精算備援建議生成（確保離線或無 API 金鑰時也能立即產出精準建議）
+            const buildLocalAdviceHtml = () => {
+                const tips = [];
+                if (emergencyPct >= 100) {
+                    tips.push(`<li><strong class="text-forest-950">緊急預備金已達標（100%）：</strong>目前累積 NT$ ${emergencyCurrent.toLocaleString()}，防禦力充足！建議將後續每月多餘的自由金優先投入長期生息資產。</li>`);
+                } else {
+                    const gap = Math.max(0, emergencyTarget - emergencyCurrent);
+                    tips.push(`<li><strong class="text-amber-600">緊急預備金進度 ${emergencyPct}%：</strong>目前 NT$ ${emergencyCurrent.toLocaleString()}，距離目標還差 NT$ ${gap.toLocaleString()}，建議維持每月固定專戶撥款優先補齊安全墊。</li>`);
+                }
+
+                if (weeklyLeft < 0) {
+                    tips.push(`<li><strong class="text-terracotta-600">本週生活費已超支 NT$ ${Math.abs(weeklyLeft).toLocaleString()}：</strong>接下來幾天建議減少外食與非必要網購，下週一額度重置後再恢復節奏。</li>`);
+                } else {
+                    tips.push(`<li><strong class="text-forest-800">本週生活費控管良好：</strong>目前還剩 NT$ ${weeklyLeft.toLocaleString()}（上限 NT$ ${weeklyLimit.toLocaleString()}），持續保持穩健消費步調。</li>`);
+                }
+
+                if (freeCash > 0 && totalIncome > 0) {
+                    const investRate = Math.round((totalInvestPlan / totalIncome) * 100);
+                    tips.push(`<li><strong class="text-forest-950">每月自由金充裕（NT$ ${freeCash.toLocaleString()}）：</strong>目前固定投資儲蓄率約 ${investRate}%，可考慮將部分自由金加碼至核心 ETF 或年支專戶。</li>`);
+                } else if (freeCash < 0) {
+                    tips.push(`<li><strong class="text-terracotta-600">預算分配略為緊繃（自由金 NT$ ${freeCash.toLocaleString()}）：</strong>建議前往「預算分配」檢視固定支出或調整每週生活費上限。</li>`);
+                }
+
+                if (liabilityTotal > 0) {
+                    tips.push(`<li><strong class="text-forest-900">負債與信用卡提醒：</strong>目前帳上未繳金額為 NT$ ${liabilityTotal.toLocaleString()}，請留意首頁上方繳款日提醒並預留活存扣款。</li>`);
+                }
+
+                return `
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-[11px] text-forest-700/80 pb-1 border-b border-linen-200">
+                            <span>目前總淨值：<strong class="text-forest-950">NT$ ${netWorth.toLocaleString()}</strong></span>
+                            <span>投資佔比：<strong class="text-forest-950">${netWorth > 0 ? Math.round((investTotal / Math.max(1, liquidTotal + savingsTotal + investTotal)) * 100) : 0}%</strong></span>
+                        </div>
+                        <ul class="list-disc pl-4 space-y-1.5 text-xs text-forest-900">
+                            ${tips.join('')}
+                        </ul>
+                    </div>
+                `;
+            };
+
+            try {
+                const promptText = `你是一位溫暖專業的台灣個人理財顧問。請根據以下用戶在「森活帳本」的即時數據，給出 3 點具體、精簡且實用的繁體中文理財診斷與行動建議（每點約 35~55 字，語氣鼓勵且務實）：
+- 總資產淨值：NT$ ${netWorth.toLocaleString()}（活存 ${liquidTotal.toLocaleString()}、儲蓄 ${savingsTotal.toLocaleString()}、投資 ${investTotal.toLocaleString()}、負債 ${liabilityTotal.toLocaleString()}）
+- 緊急預備金：NT$ ${emergencyCurrent.toLocaleString()} / 目標 NT$ ${emergencyTarget.toLocaleString()}（達成率 ${emergencyPct}%）
+- 本週生活費剩餘：NT$ ${weeklyLeft.toLocaleString()}（本週上限 NT$ ${weeklyLimit.toLocaleString()}）
+- 每月固定總收入：NT$ ${totalIncome.toLocaleString()}，每月可自由運用自由金：NT$ ${freeCash.toLocaleString()}`;
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const res = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: promptText }] }]
+                    })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (replyText && replyText.trim()) {
+                        const formattedLines = replyText.trim()
+                            .split('\n')
+                            .map(l => l.trim())
+                            .filter(Boolean)
+                            .map(l => `<p class="text-xs sm:text-[13px] text-forest-900 leading-relaxed">${escapeHtml(l).replace(/\*\*(.*?)\*\*/g, '<strong class="text-forest-950">$1</strong>')}</p>`)
+                            .join('');
+                        box.innerHTML = `<div class="space-y-1.5">${formattedLines}</div>`;
+                        showToast('AI 理財建議已更新！');
+                        return;
+                    }
+                }
+                box.innerHTML = buildLocalAdviceHtml();
+                showToast('已完成財務體質診斷！');
+            } catch (err) {
+                box.innerHTML = buildLocalAdviceHtml();
+                showToast('已完成財務體質診斷！');
+            } finally {
+                if (btn) btn.disabled = false;
+                if (btnText) btnText.textContent = '重新分析';
+                if (icon) icon.classList.remove('animate-spin');
+            }
+        }
+
         function renderAll() {
             renderOverviewCards();
             renderAccountsPage();
