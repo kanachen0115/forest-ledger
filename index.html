@@ -1711,27 +1711,40 @@
 
                         return `
                             <div class="bg-linen-50 rounded-2xl p-3.5 sm:p-4 border border-linen-200 shadow-2xs">
-                                <div class="flex items-center justify-between gap-2">
-                                    <div class="min-w-0 flex-1 ${isInvest ? 'cursor-pointer' : ''}" ${isInvest ? `onclick="toggleInvestAccountExpand('${acc.id}')"` : ''}>
-                                        <div class="flex items-center gap-1.5">
-                                            <h4 class="font-bold text-sm sm:text-[15px] text-forest-950 truncate">${escapeHTML(acc.name)}</h4>
-                                            <span class="px-1.5 py-0.5 rounded-md bg-linen-200 text-[10px] font-semibold text-forest-800 shrink-0">${escapeHTML(acc.currency)}</span>
-                                            ${isInvest ? `<i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-forest-700 shrink-0"></i>` : ''}
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div class="flex items-start justify-between gap-2 min-w-0 flex-1 ${isInvest ? 'cursor-pointer' : ''}" ${isInvest ? `onclick="toggleInvestAccountExpand('${acc.id}')"` : ''}>
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                <h4 class="font-bold text-sm sm:text-[15px] text-forest-950 break-words leading-snug">${escapeHTML(acc.name)}</h4>
+                                                ${acc.currency !== 'TWD' ? `<span class="px-1.5 py-0.5 rounded-md bg-linen-200 text-[10px] font-semibold text-forest-800 shrink-0">${escapeHTML(acc.currency)}</span>` : ''}
+                                                ${isInvest ? `<i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-forest-700 shrink-0"></i>` : ''}
+                                            </div>
+                                            <p class="text-[11px] text-forest-700/80 mt-0.5 break-words">
+                                                ${acc.currency !== 'TWD' ? `現金餘額 ${formatOriginalCurrency(acc.balance, acc.currency)}${acc.note || (acc.category === 'liability' && acc.billingDay) ? '・' : ''}` : ''}
+                                                ${acc.category === 'liability' && acc.billingDay ? `結帳日 ${acc.billingDay} 號 / 繳款日 ${acc.dueDay || '-'} 號${acc.note ? '・' : ''}` : ''}
+                                                ${escapeHTML(acc.note || '')}
+                                            </p>
                                         </div>
-                                        <p class="text-[11px] text-forest-700/80 mt-0.5 truncate">
-                                            ${acc.currency !== 'TWD' ? `現金餘額 ${formatOriginalCurrency(acc.balance, acc.currency)}・` : ''}
-                                            ${acc.category === 'liability' && acc.billingDay ? `結帳日 ${acc.billingDay} 號 / 繳款日 ${acc.dueDay || '-'} 號・` : ''}
-                                            ${escapeHTML(acc.note || '')}
-                                        </p>
+                                        <div class="flex sm:hidden items-center gap-1 shrink-0 -mt-1 -mr-1">
+                                            <button type="button" onclick="event.stopPropagation(); openAccountModal('${acc.id}')" class="p-1.5 rounded-xl hover:bg-linen-200 text-forest-800" title="編輯帳戶">
+                                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                                            </button>
+                                            <button type="button" onclick="event.stopPropagation(); deleteAccount('${acc.id}')" class="p-1.5 rounded-xl hover:bg-linen-200 text-terracotta-600" title="刪除帳戶">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
                                     </div>
-                                    <div class="flex items-center gap-1.5 shrink-0">
-                                        <span class="font-bold text-sm sm:text-base ${acc.category === 'liability' ? 'text-terracotta-600' : 'text-forest-950'} tabular-nums whitespace-nowrap mr-1">${formatTWD(totalTWD)}</span>
-                                        <button type="button" onclick="openAccountModal('${acc.id}')" class="p-1.5 rounded-xl hover:bg-linen-200 text-forest-800" title="編輯帳戶">
-                                            <i data-lucide="pencil" class="w-4 h-4"></i>
-                                        </button>
-                                        <button type="button" onclick="deleteAccount('${acc.id}')" class="p-1.5 rounded-xl hover:bg-linen-200 text-terracotta-600" title="刪除帳戶">
-                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                        </button>
+                                    <div class="flex items-center justify-between sm:justify-end gap-1.5 shrink-0 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-linen-200/70">
+                                        <span class="text-[11px] text-forest-700/75 sm:hidden">帳戶總額</span>
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="font-bold text-base sm:text-base ${acc.category === 'liability' ? 'text-terracotta-600' : 'text-forest-950'} tabular-nums whitespace-nowrap sm:mr-1">${formatTWD(totalTWD)}</span>
+                                            <button type="button" onclick="openAccountModal('${acc.id}')" class="hidden sm:inline-flex p-1.5 rounded-xl hover:bg-linen-200 text-forest-800" title="編輯帳戶">
+                                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                                            </button>
+                                            <button type="button" onclick="deleteAccount('${acc.id}')" class="hidden sm:inline-flex p-1.5 rounded-xl hover:bg-linen-200 text-terracotta-600" title="刪除帳戶">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                                 ${holdingsHTML}
