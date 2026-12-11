@@ -234,8 +234,8 @@
                                 <i data-lucide="coffee" class="w-4 h-4 text-forest-700 shrink-0"></i>
                                 <span>生活費預算（本週）</span>
                             </h2>
-                            <button type="button" onclick="openQuickTxModal('living')" class="p-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 transition shrink-0" title="記一筆生活費">
-                                <i data-lucide="plus" class="w-4 h-4"></i>
+                            <button type="button" onclick="openQuickTxModal('living')" class="p-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 transition shrink-0 cursor-pointer" title="記一筆生活費">
+                                <i data-lucide="plus" class="w-4 h-4 pointer-events-none"></i>
                             </button>
                         </div>
                         <p class="text-xs text-forest-700/80 mt-2">本週剩餘可花費額度</p>
@@ -264,8 +264,8 @@
                                 <i data-lucide="shield-check" class="w-4 h-4 text-amber-600 shrink-0"></i>
                                 <span>雷打不動緊急預備金</span>
                             </h2>
-                            <button type="button" onclick="openEmergencyTargetModal()" class="p-2 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 transition shrink-0" title="設定目標與指定計算帳戶">
-                                <i data-lucide="target" class="w-4 h-4"></i>
+                            <button type="button" onclick="openEmergencyTargetModal()" class="relative z-10 p-2 rounded-xl bg-linen-200 hover:bg-linen-300 active:scale-95 text-forest-900 transition shrink-0 cursor-pointer" title="設定目標與指定計算帳戶">
+                                <i data-lucide="target" class="w-4 h-4 pointer-events-none"></i>
                             </button>
                         </div>
 
@@ -297,8 +297,8 @@
                             <i data-lucide="calendar-check" class="w-4 h-4 text-forest-700 shrink-0"></i>
                             <span>年支預算與紀錄</span>
                         </h2>
-                        <button type="button" onclick="openQuickTxModal('annual')" class="p-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 transition shrink-0" title="新增年支紀錄">
-                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        <button type="button" onclick="openQuickTxModal('annual')" class="p-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 transition shrink-0 cursor-pointer" title="新增年支紀錄">
+                            <i data-lucide="plus" class="w-4 h-4 pointer-events-none"></i>
                         </button>
                     </div>
                     <p class="text-xs text-forest-700/80 leading-relaxed">追蹤保險費、稅金、旅遊或年節等年度大筆支出，隨時掌握年支專戶餘額。</p>
@@ -680,7 +680,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-forest-800 mb-1">資產類別</label>
-                        <select id="accCategoryInput" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
+                        <select id="accCategoryInput" onchange="onAccCategoryChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
                             <option value="liquid">流動資產（活存/現金）</option>
                             <option value="savings">儲蓄資產（定存/專戶）</option>
                             <option value="investment">投資帳戶（股票/幣/基金）</option>
@@ -698,8 +698,18 @@
                         </select>
                     </div>
                 </div>
+                <div id="accCreditCardDatesWrapper" class="hidden grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-forest-800 mb-1">結帳日（每月幾號）</label>
+                        <input type="number" id="accBillingDayInput" min="1" max="31" placeholder="例如 15" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-forest-800 mb-1">繳款日（每月幾號）</label>
+                        <input type="number" id="accDueDayInput" min="1" max="31" placeholder="例如 3" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
+                    </div>
+                </div>
                 <div>
-                    <label class="block text-xs font-semibold text-forest-800 mb-1">現金餘額（原幣別金額）</label>
+                    <label id="accBalanceLabel" class="block text-xs font-semibold text-forest-800 mb-1">現金餘額（原幣別金額）</label>
                     <input type="number" id="accBalanceInput" required step="any" value="0" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                 </div>
                 <div>
@@ -849,7 +859,7 @@
                 { id: 'acc_us_stock', name: '美股複委託 / 海外券商', category: 'investment', currency: 'USD', balance: 500, note: '美股指數配置', holdings: [
                     { id: 'h3', market: 'US', symbol: 'VOO', shares: 15, price: 545.0 }
                 ]},
-                { id: 'acc_card', name: '國泰 CUBE 信用卡', category: 'liability', currency: 'TWD', balance: 8650, note: '本月未出帳消費' }
+                { id: 'acc_card', name: '國泰 CUBE 信用卡', category: 'liability', currency: 'TWD', balance: 8650, billingDay: 15, dueDay: 3, note: '本月未出帳消費' }
             ],
             rules: [
                 { id: 'r1', type: 'income', title: '每月薪資入帳', amount: 65000, day: 5, accountId: 'acc_cathay_main' },
@@ -1025,19 +1035,30 @@
                 ? [`${cleanSym}.TW`, `${cleanSym}.TWO`]
                 : [cleanSym];
 
+            const fetchWithTimeout = async (url, ms = 6000) => {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), ms);
+                try {
+                    return await fetch(url, { signal: controller.signal });
+                } finally {
+                    clearTimeout(timer);
+                }
+            };
+
             for (const yahooSym of candidates) {
-                const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d`;
+                const targetUrl = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=5d`;
                 const proxyUrls = [
                     `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+                    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
                     `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
                 ];
                 for (const pUrl of proxyUrls) {
                     try {
-                        const res = await fetch(pUrl);
+                        const res = await fetchWithTimeout(pUrl, 6000);
                         if (!res.ok) continue;
                         const json = await res.json();
                         const meta = json?.chart?.result?.[0]?.meta;
-                        const price = meta?.regularMarketPrice ?? meta?.previousClose;
+                        const price = meta?.regularMarketPrice ?? meta?.chartPreviousClose ?? meta?.previousClose;
                         if (typeof price === 'number' && price > 0) {
                             return Number(price.toFixed(4));
                         }
@@ -1199,7 +1220,25 @@
                     const dayText = diffDays === 0 ? '今天' : (diffDays > 0 ? `${diffDays} 天後` : `已過 ${Math.abs(diffDays)} 天`);
                     alerts.push({
                         key: alertKey,
+                        kind: 'rule',
                         rule,
+                        dayText
+                    });
+                }
+            });
+
+            // 信用卡繳款日提醒（尚有未繳餘額且在繳款日前 5 天～過期 2 天內）
+            (appData.accounts || []).forEach(acc => {
+                if (acc.category !== 'liability' || !acc.dueDay || (Number(acc.balance) || 0) <= 0) return;
+                const alertKey = `${monthKey}_cc_due_${acc.id}`;
+                if ((appData.dismissedAlerts || []).includes(alertKey)) return;
+                const diffDays = Number(acc.dueDay) - todayDate;
+                if (diffDays >= -2 && diffDays <= 5) {
+                    const dayText = diffDays === 0 ? '今天繳款' : (diffDays > 0 ? `${diffDays} 天後繳款` : `已過 ${Math.abs(diffDays)} 天`);
+                    alerts.push({
+                        key: alertKey,
+                        kind: 'credit_card',
+                        acc,
                         dayText
                     });
                 }
@@ -1211,23 +1250,58 @@
             }
 
             container.classList.remove('hidden');
-            listEl.innerHTML = alerts.map(item => `
-                <div class="bg-linen-50 rounded-xl p-2.5 border border-amber-500/30 space-y-1.5 text-xs">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 font-bold text-[10px] shrink-0 whitespace-nowrap">${escapeHtml(item.dayText)}</span>
-                        <span class="font-semibold text-forest-950 truncate">${escapeHtml(item.rule.title)}</span>
-                    </div>
-                    <div class="flex items-center justify-between gap-2 pl-0.5">
-                        <span class="font-bold text-forest-900 tabular-nums whitespace-nowrap">NT$ ${(Number(item.rule.amount) || 0).toLocaleString()}</span>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" onclick="confirmRuleExecution('${item.rule.id}', '${item.key}')" class="px-2.5 py-1 rounded-lg bg-forest-900 hover:bg-forest-800 text-linen-50 text-[11px] font-semibold">入帳</button>
-                            <button type="button" onclick="dismissAlert('${item.key}')" class="p-1 rounded-lg text-forest-700/70 hover:bg-linen-200 hover:text-forest-900" title="略過">
-                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                            </button>
+            listEl.innerHTML = alerts.map(item => {
+                if (item.kind === 'credit_card') {
+                    const dueAmtTWD = getAccountTotalTWD(item.acc);
+                    return `
+                        <div class="bg-linen-50 rounded-xl p-2.5 border border-terracotta-500/35 space-y-1.5 text-xs">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="px-1.5 py-0.5 rounded bg-terracotta-500/15 text-terracotta-600 font-bold text-[10px] shrink-0 whitespace-nowrap">${escapeHtml(item.dayText)}</span>
+                                <span class="font-semibold text-forest-950 truncate">${escapeHtml(item.acc.name)} 繳款</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 pl-0.5">
+                                <span class="font-bold text-terracotta-600 tabular-nums whitespace-nowrap">NT$ ${dueAmtTWD.toLocaleString()}</span>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" onclick="openPayCreditCardModal('${item.acc.id}', '${item.key}')" class="px-2.5 py-1 rounded-lg bg-forest-900 hover:bg-forest-800 text-linen-50 text-[11px] font-semibold">去繳款</button>
+                                    <button type="button" onclick="dismissAlert('${item.key}')" class="p-1 rounded-lg text-forest-700/70 hover:bg-linen-200 hover:text-forest-900" title="略過">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="bg-linen-50 rounded-xl p-2.5 border border-amber-500/30 space-y-1.5 text-xs">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 font-bold text-[10px] shrink-0 whitespace-nowrap">${escapeHtml(item.dayText)}</span>
+                            <span class="font-semibold text-forest-950 truncate">${escapeHtml(item.rule.title)}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pl-0.5">
+                            <span class="font-bold text-forest-900 tabular-nums whitespace-nowrap">NT$ ${(Number(item.rule.amount) || 0).toLocaleString()}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="confirmRuleExecution('${item.rule.id}', '${item.key}')" class="px-2.5 py-1 rounded-lg bg-forest-900 hover:bg-forest-800 text-linen-50 text-[11px] font-semibold">入帳</button>
+                                <button type="button" onclick="dismissAlert('${item.key}')" class="p-1 rounded-lg text-forest-700/70 hover:bg-linen-200 hover:text-forest-900" title="略過">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
+        }
+
+        function openPayCreditCardModal(cardAccId, alertKey) {
+            const cardAcc = (appData.accounts || []).find(a => a.id === cardAccId);
+            if (!cardAcc) return;
+            openQuickTxModal('transfer');
+            document.getElementById('txTitleInput').value = `${cardAcc.name} 繳款`;
+            document.getElementById('txAmountInput').value = getAccountTotalTWD(cardAcc);
+            const mainAcc = (appData.accounts || []).find(a => a.category === 'liquid');
+            if (mainAcc) document.getElementById('txAccountInput').value = mainAcc.id;
+            document.getElementById('txToAccountInput').value = cardAcc.id;
+            dismissAlert(alertKey, false);
+            saveData();
         }
 
         function confirmRuleExecution(ruleId, alertKey) {
@@ -1510,8 +1584,8 @@
                                                     <button type="button" onclick="deleteHolding('${acc.id}', '${h.id}')" class="p-1.5 rounded-lg text-terracotta-600 hover:bg-terracotta-500/10"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                                                 </div>
                                             </div>
-                                            <div class="flex items-baseline justify-between gap-2">
-                                                <span class="text-[11px] text-forest-700/80">${Number(h.shares).toLocaleString()} 股 × ${curUnit} ${Number(h.price).toLocaleString()}</span>
+                                            <div class="flex items-baseline justify-between gap-2 text-[11px]">
+                                                <span class="text-forest-700/80">${(Number(h.shares) || 0).toLocaleString()} 股 × ${curUnit} ${(Number(h.price) || 0).toLocaleString()}</span>
                                                 <span class="font-bold text-forest-900 tabular-nums whitespace-nowrap">${curUnit} ${Math.round(hTotal).toLocaleString()}</span>
                                             </div>
                                         </div>
@@ -1520,7 +1594,20 @@
                             </div>
                         ` : '';
 
-                        const noteText = acc.note || (acc.currency !== 'TWD' ? `原幣別：${acc.currency} ${(Number(acc.balance) || 0).toLocaleString()}` : '台幣帳戶');
+                        const noteParts = [];
+                        if (acc.category === 'liability' && (acc.billingDay || acc.dueDay)) {
+                            const billStr = acc.billingDay ? `結帳日：每月 ${acc.billingDay} 號` : '';
+                            const dueStr = acc.dueDay ? `繳款日：每月 ${acc.dueDay} 號` : '';
+                            noteParts.push([billStr, dueStr].filter(Boolean).join('・'));
+                        }
+                        if (acc.note) {
+                            noteParts.push(acc.note);
+                        } else if (acc.currency !== 'TWD') {
+                            noteParts.push(`原幣別：${acc.currency} ${(Number(acc.balance) || 0).toLocaleString()}`);
+                        } else if (noteParts.length === 0) {
+                            noteParts.push('台幣帳戶');
+                        }
+                        const noteText = noteParts.join('｜');
 
                         return `
                             <div data-acc-id="${acc.id}" data-acc-cat="${acc.category}"
@@ -1557,19 +1644,32 @@
 
                 return `
                     <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <h3 class="text-sm sm:text-base font-bold text-forest-950 flex items-center gap-1.5">
-                                <i data-lucide="${sec.icon}" class="w-4 h-4 ${sec.color} shrink-0"></i>
-                                <span>${sec.title}</span>
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-sm sm:text-base font-bold ${sec.color} flex items-center gap-1.5 min-w-0">
+                                <i data-lucide="${sec.icon}" class="w-4 h-4 shrink-0"></i>
+                                <span class="truncate">${sec.title}</span>
                             </h3>
-                            <span class="text-sm sm:text-base font-bold ${sec.color} tabular-nums whitespace-nowrap">
-                                ${sec.key === 'liability' ? '-' : ''}NT$ ${secTotal.toLocaleString()}
-                            </span>
+                            <span class="text-xs sm:text-sm font-bold text-forest-950 tabular-nums whitespace-nowrap shrink-0">NT$ ${secTotal.toLocaleString()}</span>
                         </div>
-                        <div class="space-y-2">${cardsHtml}</div>
+                        <div class="space-y-2.5">
+                            ${cardsHtml}
+                        </div>
                     </div>
                 `;
             }).join('');
+        }
+
+        function onAccCategoryChange() {
+            const cat = document.getElementById('accCategoryInput').value;
+            const ccWrapper = document.getElementById('accCreditCardDatesWrapper');
+            const balLabel = document.getElementById('accBalanceLabel');
+            const isLiability = cat === 'liability';
+            if (ccWrapper) ccWrapper.classList.toggle('hidden', !isLiability);
+            if (balLabel) {
+                balLabel.textContent = isLiability
+                    ? '目前未繳 / 待出帳金額（原幣別）'
+                    : '現金餘額（原幣別金額）';
+            }
         }
 
         function openAccountModal(editId = '') {
@@ -1582,6 +1682,8 @@
                 document.getElementById('accCategoryInput').value = acc.category;
                 document.getElementById('accCurrencyInput').value = acc.currency;
                 document.getElementById('accBalanceInput').value = acc.balance;
+                document.getElementById('accBillingDayInput').value = acc.billingDay || '';
+                document.getElementById('accDueDayInput').value = acc.dueDay || '';
                 document.getElementById('accNoteInput').value = acc.note || '';
             } else {
                 document.getElementById('accountModalTitle').textContent = '新增帳戶';
@@ -1589,19 +1691,27 @@
                 document.getElementById('accCategoryInput').value = 'liquid';
                 document.getElementById('accCurrencyInput').value = 'TWD';
                 document.getElementById('accBalanceInput').value = 0;
+                document.getElementById('accBillingDayInput').value = '';
+                document.getElementById('accDueDayInput').value = '';
                 document.getElementById('accNoteInput').value = '';
             }
+            onAccCategoryChange();
             openModal('accountModal');
         }
 
         function saveAccount(e) {
             e.preventDefault();
             const editId = document.getElementById('accEditId').value;
+            const category = document.getElementById('accCategoryInput').value;
+            const rawBilling = Number(document.getElementById('accBillingDayInput').value);
+            const rawDue = Number(document.getElementById('accDueDayInput').value);
             const payload = {
                 name: document.getElementById('accNameInput').value.trim(),
-                category: document.getElementById('accCategoryInput').value,
+                category,
                 currency: document.getElementById('accCurrencyInput').value,
                 balance: Number(document.getElementById('accBalanceInput').value) || 0,
+                billingDay: category === 'liability' && rawBilling >= 1 && rawBilling <= 31 ? rawBilling : '',
+                dueDay: category === 'liability' && rawDue >= 1 && rawDue <= 31 ? rawDue : '',
                 note: document.getElementById('accNoteInput').value.trim()
             };
             if (editId) {
