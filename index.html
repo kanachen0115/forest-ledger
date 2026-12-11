@@ -1,52 +1,45 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>森活帳本 - 預算與多幣別資產管理</title>
-    <!-- 引入 Google Fonts Inter & Noto Sans TC -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>森活帳本 — 個人理財與預算規劃</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
                     },
                     colors: {
-                        forest: {
-                            950: '#0C2418',
-                            900: '#163A28',
-                            800: '#1F4F37',
-                            700: '#2A6648',
-                            600: '#3B825D',
-                            100: '#E5EFE9',
-                            50: '#F2F7F4',
-                        },
                         linen: {
                             50: '#FDFBF7',
                             100: '#F7F3EA',
                             200: '#EFE8D8',
-                            300: '#E2D6BE',
-                            400: '#C9B99A',
+                            300: '#E2D6BE'
+                        },
+                        forest: {
+                            600: '#357A57',
+                            700: '#2A6648',
+                            800: '#1F4E37',
+                            900: '#163A28',
+                            950: '#0C2418'
                         },
                         amber: {
-                            500: '#D99B26',
-                            600: '#B87D14',
                             100: '#FCF3E0',
+                            400: '#EAB340',
+                            500: '#D99B26',
+                            600: '#B87D14'
                         },
                         terracotta: {
                             500: '#C85A32',
-                            600: '#A84420',
-                            100: '#FAEDE8',
+                            600: '#A64420'
                         }
                     }
                 }
@@ -1039,81 +1032,57 @@
             const cleanSym = symbol.trim().toUpperCase();
             if (!cleanSym) return null;
 
-            const fetchWithTimeout = async (url, ms = 2500) => {
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), ms);
+            const fetchYahooChart = async (yahooSym) => {
+                const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=5d`;
+                const proxyUrls = [
+                    `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
+                    `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+                    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`
+                ];
+
+                const tryOne = async (pUrl) => {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 3000);
+                    try {
+                        const res = await fetch(pUrl, { signal: controller.signal });
+                        if (!res.ok) throw new Error('HTTP error');
+                        const data = await res.json();
+                        const meta = data?.chart?.result?.[0]?.meta;
+                        const closes = data?.chart?.result?.[0]?.indicators?.quote?.[0]?.close || [];
+                        const validCloses = closes.filter(v => typeof v === 'number' && v > 0);
+                        const price = meta?.regularMarketPrice
+                            ?? (validCloses.length > 0 ? validCloses[validCloses.length - 1] : null)
+                            ?? meta?.chartPreviousClose
+                            ?? meta?.previousClose;
+                        if (typeof price === 'number' && price > 0) {
+                            return Number(price.toFixed(4));
+                        }
+                        throw new Error('No price');
+                    } finally {
+                        clearTimeout(timer);
+                    }
+                };
+
                 try {
-                    const res = await fetch(url, { signal: controller.signal });
-                    if (!res.ok) throw new Error('HTTP error');
-                    return await res.json();
-                } finally {
-                    clearTimeout(timer);
+                    return await Promise.any(proxyUrls.map(u => tryOne(u)));
+                } catch (e) {
+                    return null;
                 }
             };
 
-            // 1. 台股（上市/上櫃/ETF）：直連 FinMind 台灣股市開放 API（原生支援瀏覽器 CORS，免 Proxy 0.3 秒直出）
             if (market === 'TW') {
+                // 同時查詢 Yahoo 股市上市 (.TW) 與上櫃 (.TWO)，哪邊有資料就秒回
                 try {
-                    const d = new Date();
-                    d.setDate(d.getDate() - 7);
-                    const startDate = d.toISOString().slice(0, 10);
-                    const fmUrl = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(cleanSym)}&start_date=${startDate}`;
-                    const fmData = await fetchWithTimeout(fmUrl, 2500);
-                    const rows = fmData?.data || [];
-                    if (rows.length > 0) {
-                        const lastRow = rows[rows.length - 1];
-                        const closePrice = Number(lastRow.close);
-                        if (closePrice > 0) return Number(closePrice.toFixed(4));
-                    }
+                    return await Promise.any([
+                        fetchYahooChart(`${cleanSym}.TW`).then(p => p ?? Promise.reject()),
+                        fetchYahooChart(`${cleanSym}.TWO`).then(p => p ?? Promise.reject())
+                    ]);
                 } catch (e) {
-                    // 備援走 TWSE 每日收盤開放資料
-                }
-                try {
-                    const twseOpen = await fetchWithTimeout('https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL', 2500);
-                    if (Array.isArray(twseOpen)) {
-                        const found = twseOpen.find(r => r.Code === cleanSym);
-                        const closeP = Number(found?.ClosingPrice);
-                        if (closeP > 0) return Number(closeP.toFixed(4));
-                    }
-                } catch (e) {
-                    // 進入美股/通用備援
+                    return null;
                 }
             }
 
-            // 2. 美股或台股備援：使用 JSONP 方式直連 Yahoo Finance（完全繞過瀏覽器 CORS 限制，免 Proxy）
-            const yahooSym = market === 'TW' ? `${cleanSym}.TW` : cleanSym;
-            return new Promise((resolve) => {
-                const cbName = 'yf_cb_' + Math.random().toString(36).slice(2, 10);
-                const script = document.createElement('script');
-                const timer = setTimeout(() => {
-                    cleanup();
-                    resolve(null);
-                }, 2500);
-
-                function cleanup() {
-                    clearTimeout(timer);
-                    delete window[cbName];
-                    if (script.parentNode) script.parentNode.removeChild(script);
-                }
-
-                window[cbName] = (json) => {
-                    cleanup();
-                    try {
-                        const meta = json?.chart?.result?.[0]?.meta;
-                        const price = meta?.regularMarketPrice ?? meta?.chartPreviousClose ?? meta?.previousClose;
-                        resolve(typeof price === 'number' && price > 0 ? Number(price.toFixed(4)) : null);
-                    } catch (err) {
-                        resolve(null);
-                    }
-                };
-
-                script.onerror = () => {
-                    cleanup();
-                    resolve(null);
-                };
-                script.src = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d&callback=${cbName}`;
-                document.head.appendChild(script);
-            });
+            return await fetchYahooChart(cleanSym);
         }
 
         async function fetchStockPrices() {
