@@ -274,7 +274,7 @@
 
     <div id="appContainer" class="flex-1 flex flex-col w-full">
 
-        <!-- 頂部導覽列（手機版上下兩層不擠壓，電腦版單行橫向排列） -->
+        <!-- 頂部導覽列（手機版五格純圖示不擠壓，電腦版單行橫向排列） -->
         <header id="mainHeader" class="bg-linen-100 border-b border-linen-300 sticky top-0 z-30">
             <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <!-- 上排（手機）／左側（電腦）：品牌名稱與即時匯率 -->
@@ -295,24 +295,27 @@
                     </button>
                 </div>
 
-                <!-- 下排（手機四格均分）／右側（電腦）：分頁導覽與記一筆 -->
-                <div class="grid grid-cols-4 sm:flex items-center gap-1.5 sm:gap-2">
-                    <button id="tab-overview" onclick="switchTab('overview')" class="tab-active justify-center px-2 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5">
-                        <i data-lucide="home" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
-                        <span>總覽</span>
+                <!-- 下排（手機五格純圖示）／右側（電腦五分頁＋記一筆）：順序為 總覽.資產與帳戶.預算分配.明細.設定 -->
+                <div class="grid grid-cols-5 sm:flex items-center gap-1.5 sm:gap-2">
+                    <button id="tab-overview" onclick="switchTab('overview')" title="總覽" aria-label="總覽" class="tab-active justify-center px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5">
+                        <i data-lucide="home" class="w-4 h-4 shrink-0"></i>
+                        <span class="hidden sm:inline">總覽</span>
                     </button>
-                    <button id="tab-budget" onclick="switchTab('budget')" class="tab-inactive justify-center px-2 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5">
-                        <i data-lucide="wallet" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
-                        <span class="sm:hidden">帳戶</span>
+                    <button id="tab-budget" onclick="switchTab('budget')" title="資產與帳戶" aria-label="資產與帳戶" class="tab-inactive justify-center px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5">
+                        <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
                         <span class="hidden sm:inline">資產與帳戶</span>
                     </button>
-                    <button id="tab-details" onclick="switchTab('details')" class="tab-inactive justify-center px-2 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5">
-                        <i data-lucide="receipt-text" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
-                        <span>明細</span>
+                    <button id="tab-allocation" onclick="switchTab('allocation')" title="預算分配" aria-label="預算分配" class="tab-inactive justify-center px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5">
+                        <i data-lucide="sliders" class="w-4 h-4 shrink-0"></i>
+                        <span class="hidden sm:inline">預算分配</span>
                     </button>
-                    <button id="tab-settings" onclick="switchTab('settings')" class="tab-inactive justify-center px-2 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5">
-                        <i data-lucide="settings" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
-                        <span>設定</span>
+                    <button id="tab-details" onclick="switchTab('details')" title="明細" aria-label="明細" class="tab-inactive justify-center px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5">
+                        <i data-lucide="receipt-text" class="w-4 h-4 shrink-0"></i>
+                        <span class="hidden sm:inline">明細</span>
+                    </button>
+                    <button id="tab-settings" onclick="switchTab('settings')" title="設定" aria-label="設定" class="tab-inactive justify-center px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5">
+                        <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+                        <span class="hidden sm:inline">設定</span>
                     </button>
                     <button onclick="openRecordModal()" class="hidden sm:flex ml-1 px-3.5 py-1.5 rounded-lg text-sm font-bold bg-amberwarm-500 hover:bg-amberwarm-600 text-forest-950 transition-colors items-center gap-1.5 shrink-0 shadow-xs">
                         <i data-lucide="plus" class="w-4 h-4"></i>
@@ -533,15 +536,16 @@
 
                 <!-- 帳戶明細（依四大分類分區展示） -->
                 <div class="bg-linen-100 rounded-2xl p-5 border border-linen-300 shadow-sm flex flex-col space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-linen-300">
                         <div>
-                            <h2 class="text-base font-bold text-forest-900 flex items-center gap-2">
-                                <i data-lucide="wallet" class="w-4 h-4 text-forest-700"></i>
-                                帳戶明細
+                            <h2 class="text-lg sm:text-xl font-bold text-forest-800 flex items-center gap-2">
+                                <span class="w-2.5 h-6 rounded-full bg-amberwarm-500 inline-block"></span>
+                                <i data-lucide="wallet" class="w-5 h-5 text-amberwarm-600"></i>
+                                <span>帳戶明細</span>
                             </h2>
-                            <p class="text-xs text-ink-muted">依四大資產類別分區呈現，支援一鍵新增、修改餘額與調整排序</p>
+                            <p class="text-xs text-ink-muted mt-0.5">依四大資產類別分區呈現，支援一鍵新增、修改餘額與調整排序</p>
                         </div>
-                        <button onclick="openAccountModal()" class="text-xs font-medium bg-forest-800 hover:bg-forest-700 text-linen-50 px-3 py-2 rounded-xl flex items-center gap-1.5 transition-colors">
+                        <button onclick="openAccountModal()" class="text-xs font-bold bg-forest-800 hover:bg-forest-700 text-linen-50 px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors shadow-xs">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i> 新增帳戶／卡片
                         </button>
                     </div>
@@ -551,7 +555,149 @@
 
             </div>
 
-            <!-- 分頁二點五：明細（支援跨月份查詢 ＋ 頂部支出大餅圖：1.固定支出 2.生活支出 3.年支出） -->
+            <!-- 分頁三：預算分配（每月現金流與固定收支規劃） -->
+            <div id="view-allocation" class="hidden space-y-6">
+
+                <!-- 頂部：每月現金流分配總覽卡片 -->
+                <div class="bg-forest-950 text-linen-50 rounded-3xl p-6 shadow-md border border-forest-800 space-y-5">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <span class="text-xs font-medium tracking-wider uppercase text-forest-200 block mb-1">每月薪資與固定預算分配</span>
+                            <div class="flex items-baseline gap-2.5">
+                                <span class="text-xs text-forest-200">每月可自由運用餘額</span>
+                                <span id="allocFreeCashDisplay" class="text-3xl sm:text-4xl font-bold font-mono tracking-tight text-amberwarm-500">NT$ 0</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="openWeeklySettingModal()" class="text-xs font-bold bg-forest-800 hover:bg-forest-700 text-linen-50 px-3 py-1.5 rounded-xl border border-forest-700 flex items-center gap-1.5 transition-colors">
+                                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                                <span>調整生活費／年支上限</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 分配比例視覺條 -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-xs text-forest-200">
+                            <span>每月總固定收入：<strong id="allocTotalIncomeText" class="font-mono text-linen-50">NT$ 0</strong></span>
+                            <span id="allocUsageRatioText" class="font-mono">已分配 0%</span>
+                        </div>
+                        <div class="w-full h-3 bg-forest-900 rounded-full overflow-hidden flex">
+                            <div id="allocBarFixed" class="h-full bg-terracotta-500 transition-all duration-300" style="width: 0%" title="固定支出"></div>
+                            <div id="allocBarLiving" class="h-full bg-amberwarm-500 transition-all duration-300" style="width: 0%" title="生活費預算"></div>
+                            <div id="allocBarSavings" class="h-full bg-[#529471] transition-all duration-300" style="width: 0%" title="儲蓄與年支撥款"></div>
+                        </div>
+                    </div>
+
+                    <!-- 四大預算桶子摘要 -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                        <div class="bg-forest-900/80 border border-forest-800 rounded-2xl p-3.5">
+                            <div class="flex items-center gap-1.5 text-forest-200 mb-1">
+                                <span class="w-2.5 h-2.5 rounded-full bg-terracotta-500"></span>
+                                <span>1. 每月固定支出</span>
+                            </div>
+                            <div id="allocFixedExpenseText" class="text-lg font-bold font-mono text-terracotta-500">NT$ 0</div>
+                            <div class="text-[11px] text-forest-300 mt-0.5">房租、健保、手機費等</div>
+                        </div>
+                        <div class="bg-forest-900/80 border border-forest-800 rounded-2xl p-3.5">
+                            <div class="flex items-center gap-1.5 text-forest-200 mb-1">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amberwarm-500"></span>
+                                <span>2. 每月生活費預算</span>
+                            </div>
+                            <div id="allocLivingBudgetText" class="text-lg font-bold font-mono text-amberwarm-500">NT$ 0</div>
+                            <div id="allocWeeklyRefText" class="text-[11px] text-forest-300 mt-0.5">每週上限 NT$ 3,000</div>
+                        </div>
+                        <div class="bg-forest-900/80 border border-forest-800 rounded-2xl p-3.5">
+                            <div class="flex items-center gap-1.5 text-forest-200 mb-1">
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#529471]"></span>
+                                <span>3. 專戶與預備金撥款</span>
+                            </div>
+                            <div id="allocTransferSavingsText" class="text-lg font-bold font-mono text-emerald-300">NT$ 0</div>
+                            <div class="text-[11px] text-forest-300 mt-0.5">緊急預備金＋年支專戶</div>
+                        </div>
+                        <div class="bg-forest-900/80 border border-forest-800 rounded-2xl p-3.5">
+                            <div class="flex items-center gap-1.5 text-forest-200 mb-1">
+                                <span class="w-2.5 h-2.5 rounded-full bg-teal-300"></span>
+                                <span>4. 剩餘可投資／自由金</span>
+                            </div>
+                            <div id="allocRemainingPocketText" class="text-lg font-bold font-mono text-teal-300">NT$ 0</div>
+                            <div class="text-[11px] text-forest-300 mt-0.5">扣除上述所有預算後餘額</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 雙欄管理：每月固定收入 ＋ 每月固定支出與專戶撥款 -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- 每月固定收入列表 -->
+                    <div class="bg-linen-100 rounded-2xl p-5 border border-linen-300 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-linen-300">
+                            <div>
+                                <h2 class="text-lg font-bold text-forest-800 flex items-center gap-2">
+                                    <span class="w-2 h-5 rounded-full bg-forest-600 inline-block"></span>
+                                    <i data-lucide="banknote" class="w-5 h-5 text-forest-700"></i>
+                                    <span>每月固定收入設定</span>
+                                </h2>
+                                <p class="text-xs text-ink-muted mt-0.5">設定薪資入帳日與金額，到期前 5 天首頁自動提醒</p>
+                            </div>
+                            <button type="button" onclick="openRecurringModal('income')" class="text-xs font-bold bg-forest-800 hover:bg-forest-700 text-linen-50 px-3 py-1.5 rounded-xl flex items-center gap-1 transition-colors shrink-0">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> 新增收入
+                            </button>
+                        </div>
+                        <div id="recurringIncomeContainer" class="divide-y divide-linen-200"></div>
+                    </div>
+
+                    <!-- 每月固定支出與專戶撥款列表 -->
+                    <div class="bg-linen-100 rounded-2xl p-5 border border-linen-300 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-linen-300">
+                            <div>
+                                <h2 class="text-lg font-bold text-terracotta-600 flex items-center gap-2">
+                                    <span class="w-2 h-5 rounded-full bg-terracotta-500 inline-block"></span>
+                                    <i data-lucide="calendar-check" class="w-5 h-5 text-terracotta-600"></i>
+                                    <span>每月固定支出與專戶轉帳</span>
+                                </h2>
+                                <p class="text-xs text-ink-muted mt-0.5">包含房租扣款、定期定額存預備金、年支專戶轉帳與買股</p>
+                            </div>
+                            <button type="button" onclick="openRecurringModal('expense')" class="text-xs font-bold bg-terracotta-500 hover:bg-terracotta-600 text-white px-3 py-1.5 rounded-xl flex items-center gap-1 transition-colors shrink-0">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> 新增固定項目
+                            </button>
+                        </div>
+                        <div id="recurringExpenseContainer" class="divide-y divide-linen-200"></div>
+                    </div>
+                </div>
+
+                <!-- 生活支出預算規劃（每月 15,000 / 每週 3,000） -->
+                <div class="bg-linen-100 rounded-2xl p-5 border border-linen-300 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-linen-300">
+                        <div>
+                            <h2 class="text-lg font-bold text-amberwarm-600 flex items-center gap-2">
+                                <span class="w-2 h-5 rounded-full bg-amberwarm-500 inline-block"></span>
+                                <i data-lucide="coffee" class="w-5 h-5 text-amberwarm-600"></i>
+                                <span>生活支出預算規劃</span>
+                            </h2>
+                            <p class="text-xs text-ink-muted mt-0.5">日常餐飲、交通、採買等變動生活費總額度與每週控管上限</p>
+                        </div>
+                        <button type="button" onclick="openWeeklySettingModal()" class="text-xs font-bold bg-amberwarm-500 hover:bg-amberwarm-600 text-forest-950 px-3 py-1.5 rounded-xl flex items-center gap-1 transition-colors shrink-0">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i> 修改生活支出額度
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 w-full">
+                        <div class="bg-linen-50 border border-linen-200 rounded-xl p-3.5 sm:p-4">
+                            <span class="text-xs text-ink-muted block">每月生活支出預算</span>
+                            <span id="allocLivingCardMonthlyText" class="text-lg sm:text-xl font-bold font-mono text-amberwarm-600 mt-1 block">NT$ 15,000</span>
+                            <span class="text-[11px] text-ink-muted mt-1 block leading-relaxed">計入每月薪資總分配扣除</span>
+                        </div>
+                        <div class="bg-linen-50 border border-linen-200 rounded-xl p-3.5 sm:p-4">
+                            <span class="text-xs text-ink-muted block">每週生活支出上限</span>
+                            <span id="allocLivingCardWeeklyText" class="text-lg sm:text-xl font-bold font-mono text-forest-800 mt-1 block">NT$ 3,000</span>
+                            <span class="text-[11px] text-ink-muted mt-1 block leading-relaxed">週一至週日自動歸零控管</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 分頁四：明細（支援跨月份查詢 ＋ 頂部支出大餅圖：1.固定支出 2.生活支出 3.年支出） -->
             <div id="view-details" class="hidden space-y-6">
 
                 <!-- 頂部：支出大餅圖（1.固定支出 2.生活支出 3.年支出） -->
@@ -583,7 +729,7 @@
                                     <span class="w-3 h-3 rounded-full bg-amberwarm-500 shrink-0"></span>
                                     <div>
                                         <div class="text-sm font-bold text-linen-50">1. 固定支出</div>
-                                        <div class="text-[11px] text-forest-200">每月固定帳單、房租、保險或定期撥款</div>
+                                        <div class="text-[11px] text-forest-200">每月固定帳單、房租、保險等</div>
                                     </div>
                                 </div>
                                 <div class="text-right">
@@ -631,12 +777,16 @@
                                 <i data-lucide="receipt-text" class="w-4 h-4 text-forest-700"></i>
                                 收支明細
                             </h2>
-                            <p id="recordsSectionSubtitle" class="text-xs text-ink-muted">支援查詢不同月份的日常支出與收入紀錄</p>
+                            <p id="recordsSectionSubtitle" class="text-xs text-ink-muted">支援查詢不同月份的固定支出、生活支出、年支出、轉帳與收入紀錄</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <select id="recordFilterType" onchange="renderRecords()" class="bg-white border border-linen-300 rounded-xl px-3 py-1.5 text-xs font-medium text-ink">
                                 <option value="all">全部收支</option>
-                                <option value="expense">僅支出</option>
+                                <option value="expense">全部支出</option>
+                                <option value="fixed">1. 固定支出</option>
+                                <option value="living">2. 生活支出</option>
+                                <option value="annual">3. 年支出</option>
+                                <option value="transfer">帳戶轉帳</option>
                                 <option value="income">僅收入</option>
                             </select>
                             <button onclick="openRecordModal()" class="text-xs font-bold bg-forest-800 hover:bg-forest-700 text-linen-50 px-3 py-1.5 rounded-xl flex items-center gap-1 transition-colors">
@@ -650,7 +800,7 @@
 
             </div>
 
-            <!-- 分頁三：匯率與偏好設定 -->
+            <!-- 分頁五：匯率與偏好設定 -->
             <div id="view-settings" class="hidden space-y-6">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <!-- 即時匯率狀態與更新 -->
@@ -757,7 +907,7 @@
 
     </div>
 
-    <!-- ==================== 彈窗一：新增／編輯收支紀錄 ==================== -->
+    <!-- ==================== 彈窗一：新增／編輯收支與轉帳紀錄 ==================== -->
     <div id="recordModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
         <div class="bg-linen-50 border border-linen-300 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
             <div class="flex items-center justify-between">
@@ -768,11 +918,18 @@
             </div>
             <form onsubmit="saveRecord(event)" class="space-y-3">
                 <input type="hidden" id="recId">
-                <div class="grid grid-cols-2 gap-2 bg-linen-200 p-1 rounded-xl">
+                <input type="hidden" id="recDismissAlertKey">
+                <div id="recTypeTabsWrap" class="grid grid-cols-3 gap-1.5 bg-linen-200 p-1 rounded-xl">
                     <button type="button" id="recTypeExpenseBtn" onclick="setRecordType('expense')" class="py-1.5 rounded-lg text-xs font-bold bg-terracotta-500 text-white">支出</button>
                     <button type="button" id="recTypeIncomeBtn" onclick="setRecordType('income')" class="py-1.5 rounded-lg text-xs font-bold text-ink">收入</button>
+                    <button type="button" id="recTypeTransferBtn" onclick="setRecordType('transfer')" class="py-1.5 rounded-lg text-xs font-bold text-ink">轉帳</button>
                 </div>
                 <input type="hidden" id="recType" value="expense">
+
+                <div id="recAlertLockBanner" class="hidden bg-amberwarm-100 border border-amberwarm-500/40 rounded-xl px-3 py-2 text-xs text-forest-950 flex items-center gap-2">
+                    <i data-lucide="lock" class="w-3.5 h-3.5 text-amberwarm-600 shrink-0"></i>
+                    <span>此為待辦提醒項目，已鎖定項目與帳戶設定，您可直接確認或微調當期金額。</span>
+                </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -780,25 +937,31 @@
                         <input type="date" id="recDate" required class="w-full bg-white border border-linen-300 rounded-xl px-3 py-2 text-sm">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-ink-muted mb-1">金額</label>
+                        <label class="block text-xs font-medium text-ink-muted mb-1">金額（TWD）</label>
                         <input type="number" id="recAmount" step="any" min="0" required placeholder="0" class="w-full bg-white border border-linen-300 rounded-xl px-3 py-2 text-sm font-mono font-bold">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-medium text-ink-muted mb-1">扣款／入帳帳戶</label>
+                        <label id="recFromAccountLabel" class="block text-xs font-medium text-ink-muted mb-1">扣款／入帳帳戶</label>
                         <select id="recAccountId" class="w-full bg-white border border-linen-300 rounded-xl px-3 py-2 text-sm"></select>
                     </div>
-                    <div>
+                    <div id="recCategoryWrap">
                         <label class="block text-xs font-medium text-ink-muted mb-1">分類標籤</label>
                         <select id="recCategory" onchange="handleRecordCategoryChange(this.value)" required class="w-full bg-white border border-linen-300 rounded-xl px-3 py-2 text-sm font-medium"></select>
+                    </div>
+                    <div id="recToAccountWrap" class="hidden">
+                        <label class="block text-xs font-medium text-ink-muted mb-1">轉入目標帳戶</label>
+                        <select id="recToAccountId" class="w-full bg-white border border-linen-300 rounded-xl px-3 py-2 text-sm font-medium"></select>
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-medium text-ink-muted mb-1">項目說明</label>
+                    <select id="recTitleSelect" onchange="handleRecTitleSelectChange(this.value)" class="hidden w-full bg-white border border-linen-300 rounded-xl px-3 py-2 text-sm font-medium"></select>
                     <input type="text" id="recTitle" placeholder="例如：午餐便當、捷運加值" required class="w-full bg-white border border-linen-300 rounded-xl px-3 py-2 text-sm">
+                    <p id="recTitleSelectHint" class="hidden text-[11px] text-forest-700 mt-1">已連動「預算分配」固定項目，選取自動帶入預算金額與帳戶</p>
                 </div>
 
                 <label id="recWeeklyCheckWrap" class="flex items-center gap-2 text-xs font-medium text-forest-900 bg-linen-100 px-3 py-2.5 rounded-xl border border-linen-200 cursor-pointer">
@@ -1034,6 +1197,58 @@
         </div>
     </div>
 
+    <!-- ==================== 彈窗六：新增／編輯每月固定收支與轉帳項目 ==================== -->
+    <div id="recurringModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-linen-50 border border-linen-300 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="recurringModalTitle" class="text-base font-bold text-forest-900">新增每月固定項目</h3>
+                <button onclick="closeModal('recurringModal')" class="p-1.5 rounded-lg hover:bg-linen-200 text-ink-muted">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form onsubmit="saveRecurringItem(event)" class="space-y-3">
+                <input type="hidden" id="recurEditId">
+                <div class="grid grid-cols-3 gap-1.5 bg-linen-200 p-1 rounded-xl">
+                    <button type="button" id="recurTypeExpenseBtn" onclick="setRecurringModalType('expense')" class="py-1.5 rounded-lg text-xs font-bold bg-terracotta-500 text-white">固定支出</button>
+                    <button type="button" id="recurTypeIncomeBtn" onclick="setRecurringModalType('income')" class="py-1.5 rounded-lg text-xs font-bold text-ink">固定收入</button>
+                    <button type="button" id="recurTypeTransferBtn" onclick="setRecurringModalType('transfer')" class="py-1.5 rounded-lg text-xs font-bold text-ink">專戶／投資轉帳</button>
+                </div>
+                <input type="hidden" id="recurType" value="expense">
+
+                <div>
+                    <label class="block text-xs font-medium text-ink-muted mb-1">項目名稱</label>
+                    <input type="text" id="recurTitle" required placeholder="例如：房租、定期定額買 0050、薪資入帳" class="w-full bg-white border border-linen-300 rounded-xl px-3 py-2 text-sm">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-ink-muted mb-1">每月日期（1-31 日）</label>
+                        <input type="number" id="recurDay" min="1" max="31" required placeholder="10" class="w-full bg-white border border-linen-300 rounded-xl px-3 py-2 text-sm font-mono font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-ink-muted mb-1">每月金額（TWD）</label>
+                        <input type="number" id="recurAmount" min="0" step="any" required placeholder="0" class="w-full bg-white border border-linen-300 rounded-xl px-3 py-2 text-sm font-mono font-bold">
+                    </div>
+                </div>
+
+                <div>
+                    <label id="recurFromAccountLabel" class="block text-xs font-medium text-ink-muted mb-1">扣款／入帳帳戶</label>
+                    <select id="recurAccountId" class="w-full bg-white border border-linen-300 rounded-xl px-3 py-2 text-sm"></select>
+                </div>
+
+                <div id="recurToAccountWrap" class="hidden">
+                    <label class="block text-xs font-medium text-ink-muted mb-1">轉入目標專戶／投資帳戶</label>
+                    <select id="recurToAccountId" class="w-full bg-white border border-linen-300 rounded-xl px-3 py-2 text-sm"></select>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('recurringModal')" class="px-4 py-2 rounded-xl bg-linen-200 text-ink text-xs font-bold">取消</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-forest-800 text-linen-50 text-xs font-bold">儲存項目</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -1258,7 +1473,7 @@
         const DEFAULT_DATA = {
             rates: { TWD: 1, USD: 32.15, JPY: 0.214, EUR: 34.8, HKD: 4.12 },
             rateUpdatedAt: '預設匯率',
-            monthlyLivingBudget: 13000,
+            monthlyLivingBudget: 15000,
             weeklyLivingBudget: 3000,
             emergencyMonths: 6,
             emergencyTargetAmount: 300000,
@@ -1344,8 +1559,8 @@
                 { id: 'rec-ex-1', type: 'expense', title: '健保費', amount: 1718, day: 7, accountId: 'acc-1' },
                 { id: 'rec-ex-2', type: 'expense', title: '手機費', amount: 699, day: 8, accountId: 'acc-1' },
                 { id: 'rec-ex-3', type: 'expense', title: '套房租金', amount: 13500, day: 12, accountId: 'acc-1' },
-                { id: 'rec-ex-4', type: 'expense', title: '定期定額存預備金', amount: 6000, day: 10, accountId: 'acc-3' },
-                { id: 'rec-ex-5', type: 'expense', title: '撥入國泰年支專戶', amount: 13000, day: 8, accountId: 'acc-4' }
+                { id: 'rec-ex-4', type: 'transfer', title: '定期定額存預備金', amount: 6000, day: 10, accountId: 'acc-1', toAccountId: 'acc-3' },
+                { id: 'rec-ex-5', type: 'transfer', title: '撥入國泰年支專戶', amount: 13000, day: 8, accountId: 'acc-1', toAccountId: 'acc-4' }
             ],
             records: [
                 { id: 'tx-1', type: 'expense', date: getTodayStr(), title: '健康餐盒午餐', amount: 135, category: '生活支出', accountId: 'acc-2', includeWeekly: true },
@@ -1382,6 +1597,15 @@
             const d = new Date();
             d.setDate(d.getDate() + days);
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function formatShortDate(dateStr) {
+            const s = String(dateStr || '');
+            const parts = s.split('-');
+            if (parts.length === 3) {
+                return `${parts[1]}/${parts[2]}`;
+            }
+            return s;
         }
 
         function escapeHtml(str) {
@@ -1459,14 +1683,14 @@
 
         function switchTab(tabName, skipRender = false) {
             currentDesktopTab = tabName;
-            ['overview', 'budget', 'details', 'settings'].forEach(t => {
+            ['overview', 'budget', 'allocation', 'details', 'settings'].forEach(t => {
                 const viewEl = document.getElementById(`view-${t}`);
                 const tabEl = document.getElementById(`tab-${t}`);
                 if (viewEl) viewEl.classList.toggle('hidden', t !== tabName);
                 if (tabEl) {
                     tabEl.className = t === tabName
-                        ? 'tab-active justify-center px-2 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5'
-                        : 'tab-inactive justify-center px-2 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5';
+                        ? 'tab-active justify-center px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5'
+                        : 'tab-inactive justify-center px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1 sm:gap-1.5';
                 }
             });
             if (!skipRender) renderAll();
@@ -1668,24 +1892,27 @@
             }
 
             const items = [];
+            const activeRecurring = Array.isArray(state.recurring) ? state.recurring : [];
 
-            state.recurring.forEach(item => {
+            activeRecurring.forEach(item => {
+                if (!item || !item.id || !item.title) return;
                 const key = `rec-${item.id}`;
                 if ((state.dismissedAlertKeys || []).includes(key)) return;
-                const diff = item.day - todayDate;
+                const diff = Number(item.day || 0) - todayDate;
                 if (diff <= 5) {
                     const isOverdue = diff < 0;
                     const isIncome = item.type === 'income';
+                    const isTransfer = item.type === 'transfer';
                     const badge = isOverdue
                         ? (isIncome ? `已過 ${Math.abs(diff)} 天` : `已逾期 ${Math.abs(diff)} 天`)
                         : (diff === 0 ? '今天到期' : `還有 ${diff} 天`);
                     items.push({
                         key,
                         badge,
-                        categoryLabel: isIncome ? '薪資入帳' : '固定支出',
+                        categoryLabel: isIncome ? '薪資入帳' : (isTransfer ? '專戶轉帳' : '固定支出'),
                         isOverdue,
                         diff,
-                        icon: isIncome ? 'wallet' : 'calendar-clock',
+                        icon: isIncome ? 'wallet' : (isTransfer ? 'arrow-left-right' : 'calendar-clock'),
                         title: `${item.title}（每月 ${item.day} 日）`,
                         amountText: `${isIncome ? '+' : ''}${formatTWD(item.amount)}`,
                         quickFn: `quickRecordRecurring('${item.id}')`
@@ -1749,7 +1976,7 @@
                                     <span>放開標記已完成</span>
                                 </div>
                                 <div class="alert-swipe-bg-left absolute inset-0 bg-amberwarm-500 text-forest-950 items-center justify-end px-5 font-bold text-sm gap-2 opacity-0 transition-opacity duration-75">
-                                    <span>放開立即記帳</span>
+                                    <span>放開開啟記帳視窗</span>
                                     <i data-lucide="plus-circle" class="w-5 h-5 shrink-0"></i>
                                 </div>
 
@@ -1921,60 +2148,47 @@
             renderTopPriorityAlerts();
         }
 
+        // 點「立即記帳」或手機左滑：開啟預填好的「記一筆收支」彈窗（待辦模式僅開放調整金額）
         function quickRecordRecurring(recId) {
             const item = state.recurring.find(r => r.id === recId);
             if (!item) return;
             const acc = state.accounts.find(a => a.id === item.accountId) || state.accounts[0];
+            const toAcc = item.toAccountId ? state.accounts.find(a => a.id === item.toAccountId) : null;
             const isIncome = item.type === 'income';
-            state.records.unshift({
-                id: 'tx-' + Date.now(),
-                type: item.type,
-                date: getTodayStr(),
+            const isTransfer = item.type === 'transfer';
+
+            openRecordModal({
                 title: item.title,
                 amount: Number(item.amount || 0),
-                category: isIncome ? '薪水收入' : '固定支出',
+                type: item.type,
+                category: isIncome ? '薪水收入' : (isTransfer ? '帳戶轉帳' : '固定支出'),
                 accountId: acc ? acc.id : '',
-                includeWeekly: false
+                toAccountId: toAcc ? toAcc.id : '',
+                includeWeekly: false,
+                dismissAlertKey: `rec-${item.id}`,
+                lockAlertFields: true
             });
-            if (acc) {
-                const delta = Number(item.amount || 0);
-                if (acc.category === 'credit') {
-                    acc.balance += isIncome ? -delta : delta;
-                } else {
-                    acc.balance += isIncome ? delta : -delta;
-                }
-            }
-            dismissAlertForMonth(`rec-${item.id}`);
-            persistState();
-            renderAll();
         }
 
+        // 信用卡帳單點「立即記帳」或手機左滑：開啟預填好的繳卡費視窗（待辦模式僅開放調整金額）
         function quickSettleCreditCard(cardId) {
             const card = state.accounts.find(a => a.id === cardId);
             if (!card) return;
-            const payAmount = Number(card.balance || 0);
+            const payAmount = Math.round(toTWD(card.balance, card.currency));
             const liquidAcc = state.accounts.find(a => a.category === 'liquid' && a.currency === card.currency)
                 || state.accounts.find(a => a.category === 'liquid');
-            if (liquidAcc && payAmount > 0) {
-                const deduct = liquidAcc.currency === card.currency
-                    ? payAmount
-                    : toTWD(payAmount, card.currency) / (state.rates[liquidAcc.currency] || 1);
-                liquidAcc.balance -= deduct;
-            }
-            state.records.unshift({
-                id: 'tx-' + Date.now(),
-                type: 'expense',
-                date: getTodayStr(),
+
+            openRecordModal({
                 title: `繳納 ${card.name} 帳單`,
-                amount: Math.round(toTWD(payAmount, card.currency)),
-                category: '固定支出',
+                amount: payAmount,
+                type: 'transfer',
+                category: '帳戶轉帳',
                 accountId: liquidAcc ? liquidAcc.id : card.id,
-                includeWeekly: false
+                toAccountId: card.id,
+                includeWeekly: false,
+                dismissAlertKey: `cc-${card.id}`,
+                lockAlertFields: true
             });
-            card.balance = 0;
-            dismissAlertForMonth(`cc-${card.id}`);
-            persistState();
-            renderAll();
         }
 
         function getCurrentWeekBounds() {
@@ -2133,21 +2347,25 @@
                 if (yearItems.length === 0) {
                     listEl.innerHTML = '<div class="py-4 text-center text-xs text-ink-muted">今年尚無年支支出紀錄</div>';
                 } else {
-                    listEl.innerHTML = yearItems.map(it => `
+                    listEl.innerHTML = yearItems.map(it => {
+                        const acc = state.accounts.find(a => a.id === it.accountId);
+                        return `
                         <div class="annual-expense-row py-2.5 flex items-center justify-between gap-3">
                             <div class="min-w-0 flex-1">
                                 <div class="annual-expense-top flex items-center justify-between gap-2">
                                     <div class="flex items-center gap-2 min-w-0">
                                         <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-forest-100 text-forest-800 border border-forest-200 shrink-0">${escapeHtml(it.category || '年支出')}</span>
-                                        <span class="text-[11px] text-ink-muted font-mono shrink-0">${escapeHtml(it.date)}</span>
+                                        <span class="text-[11px] text-ink-muted font-mono shrink-0">${escapeHtml(formatShortDate(it.date))}</span>
                                     </div>
                                     <span class="annual-expense-amount-mobile sm:hidden text-sm font-bold font-mono text-terracotta-600 shrink-0">-${formatTWD(it.amount)}</span>
                                 </div>
                                 <div class="annual-expense-title text-sm font-bold text-ink truncate mt-1">${escapeHtml(it.title)}</div>
+                                ${acc ? `<div class="text-[11px] text-forest-700 mt-0.5">扣款帳戶：${escapeHtml(acc.name)}</div>` : ''}
                             </div>
                             <span class="annual-expense-amount-desktop hidden sm:inline-block text-sm font-bold font-mono text-terracotta-600 shrink-0">-${formatTWD(it.amount)}</span>
                         </div>
-                    `).join('');
+                    `;
+                    }).join('');
                 }
             }
         }
@@ -2157,10 +2375,42 @@
             if (!container) return;
 
             const groups = [
-                { key: 'liquid', title: '1. 流動資產', desc: '現金、日常活存與行動支付帳戶' },
-                { key: 'savings', title: '2. 存款資產', desc: '緊急預備金專戶、年支專戶與定存' },
-                { key: 'investment', title: '3. 投資資產', desc: '台股、美股、基金與加密貨幣部位' },
-                { key: 'credit', title: '4. 負債總額', desc: '信用卡未繳帳單與貸款明細' }
+                {
+                    key: 'liquid',
+                    title: '1. 流動資產',
+                    desc: '現金、日常活存與行動支付帳戶',
+                    titleClass: 'text-amberwarm-600',
+                    dotClass: 'bg-amberwarm-500',
+                    borderClass: 'border-amberwarm-500/40',
+                    subtotalClass: 'text-amberwarm-600'
+                },
+                {
+                    key: 'savings',
+                    title: '2. 存款資產',
+                    desc: '緊急預備金專戶、年支專戶與定存',
+                    titleClass: 'text-forest-700',
+                    dotClass: 'bg-[#529471]',
+                    borderClass: 'border-forest-600/30',
+                    subtotalClass: 'text-forest-800'
+                },
+                {
+                    key: 'investment',
+                    title: '3. 投資資產',
+                    desc: '台股、美股、基金與加密貨幣部位',
+                    titleClass: 'text-teal-700',
+                    dotClass: 'bg-teal-500',
+                    borderClass: 'border-teal-600/30',
+                    subtotalClass: 'text-teal-700'
+                },
+                {
+                    key: 'credit',
+                    title: '4. 負債總額',
+                    desc: '信用卡未繳帳單與貸款明細',
+                    titleClass: 'text-terracotta-600',
+                    dotClass: 'bg-terracotta-500',
+                    borderClass: 'border-terracotta-500/35',
+                    subtotalClass: 'text-terracotta-600'
+                }
             ];
 
             container.innerHTML = groups.map(g => {
@@ -2216,13 +2466,14 @@
                     }).join('');
 
                 return `
-                    <div class="bg-linen-50 rounded-2xl p-4 border border-linen-200 space-y-2">
-                        <div class="pb-2 border-b border-linen-200 space-y-1">
+                    <div class="bg-linen-50 rounded-2xl p-4 border-2 ${g.borderClass} space-y-2 shadow-2xs">
+                        <div class="pb-2.5 border-b border-linen-200 space-y-1">
                             <div class="account-group-header flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2 min-w-0">
-                                    <h3 class="text-sm font-bold text-forest-900 whitespace-nowrap">${g.title}</h3>
+                                    <span class="w-3 h-3 rounded-full ${g.dotClass} shrink-0"></span>
+                                    <h3 class="text-base sm:text-lg font-bold ${g.titleClass} whitespace-nowrap">${g.title}</h3>
                                 </div>
-                                <span class="account-group-subtotal text-base font-bold font-mono whitespace-nowrap shrink-0 ${g.key === 'credit' ? 'text-terracotta-600' : 'text-forest-900'}">
+                                <span class="account-group-subtotal text-base sm:text-lg font-bold font-mono whitespace-nowrap shrink-0 ${g.subtotalClass}">
                                     ${g.key === 'credit' ? '-' : ''}${formatTWD(subtotal)}
                                 </span>
                             </div>
@@ -2232,6 +2483,138 @@
                     </div>
                 `;
             }).join('');
+
+            safeCreateIcons();
+        }
+
+        function renderAllocationPage() {
+            const recurringList = state.recurring || [];
+            const incomeItems = recurringList.filter(r => r.type === 'income');
+            const expenseItems = recurringList.filter(r => r.type === 'expense');
+            const transferItems = recurringList.filter(r => r.type === 'transfer');
+
+            const totalIncome = incomeItems.reduce((s, r) => s + Number(r.amount || 0), 0);
+            const totalFixedExpense = expenseItems.reduce((s, r) => s + Number(r.amount || 0), 0);
+            const totalTransferSavings = transferItems.reduce((s, r) => s + Number(r.amount || 0), 0);
+            const livingMonthly = Number(state.monthlyLivingBudget || 15000);
+            const livingWeekly = Number(state.weeklyLivingBudget || 3000);
+            const totalAllocated = totalFixedExpense + livingMonthly + totalTransferSavings;
+            const freeCash = totalIncome - totalAllocated;
+
+            const freeCashEl = document.getElementById('allocFreeCashDisplay');
+            if (freeCashEl) {
+                freeCashEl.textContent = formatTWD(freeCash);
+                freeCashEl.className = freeCash < 0
+                    ? 'text-3xl sm:text-4xl font-bold font-mono tracking-tight text-terracotta-500'
+                    : 'text-3xl sm:text-4xl font-bold font-mono tracking-tight text-amberwarm-500';
+            }
+
+            const totalIncEl = document.getElementById('allocTotalIncomeText');
+            if (totalIncEl) totalIncEl.textContent = formatTWD(totalIncome);
+
+            const ratioEl = document.getElementById('allocUsageRatioText');
+            if (ratioEl) {
+                const pct = totalIncome > 0 ? Math.round((totalAllocated / totalIncome) * 100) : 0;
+                ratioEl.textContent = `已分配 ${pct}%`;
+            }
+
+            const base = Math.max(totalIncome, totalAllocated, 1);
+            const barFixed = document.getElementById('allocBarFixed');
+            const barLiving = document.getElementById('allocBarLiving');
+            const barSavings = document.getElementById('allocBarSavings');
+            if (barFixed) barFixed.style.width = `${Math.min(100, (totalFixedExpense / base) * 100)}%`;
+            if (barLiving) barLiving.style.width = `${Math.min(100, (livingMonthly / base) * 100)}%`;
+            if (barSavings) barSavings.style.width = `${Math.min(100, (totalTransferSavings / base) * 100)}%`;
+
+            const fixedTxt = document.getElementById('allocFixedExpenseText');
+            if (fixedTxt) fixedTxt.textContent = formatTWD(totalFixedExpense);
+
+            const livingTxt = document.getElementById('allocLivingBudgetText');
+            if (livingTxt) livingTxt.textContent = formatTWD(livingMonthly);
+
+            const weeklyRef = document.getElementById('allocWeeklyRefText');
+            if (weeklyRef) weeklyRef.textContent = `每週上限 ${formatTWD(livingWeekly)}`;
+
+            const livingCardMonthly = document.getElementById('allocLivingCardMonthlyText');
+            if (livingCardMonthly) livingCardMonthly.textContent = formatTWD(livingMonthly);
+
+            const livingCardWeekly = document.getElementById('allocLivingCardWeeklyText');
+            if (livingCardWeekly) livingCardWeekly.textContent = formatTWD(livingWeekly);
+
+            const transferTxt = document.getElementById('allocTransferSavingsText');
+            if (transferTxt) transferTxt.textContent = formatTWD(totalTransferSavings);
+
+            const pocketTxt = document.getElementById('allocRemainingPocketText');
+            if (pocketTxt) pocketTxt.textContent = formatTWD(freeCash);
+
+            const incContainer = document.getElementById('recurringIncomeContainer');
+            if (incContainer) {
+                if (incomeItems.length === 0) {
+                    incContainer.innerHTML = '<div class="py-5 text-center text-xs text-ink-muted">尚無固定收入項目</div>';
+                } else {
+                    incContainer.innerHTML = incomeItems.map(item => {
+                        const acc = state.accounts.find(a => a.id === item.accountId);
+                        return `
+                            <div class="py-3 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-forest-100 text-forest-800 border border-forest-200">每月 ${item.day} 日</span>
+                                        <span class="text-sm font-bold text-ink truncate">${escapeHtml(item.title)}</span>
+                                    </div>
+                                    <div class="text-xs text-ink-muted mt-0.5">${acc ? `入帳：${escapeHtml(acc.name)}` : '未指定入帳帳戶'}</div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span class="text-sm font-bold font-mono text-forest-700 mr-1">+${formatTWD(item.amount)}</span>
+                                    <button type="button" onclick="openRecurringModal('income', '${item.id}')" class="p-1.5 rounded-lg bg-linen-200 hover:bg-linen-300 text-ink" title="編輯">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button type="button" onclick="deleteRecurringItem('${item.id}')" class="p-1.5 rounded-lg text-ink-muted hover:text-terracotta-600 hover:bg-terracotta-100" title="刪除">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            const expContainer = document.getElementById('recurringExpenseContainer');
+            if (expContainer) {
+                const combinedOut = [...expenseItems, ...transferItems].sort((a, b) => a.day - b.day);
+                if (combinedOut.length === 0) {
+                    expContainer.innerHTML = '<div class="py-5 text-center text-xs text-ink-muted">尚無固定支出或轉帳項目</div>';
+                } else {
+                    expContainer.innerHTML = combinedOut.map(item => {
+                        const fromAcc = state.accounts.find(a => a.id === item.accountId);
+                        const toAcc = item.toAccountId ? state.accounts.find(a => a.id === item.toAccountId) : null;
+                        const isTransfer = item.type === 'transfer';
+                        const routeText = isTransfer
+                            ? `${fromAcc ? escapeHtml(fromAcc.name) : '轉出帳戶'} → ${toAcc ? escapeHtml(toAcc.name) : '目標專戶'}`
+                            : (fromAcc ? `扣款：${escapeHtml(fromAcc.name)}` : '未指定扣款帳戶');
+                        return `
+                            <div class="py-3 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md ${isTransfer ? 'bg-forest-100 text-forest-800 border border-forest-200' : 'bg-terracotta-100 text-terracotta-600'}">每月 ${item.day} 日</span>
+                                        <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-linen-200 text-ink-muted">${isTransfer ? '專戶轉帳' : '固定支出'}</span>
+                                        <span class="text-sm font-bold text-ink truncate">${escapeHtml(item.title)}</span>
+                                    </div>
+                                    <div class="text-xs text-ink-muted mt-0.5 truncate">${routeText}</div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span class="text-sm font-bold font-mono ${isTransfer ? 'text-forest-800' : 'text-terracotta-600'} mr-1">${isTransfer ? '' : '-'}${formatTWD(item.amount)}</span>
+                                    <button type="button" onclick="openRecurringModal('${item.type}', '${item.id}')" class="p-1.5 rounded-lg bg-linen-200 hover:bg-linen-300 text-ink" title="編輯">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button type="button" onclick="deleteRecurringItem('${item.id}')" class="p-1.5 rounded-lg text-ink-muted hover:text-terracotta-600 hover:bg-terracotta-100" title="刪除">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
 
             safeCreateIcons();
         }
@@ -2302,16 +2685,16 @@
                 ` : '';
 
                 return `
-                    <div class="py-3">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="py-3 space-y-2">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                             <div class="min-w-0">
                                 <div class="text-sm font-bold text-forest-950 break-words">${escapeHtml(h.symbol)}</div>
                                 <div class="text-xs text-ink-muted font-mono mt-0.5">持有數量：${Number(h.qty || 0).toLocaleString('en-US', { maximumFractionDigits: 6 })}</div>
                             </div>
-                            <div class="flex items-center justify-between sm:justify-end gap-1.5 shrink-0 pt-1 sm:pt-0">
+                            <div class="flex items-center justify-between sm:justify-end gap-1.5 shrink-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-linen-200/70">
                                 <span class="text-sm font-bold font-mono text-forest-900 mr-1">${formatCurrencyAmount(h.value, acc.currency)}</span>
                                 <div class="flex items-center gap-1.5">
-                                    <button type="button" onclick="startHoldingAdjust('add', '${acc.id}', '${h.id}')" class="px-2 py-1 rounded-lg bg-amberwarm-100 hover:bg-amberwarm-500 text-amberwarm-600 hover:text-forest-950 text-xs font-bold transition-colors">
+                                    <button type="button" onclick="startHoldingAdjust('add', '${acc.id}', '${h.id}')" class="px-2.5 py-1 rounded-lg bg-amberwarm-100 hover:bg-amberwarm-500 text-amberwarm-600 hover:text-forest-950 text-xs font-bold transition-colors whitespace-nowrap">
                                         + 加倉
                                     </button>
                                     <button type="button" onclick="startHoldingAdjust('edit', '${acc.id}', '${h.id}')" title="修改數量與總金額" class="p-1.5 rounded-lg bg-linen-200 hover:bg-linen-300 text-ink transition-colors">
@@ -2405,37 +2788,76 @@
             renderDetailsPage();
         }
 
+        function getMergedMonthDetailItems(monthStr) {
+            const recordedItems = state.records
+                .filter(r => String(r.date || '').startsWith(monthStr))
+                .map(r => Object.assign({}, r, { isRecurringPreview: false }));
+
+            const annualItems = (state.annualExpenses || [])
+                .filter(a => String(a.date || '').startsWith(monthStr))
+                .filter(a => !recordedItems.some(r => r.type === 'expense' && r.category === '年支出' && r.title === a.title && Number(r.amount) === Number(a.amount)))
+                .map(a => ({
+                    id: a.id,
+                    type: 'expense',
+                    date: a.date,
+                    title: a.title,
+                    amount: Number(a.amount || 0),
+                    category: '年支出',
+                    accountId: a.accountId || 'acc-4',
+                    isAnnualRecord: true,
+                    isRecurringPreview: false
+                }));
+
+            const recurringFixedItems = (state.recurring || [])
+                .filter(rec => rec.type === 'expense')
+                .filter(rec => !recordedItems.some(r => r.type === 'expense' && r.category === '固定支出' && r.title === rec.title))
+                .map(rec => ({
+                    id: 'recur-preview-' + rec.id,
+                    type: 'expense',
+                    date: `${monthStr}-${String(rec.day || 1).padStart(2, '0')}`,
+                    title: rec.title,
+                    amount: Number(rec.amount || 0),
+                    category: '固定支出',
+                    accountId: rec.accountId || 'acc-1',
+                    isRecurringPreview: true
+                }));
+
+            const combined = [...recordedItems, ...annualItems, ...recurringFixedItems];
+            combined.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+            return combined;
+        }
+
         function renderDetailsPage() {
             const picker = document.getElementById('detailMonthPicker');
             if (picker && !picker.value) picker.value = selectedDetailMonth;
 
-            const monthRecords = state.records.filter(r => String(r.date || '').startsWith(selectedDetailMonth));
-            const monthAnnual = (state.annualExpenses || []).filter(a => String(a.date || '').startsWith(selectedDetailMonth));
+            const mergedItems = getMergedMonthDetailItems(selectedDetailMonth);
 
             let fixedSum = 0;
             let livingSum = 0;
             let annualSum = 0;
 
-            monthRecords.filter(r => r.type === 'expense').forEach(r => {
+            mergedItems.filter(r => r.type === 'expense').forEach(r => {
                 const amt = Number(r.amount || 0);
                 if (r.category === '固定支出') fixedSum += amt;
                 else if (r.category === '年支出') annualSum += amt;
                 else livingSum += amt;
             });
 
-            monthAnnual.forEach(a => {
-                annualSum += Number(a.amount || 0);
-            });
-
             const totalExp = fixedSum + livingSum + annualSum;
             const pct = (v) => totalExp > 0 ? `${Math.round((v / totalExp) * 100)}%` : '0%';
 
-            document.getElementById('expSliceFixedAmount').textContent = formatTWD(fixedSum);
-            document.getElementById('expSliceFixedRatio').textContent = pct(fixedSum);
-            document.getElementById('expSliceLivingAmount').textContent = formatTWD(livingSum);
-            document.getElementById('expSliceLivingRatio').textContent = pct(livingSum);
-            document.getElementById('expSliceAnnualAmount').textContent = formatTWD(annualSum);
-            document.getElementById('expSliceAnnualRatio').textContent = pct(annualSum);
+            const setSafeText = (id, text) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            };
+
+            setSafeText('expSliceFixedAmount', formatTWD(fixedSum));
+            setSafeText('expSliceFixedRatio', pct(fixedSum));
+            setSafeText('expSliceLivingAmount', formatTWD(livingSum));
+            setSafeText('expSliceLivingRatio', pct(livingSum));
+            setSafeText('expSliceAnnualAmount', formatTWD(annualSum));
+            setSafeText('expSliceAnnualRatio', pct(annualSum));
 
             const expCanvas = document.getElementById('expenseBreakdownPieChart');
             if (expCanvas) {
@@ -2467,9 +2889,18 @@
             const container = document.getElementById('recordsContainer');
             if (!container) return;
             const filterType = document.getElementById('recordFilterType')?.value || 'all';
-            const list = state.records
-                .filter(r => String(r.date || '').startsWith(selectedDetailMonth))
-                .filter(r => filterType === 'all' || r.type === filterType);
+            const mergedItems = getMergedMonthDetailItems(selectedDetailMonth);
+
+            const list = mergedItems.filter(r => {
+                if (filterType === 'all') return true;
+                if (filterType === 'expense') return r.type === 'expense';
+                if (filterType === 'income') return r.type === 'income';
+                if (filterType === 'transfer') return r.type === 'transfer';
+                if (filterType === 'fixed') return r.type === 'expense' && r.category === '固定支出';
+                if (filterType === 'annual') return r.type === 'expense' && r.category === '年支出';
+                if (filterType === 'living') return r.type === 'expense' && r.category !== '固定支出' && r.category !== '年支出';
+                return true;
+            });
 
             if (list.length === 0) {
                 container.innerHTML = '<div class="py-6 text-center text-xs text-ink-muted">此月份尚無符合條件的收支紀錄</div>';
@@ -2478,27 +2909,55 @@
 
             container.innerHTML = list.map(r => {
                 const isIncome = r.type === 'income';
+                const isTransfer = r.type === 'transfer';
                 const acc = state.accounts.find(a => a.id === r.accountId);
+                const toAcc = r.toAccountId ? state.accounts.find(a => a.id === r.toAccountId) : null;
+                const catLabel = r.category || (isIncome ? '薪水收入' : (isTransfer ? '帳戶轉帳' : '生活支出'));
+                let badgeStyle = 'bg-linen-200 text-ink';
+                if (isIncome) badgeStyle = 'bg-forest-100 text-forest-800';
+                else if (isTransfer) badgeStyle = 'bg-teal-100 text-teal-800';
+                else if (catLabel === '固定支出') badgeStyle = 'bg-amberwarm-100 text-amberwarm-600';
+                else if (catLabel === '年支出') badgeStyle = 'bg-terracotta-100 text-terracotta-600';
+
+                const accountLineText = isTransfer
+                    ? `轉帳路線：${acc ? escapeHtml(acc.name) : '未指定'} → ${toAcc ? escapeHtml(toAcc.name) : '目標帳戶'}`
+                    : (isIncome
+                        ? `入帳帳戶：${acc ? escapeHtml(acc.name) : '未指定帳戶'}`
+                        : `轉出帳戶：${acc ? escapeHtml(acc.name) : '未指定帳戶'}`);
+
+                const amountClass = isIncome
+                    ? 'text-forest-700'
+                    : (isTransfer ? 'text-forest-800' : 'text-terracotta-600');
+                const amountPrefix = isIncome ? '+' : (isTransfer ? '' : '-');
+
+                const actionBtn = r.isRecurringPreview
+                    ? `<span class="text-[11px] font-medium text-ink-muted px-2 py-0.5 rounded bg-linen-200">每月固定</span>`
+                    : (r.isAnnualRecord
+                        ? `<button type="button" onclick="deleteAnnualExpense('${r.id}')" title="刪除此筆年支紀錄" class="p-1.5 rounded-lg text-ink-muted hover:text-terracotta-600 hover:bg-terracotta-100 transition-colors"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`
+                        : `<button type="button" onclick="deleteRecord('${r.id}')" title="刪除紀錄" class="p-1.5 rounded-lg text-ink-muted hover:text-terracotta-600 hover:bg-terracotta-100 transition-colors"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`);
+
                 return `
-                    <div class="py-3 flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2">
-                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${isIncome ? 'bg-forest-100 text-forest-800' : 'bg-linen-200 text-ink'}">
-                                    ${escapeHtml(r.category || (isIncome ? '薪水收入' : '生活支出'))}
-                                </span>
-                                <span class="text-sm font-bold text-ink truncate">${escapeHtml(r.title)}</span>
-                            </div>
-                            <div class="text-[11px] text-ink-muted font-mono mt-0.5">
-                                ${escapeHtml(r.date)}${acc ? ` ・ ${escapeHtml(acc.name)}` : ''}
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span class="text-sm font-bold font-mono ${isIncome ? 'text-forest-700' : 'text-terracotta-600'}">
-                                ${isIncome ? '+' : '-'}${formatTWD(r.amount)}
+                    <div class="py-3.5 space-y-1.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md shrink-0 ${badgeStyle}">
+                                ${escapeHtml(catLabel)}
                             </span>
-                            <button type="button" onclick="deleteRecord('${r.id}')" title="刪除紀錄" class="p-1.5 rounded-lg text-ink-muted hover:text-terracotta-600 hover:bg-terracotta-100 transition-colors">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                            </button>
+                            <span class="text-sm font-bold text-ink break-words leading-snug">${escapeHtml(r.title)}</span>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 text-xs text-forest-800 font-medium">
+                            <i data-lucide="${isTransfer ? 'arrow-left-right' : 'wallet'}" class="w-3.5 h-3.5 text-forest-700 shrink-0"></i>
+                            <span class="break-words">${accountLineText}</span>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 pt-0.5">
+                            <span class="text-xs text-ink-muted font-mono">${escapeHtml(formatShortDate(r.date))}</span>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="text-sm font-bold font-mono ${amountClass}">
+                                    ${amountPrefix}${formatTWD(r.amount)}
+                                </span>
+                                ${actionBtn}
+                            </div>
                         </div>
                     </div>
                 `;
@@ -2507,17 +2966,48 @@
             safeCreateIcons();
         }
 
+        function deleteAnnualExpense(annId) {
+            const idx = (state.annualExpenses || []).findIndex(a => a.id === annId);
+            if (idx === -1) return;
+            const item = state.annualExpenses[idx];
+            const acc = state.accounts.find(a => a.id === item.accountId);
+            if (acc) {
+                const amt = Number(item.amount || 0);
+                if (acc.category === 'credit') acc.balance -= amt;
+                else acc.balance += amt;
+            }
+            state.annualExpenses.splice(idx, 1);
+            persistState();
+            renderAll();
+        }
+
         function deleteRecord(recId) {
             const idx = state.records.findIndex(r => r.id === recId);
             if (idx === -1) return;
             const rec = state.records[idx];
-            const acc = state.accounts.find(a => a.id === rec.accountId);
-            if (acc) {
-                const amt = Number(rec.amount || 0);
-                if (acc.category === 'credit') {
-                    acc.balance += rec.type === 'income' ? amt : -amt;
-                } else {
-                    acc.balance += rec.type === 'income' ? -amt : amt;
+            const amt = Number(rec.amount || 0);
+
+            if (rec.type === 'transfer') {
+                const fromAcc = state.accounts.find(a => a.id === rec.accountId);
+                const toAcc = state.accounts.find(a => a.id === rec.toAccountId);
+                if (fromAcc) {
+                    const restoreFrom = fromAcc.currency === 'TWD' ? amt : amt / (state.rates[fromAcc.currency] || 1);
+                    if (fromAcc.category === 'credit') fromAcc.balance -= restoreFrom;
+                    else fromAcc.balance += restoreFrom;
+                }
+                if (toAcc) {
+                    const revertTo = toAcc.currency === 'TWD' ? amt : amt / (state.rates[toAcc.currency] || 1);
+                    if (toAcc.category === 'credit') toAcc.balance += revertTo;
+                    else toAcc.balance -= revertTo;
+                }
+            } else {
+                const acc = state.accounts.find(a => a.id === rec.accountId);
+                if (acc) {
+                    if (acc.category === 'credit') {
+                        acc.balance += rec.type === 'income' ? amt : -amt;
+                    } else {
+                        acc.balance += rec.type === 'income' ? -amt : amt;
+                    }
                 }
             }
             state.records.splice(idx, 1);
@@ -2538,42 +3028,289 @@
             ).join('');
         }
 
-        function openRecordModal() {
+        function openRecordModal(preset) {
+            const p = (preset && typeof preset === 'object' && !preset.target) ? preset : null;
+            const isAlertLocked = !!(p && p.lockAlertFields);
             document.getElementById('recId').value = '';
-            document.getElementById('recDate').value = getTodayStr();
-            document.getElementById('recAmount').value = '';
-            document.getElementById('recTitle').value = '';
-            populateAccountSelect('recAccountId', 'acc-2');
-            setRecordType('expense');
+            document.getElementById('recDismissAlertKey').value = p && p.dismissAlertKey ? p.dismissAlertKey : '';
+            document.getElementById('recDate').value = p && p.date ? p.date : getTodayStr();
+            document.getElementById('recAmount').value = p && p.amount !== undefined ? p.amount : '';
+
+            const modalTitleEl = document.getElementById('recordModalTitle');
+            if (modalTitleEl) {
+                modalTitleEl.textContent = isAlertLocked ? '確認待辦入帳金額' : '記一筆收支';
+            }
+
+            const tabsWrap = document.getElementById('recTypeTabsWrap');
+            const alertBanner = document.getElementById('recAlertLockBanner');
+            if (tabsWrap) tabsWrap.classList.toggle('hidden', isAlertLocked);
+            if (alertBanner) alertBanner.classList.toggle('hidden', !isAlertLocked);
+
+            const fromSel = document.getElementById('recAccountId');
+            const toSel = document.getElementById('recToAccountId');
+            const catSel = document.getElementById('recCategory');
+            const titleSel = document.getElementById('recTitleSelect');
+            const titleInput = document.getElementById('recTitle');
+            const hintEl = document.getElementById('recTitleSelectHint');
+
+            [fromSel, toSel, catSel, titleSel, titleInput].forEach(el => {
+                if (el) {
+                    el.disabled = false;
+                    el.readOnly = false;
+                }
+            });
+
+            populateAccountSelect('recAccountId', p && p.accountId ? p.accountId : 'acc-2');
+            populateAccountSelect('recToAccountId', p && p.toAccountId ? p.toAccountId : 'acc-3');
+            setRecordType(p && p.type ? p.type : 'expense', p && p.title ? p.title : '');
+
+            if (p && p.category && catSel) {
+                catSel.value = p.category;
+                handleRecordCategoryChange(p.category, p.title || '');
+            }
+            if (p && typeof p.includeWeekly === 'boolean') {
+                document.getElementById('recIncludeWeekly').checked = p.includeWeekly;
+            }
+
+            if (isAlertLocked) {
+                if (fromSel) fromSel.disabled = true;
+                if (toSel) toSel.disabled = true;
+                if (catSel) catSel.disabled = true;
+                if (titleSel) titleSel.classList.add('hidden');
+                if (hintEl) hintEl.classList.add('hidden');
+                if (titleInput) {
+                    titleInput.classList.remove('hidden');
+                    titleInput.value = p.title || '';
+                    titleInput.readOnly = true;
+                }
+            }
+
             document.getElementById('recordModal').classList.remove('hidden');
             safeCreateIcons();
-        }
 
-        function setRecordType(type) {
-            document.getElementById('recType').value = type;
-            const expBtn = document.getElementById('recTypeExpenseBtn');
-            const incBtn = document.getElementById('recTypeIncomeBtn');
-            const catSel = document.getElementById('recCategory');
-            const weeklyWrap = document.getElementById('recWeeklyCheckWrap');
-
-            if (type === 'expense') {
-                expBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-terracotta-500 text-white';
-                incBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-ink';
-                catSel.innerHTML = EXPENSE_CATEGORIES.map(c => `<option value="${c}" ${c === '生活支出' ? 'selected' : ''}>${c}</option>`).join('');
-                weeklyWrap.classList.remove('hidden');
-                document.getElementById('recIncludeWeekly').checked = true;
-            } else {
-                expBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-ink';
-                incBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-forest-800 text-linen-50';
-                catSel.innerHTML = INCOME_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
-                weeklyWrap.classList.add('hidden');
-                document.getElementById('recIncludeWeekly').checked = false;
+            if (isAlertLocked) {
+                setTimeout(() => {
+                    const amtEl = document.getElementById('recAmount');
+                    if (amtEl) {
+                        amtEl.focus();
+                        amtEl.select();
+                    }
+                }, 40);
             }
         }
 
-        function handleRecordCategoryChange(val) {
+        function setRecordType(type, presetTitle) {
+            document.getElementById('recType').value = type;
+            const expBtn = document.getElementById('recTypeExpenseBtn');
+            const incBtn = document.getElementById('recTypeIncomeBtn');
+            const trfBtn = document.getElementById('recTypeTransferBtn');
+            const catSel = document.getElementById('recCategory');
+            const catWrap = document.getElementById('recCategoryWrap');
+            const toAccWrap = document.getElementById('recToAccountWrap');
+            const fromAccLabel = document.getElementById('recFromAccountLabel');
+            const weeklyWrap = document.getElementById('recWeeklyCheckWrap');
+
+            expBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-ink';
+            incBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-ink';
+            trfBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-ink';
+
+            if (type === 'expense') {
+                expBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-terracotta-500 text-white';
+                catSel.innerHTML = EXPENSE_CATEGORIES.map(c => `<option value="${c}" ${c === '生活支出' ? 'selected' : ''}>${c}</option>`).join('');
+                if (catWrap) catWrap.classList.remove('hidden');
+                if (toAccWrap) toAccWrap.classList.add('hidden');
+                if (fromAccLabel) fromAccLabel.textContent = '扣款帳戶';
+                weeklyWrap.classList.remove('hidden');
+                document.getElementById('recIncludeWeekly').checked = true;
+            } else if (type === 'income') {
+                incBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-forest-800 text-linen-50';
+                catSel.innerHTML = INCOME_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+                if (catWrap) catWrap.classList.remove('hidden');
+                if (toAccWrap) toAccWrap.classList.add('hidden');
+                if (fromAccLabel) fromAccLabel.textContent = '入帳帳戶';
+                weeklyWrap.classList.add('hidden');
+                document.getElementById('recIncludeWeekly').checked = false;
+            } else {
+                trfBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-forest-700 text-linen-50';
+                catSel.innerHTML = '<option value="帳戶轉帳" selected>帳戶轉帳</option>';
+                if (catWrap) catWrap.classList.add('hidden');
+                if (toAccWrap) toAccWrap.classList.remove('hidden');
+                if (fromAccLabel) fromAccLabel.textContent = '轉出帳戶';
+                weeklyWrap.classList.add('hidden');
+                document.getElementById('recIncludeWeekly').checked = false;
+                if (document.getElementById('recAccountId').value === 'acc-2') {
+                    populateAccountSelect('recAccountId', 'acc-1');
+                }
+            }
+            syncRecordTitleFieldMode(presetTitle);
+        }
+
+        function handleRecordCategoryChange(val, presetTitle) {
             if (document.getElementById('recType').value === 'expense') {
                 document.getElementById('recIncludeWeekly').checked = (val === '生活支出');
+            }
+            syncRecordTitleFieldMode(presetTitle);
+        }
+
+        function syncRecordTitleFieldMode(presetTitle) {
+            const type = document.getElementById('recType').value;
+            const cat = document.getElementById('recCategory').value;
+            const inputEl = document.getElementById('recTitle');
+            const selectEl = document.getElementById('recTitleSelect');
+            const hintEl = document.getElementById('recTitleSelectHint');
+            if (!inputEl || !selectEl) return;
+
+            let budgetItems = [];
+            if (type === 'income') {
+                budgetItems = (state.recurring || []).filter(r => r.type === 'income').map(r => ({
+                    title: r.title,
+                    amount: Number(r.amount || 0),
+                    accountId: r.accountId || '',
+                    toAccountId: '',
+                    groupLabel: '固定收入'
+                }));
+            } else if (type === 'transfer') {
+                budgetItems = (state.recurring || []).filter(r => r.type === 'transfer').map(r => ({
+                    title: r.title,
+                    amount: Number(r.amount || 0),
+                    accountId: r.accountId || '',
+                    toAccountId: r.toAccountId || '',
+                    groupLabel: '專戶／投資轉帳'
+                }));
+            } else {
+                budgetItems = (state.recurring || []).filter(r => r.type === 'expense').map(r => ({
+                    title: r.title,
+                    amount: Number(r.amount || 0),
+                    accountId: r.accountId || '',
+                    toAccountId: '',
+                    groupLabel: '固定支出'
+                }));
+                (state.accounts || []).filter(a => a.category === 'credit').forEach(card => {
+                    const ccTitle = `繳納 ${card.name} 帳單`;
+                    if (!budgetItems.some(o => o.title === ccTitle)) {
+                        const liquidAcc = state.accounts.find(a => a.category === 'liquid' && a.currency === card.currency)
+                            || state.accounts.find(a => a.category === 'liquid');
+                        budgetItems.push({
+                            title: ccTitle,
+                            amount: Math.round(toTWD(card.balance, card.currency)),
+                            accountId: liquidAcc ? liquidAcc.id : '',
+                            toAccountId: '',
+                            groupLabel: '信用卡帳單'
+                        });
+                    }
+                });
+            }
+
+            const isFixedExpense = (type === 'expense' && cat === '固定支出');
+            const isTransfer = (type === 'transfer');
+
+            if (!isFixedExpense && !isTransfer) {
+                if (type === 'income' && budgetItems.length > 0) {
+                    const options = [
+                        { title: '__CUSTOM__', label: '✎ 輸入新的收入項目...', amount: '', accountId: '', toAccountId: '' },
+                        ...budgetItems
+                    ];
+                    selectEl.innerHTML = options.map(o =>
+                        o.title === '__CUSTOM__'
+                            ? `<option value="__CUSTOM__">${o.label}</option>`
+                            : `<option value="${escapeHtml(o.title)}" data-amount="${o.amount}" data-account="${escapeHtml(o.accountId)}">${escapeHtml(o.title)}（預算 ${formatTWD(o.amount)}）</option>`
+                    ).join('');
+                    selectEl.classList.remove('hidden');
+                    selectEl.value = '__CUSTOM__';
+                    inputEl.classList.remove('hidden');
+                    inputEl.required = true;
+                    if (typeof presetTitle === 'string') inputEl.value = presetTitle;
+                    if (hintEl) {
+                        hintEl.textContent = '可直接輸入新項目，或從上方選單快速帶入固定收入預算';
+                        hintEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                inputEl.classList.remove('hidden');
+                inputEl.required = true;
+                selectEl.classList.add('hidden');
+                if (hintEl) hintEl.classList.add('hidden');
+                if (typeof presetTitle === 'string') inputEl.value = presetTitle;
+                return;
+            }
+
+            const options = [
+                ...budgetItems,
+                {
+                    title: '__CUSTOM__',
+                    label: isTransfer ? '✎ 輸入新的轉帳項目...' : '✎ 輸入新的固定支出項目...',
+                    amount: '',
+                    accountId: '',
+                    toAccountId: ''
+                }
+            ];
+
+            selectEl.innerHTML = options.map(o =>
+                o.title === '__CUSTOM__'
+                    ? `<option value="__CUSTOM__">${o.label}</option>`
+                    : `<option value="${escapeHtml(o.title)}" data-amount="${o.amount}" data-account="${escapeHtml(o.accountId)}" data-to-account="${escapeHtml(o.toAccountId || '')}">${escapeHtml(o.title)}（預算 ${formatTWD(o.amount)}）</option>`
+            ).join('');
+
+            selectEl.classList.remove('hidden');
+            if (hintEl) {
+                hintEl.textContent = '已列出所有預算項目（選取自動帶入金額與帳戶），亦可選最後一項輸入全新項目';
+                hintEl.classList.remove('hidden');
+            }
+
+            if (presetTitle && budgetItems.some(o => o.title === presetTitle)) {
+                selectEl.value = presetTitle;
+                inputEl.classList.add('hidden');
+                inputEl.required = false;
+            } else if (presetTitle) {
+                selectEl.value = '__CUSTOM__';
+                inputEl.value = presetTitle;
+                inputEl.classList.remove('hidden');
+                inputEl.required = true;
+            } else if (budgetItems.length > 0) {
+                selectEl.selectedIndex = 0;
+                inputEl.classList.add('hidden');
+                inputEl.required = false;
+                handleRecTitleSelectChange(selectEl.value);
+            } else {
+                selectEl.value = '__CUSTOM__';
+                inputEl.value = '';
+                inputEl.classList.remove('hidden');
+                inputEl.required = true;
+            }
+        }
+
+        function handleRecTitleSelectChange(selectedTitle) {
+            const selectEl = document.getElementById('recTitleSelect');
+            const inputEl = document.getElementById('recTitle');
+            if (!selectEl) return;
+
+            if (selectedTitle === '__CUSTOM__') {
+                if (inputEl) {
+                    inputEl.classList.remove('hidden');
+                    inputEl.required = true;
+                    inputEl.value = '';
+                    inputEl.focus();
+                }
+                return;
+            } else if (inputEl) {
+                inputEl.classList.add('hidden');
+                inputEl.required = false;
+            }
+
+            const opt = selectEl.options[selectEl.selectedIndex];
+            if (!opt) return;
+            const amt = opt.getAttribute('data-amount');
+            const accId = opt.getAttribute('data-account');
+            const toAccId = opt.getAttribute('data-to-account');
+            if (amt !== null && amt !== '') {
+                document.getElementById('recAmount').value = Number(amt);
+            }
+            if (accId) {
+                populateAccountSelect('recAccountId', accId);
+            }
+            if (toAccId) {
+                populateAccountSelect('recToAccountId', toAccId);
             }
         }
 
@@ -2583,9 +3320,15 @@
             const date = document.getElementById('recDate').value;
             const amount = Number(document.getElementById('recAmount').value || 0);
             const accountId = document.getElementById('recAccountId').value;
-            const category = document.getElementById('recCategory').value;
-            const title = document.getElementById('recTitle').value.trim();
+            const toAccountId = type === 'transfer' ? document.getElementById('recToAccountId').value : '';
+            const category = type === 'transfer' ? '帳戶轉帳' : document.getElementById('recCategory').value;
+            const selectEl = document.getElementById('recTitleSelect');
+            const inputEl = document.getElementById('recTitle');
+            const isSelectVisible = selectEl && !selectEl.classList.contains('hidden');
+            const title = (isSelectVisible && selectEl.value !== '__CUSTOM__' ? selectEl.value : inputEl.value).trim();
+            if (!title) return;
             const includeWeekly = type === 'expense' && document.getElementById('recIncludeWeekly').checked;
+            const dismissKey = document.getElementById('recDismissAlertKey').value;
 
             state.records.unshift({
                 id: 'tx-' + Date.now(),
@@ -2595,6 +3338,7 @@
                 amount,
                 category,
                 accountId,
+                toAccountId,
                 includeWeekly
             });
 
@@ -2609,18 +3353,122 @@
                 });
             }
 
-            const acc = state.accounts.find(a => a.id === accountId);
-            if (acc) {
-                const delta = acc.currency === 'TWD' ? amount : amount / (state.rates[acc.currency] || 1);
-                if (acc.category === 'credit') {
-                    acc.balance += type === 'income' ? -delta : delta;
-                } else {
-                    acc.balance += type === 'income' ? delta : -delta;
+            if (type === 'transfer') {
+                const fromAcc = state.accounts.find(a => a.id === accountId);
+                const toAcc = state.accounts.find(a => a.id === toAccountId);
+                if (fromAcc && toAcc && fromAcc.id !== toAcc.id) {
+                    const deductFrom = fromAcc.currency === 'TWD' ? amount : amount / (state.rates[fromAcc.currency] || 1);
+                    const addTo = toAcc.currency === 'TWD' ? amount : amount / (state.rates[toAcc.currency] || 1);
+                    if (fromAcc.category === 'credit') fromAcc.balance += deductFrom;
+                    else fromAcc.balance -= deductFrom;
+
+                    if (toAcc.category === 'credit') toAcc.balance = Math.max(0, toAcc.balance - addTo);
+                    else toAcc.balance += addTo;
                 }
+            } else {
+                const acc = state.accounts.find(a => a.id === accountId);
+                if (acc) {
+                    const delta = acc.currency === 'TWD' ? amount : amount / (state.rates[acc.currency] || 1);
+                    if (acc.category === 'credit') {
+                        acc.balance += type === 'income' ? -delta : delta;
+                    } else {
+                        acc.balance += type === 'income' ? delta : -delta;
+                    }
+                }
+            }
+
+            if (dismissKey) {
+                dismissAlertForMonth(dismissKey);
             }
 
             persistState();
             closeModal('recordModal');
+            renderAll();
+        }
+
+        function openRecurringModal(defaultType = 'expense', editId = '') {
+            const item = editId ? (state.recurring || []).find(r => r.id === editId) : null;
+            const modalType = item ? item.type : defaultType;
+
+            document.getElementById('recurEditId').value = item ? item.id : '';
+            document.getElementById('recurringModalTitle').textContent = item ? '編輯每月固定項目' : '新增每月固定項目';
+            document.getElementById('recurTitle').value = item ? item.title : '';
+            document.getElementById('recurDay').value = item ? item.day : 10;
+            document.getElementById('recurAmount').value = item ? item.amount : '';
+
+            populateAccountSelect('recurAccountId', item ? item.accountId : 'acc-1');
+            populateAccountSelect('recurToAccountId', item && item.toAccountId ? item.toAccountId : 'acc-3');
+            setRecurringModalType(modalType);
+
+            document.getElementById('recurringModal').classList.remove('hidden');
+            safeCreateIcons();
+        }
+
+        function setRecurringModalType(type) {
+            document.getElementById('recurType').value = type;
+            const expBtn = document.getElementById('recurTypeExpenseBtn');
+            const incBtn = document.getElementById('recurTypeIncomeBtn');
+            const trfBtn = document.getElementById('recurTypeTransferBtn');
+            const fromLabel = document.getElementById('recurFromAccountLabel');
+            const toWrap = document.getElementById('recurToAccountWrap');
+
+            expBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-ink';
+            incBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-ink';
+            trfBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-ink';
+
+            if (type === 'income') {
+                incBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-forest-800 text-linen-50';
+                fromLabel.textContent = '入帳帳戶';
+                toWrap.classList.add('hidden');
+            } else if (type === 'transfer') {
+                trfBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-forest-700 text-linen-50';
+                fromLabel.textContent = '轉出帳戶';
+                toWrap.classList.remove('hidden');
+            } else {
+                expBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-terracotta-500 text-white';
+                fromLabel.textContent = '扣款帳戶';
+                toWrap.classList.add('hidden');
+            }
+        }
+
+        function saveRecurringItem(e) {
+            e.preventDefault();
+            const editId = document.getElementById('recurEditId').value;
+            const type = document.getElementById('recurType').value;
+            const title = document.getElementById('recurTitle').value.trim();
+            const day = Math.min(31, Math.max(1, Number(document.getElementById('recurDay').value || 1)));
+            const amount = Number(document.getElementById('recurAmount').value || 0);
+            const accountId = document.getElementById('recurAccountId').value;
+            const toAccountId = type === 'transfer' ? document.getElementById('recurToAccountId').value : '';
+
+            if (!Array.isArray(state.recurring)) state.recurring = [];
+
+            if (editId) {
+                const existing = state.recurring.find(r => r.id === editId);
+                if (existing) {
+                    Object.assign(existing, { type, title, day, amount, accountId, toAccountId });
+                }
+            } else {
+                state.recurring.push({
+                    id: 'rec-' + Date.now(),
+                    type,
+                    title,
+                    day,
+                    amount,
+                    accountId,
+                    toAccountId
+                });
+            }
+
+            persistState();
+            closeModal('recurringModal');
+            renderAll();
+        }
+
+        function deleteRecurringItem(recId) {
+            state.recurring = (state.recurring || []).filter(r => r.id !== recId);
+            state.dismissedAlertKeys = (state.dismissedAlertKeys || []).filter(k => k !== `rec-${recId}`);
+            persistState();
             renderAll();
         }
 
@@ -2801,7 +3649,7 @@
         }
 
         function openWeeklySettingModal() {
-            document.getElementById('inputMonthlyLiving').value = state.monthlyLivingBudget || 13000;
+            document.getElementById('inputMonthlyLiving').value = state.monthlyLivingBudget || 15000;
             document.getElementById('inputWeeklyLiving').value = state.weeklyLivingBudget || 3000;
             document.getElementById('weeklySettingModal').classList.remove('hidden');
             safeCreateIcons();
@@ -2809,7 +3657,7 @@
 
         function saveLivingBudgets(e) {
             e.preventDefault();
-            state.monthlyLivingBudget = Number(document.getElementById('inputMonthlyLiving').value || 13000);
+            state.monthlyLivingBudget = Number(document.getElementById('inputMonthlyLiving').value || 15000);
             state.weeklyLivingBudget = Number(document.getElementById('inputWeeklyLiving').value || 3000);
             persistState();
             closeModal('weeklySettingModal');
@@ -3005,6 +3853,9 @@
                             const parsed = JSON.parse(cached);
                             if (parsed && typeof parsed === 'object') {
                                 state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), parsed);
+                                if (Array.isArray(parsed.recurring)) {
+                                    state.recurring = parsed.recurring;
+                                }
                                 state.accounts = migrateAccountNames(deduplicateAccounts(state.accounts));
                                 return;
                             }
@@ -3033,6 +3884,7 @@
             renderTopPriorityAlerts();
             renderOverviewCards();
             renderAccountsPage();
+            renderAllocationPage();
             renderDetailsPage();
             renderSettingsPage();
             safeCreateIcons();
