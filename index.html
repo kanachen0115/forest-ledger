@@ -910,7 +910,7 @@
         }
 
         function escapeHtml(str) {
-            return String(str || '')
+            return String(str ?? '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -918,22 +918,22 @@
                 .replace(/'/g, '&#39;');
         }
 
+        let toastTimer = null;
         function showToast(msg) {
             const box = document.getElementById('toastBox');
             const text = document.getElementById('toastText');
             if (!box || !text) return;
             text.textContent = msg;
             box.classList.remove('hidden');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => {
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
                 box.classList.add('hidden');
             }, 2600);
         }
 
-        // ==================== 2. 匯率與現價更新 ====================
         function getRateToTWD(currency) {
             if (!currency || currency === 'TWD') return 1;
-            return Number(appData.rates[currency]) || 1;
+            return Number(appData.rates && appData.rates[currency]) || 1;
         }
 
         async function fetchFastExchangeRates() {
@@ -948,28 +948,94 @@
                     const data = await res.json();
                     if (data && data.rates) {
                         ['USD', 'JPY', 'EUR', 'CNY'].forEach(cur => {
-                            if (data.rates[cur]) {
+                            if (data.rates[cur] && data.rates[cur] > 0) {
                                 appData.rates[cur] = Number((1 / data.rates[cur]).toFixed(4));
                             }
                         });
-                        appData.lastRateSync = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+                        const now = new Date();
+                        appData.lastRateSync = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
                         return true;
                     }
                 } catch (err) {
-                    // 嘗試下一個備援來源
+                    // 嘗試下一個匯率來源
                 }
             }
             return false;
+        }
+
+        async function fetchCryptoPrices() {
+            const cryptoMap = {
+                BTC: 'bitcoin',
+                ETH: 'ethereum',
+                SOL: 'solana',
+                USDT: 'tether',
+                USDC: 'usd-coin',
+                BNB: 'binancecoin',
+                XRP: 'ripple',
+                ADA: 'cardano',
+                DOGE: 'dogecoin',
+                AVAX: 'avalanche-2',
+                DOT: 'polkadot',
+                LINK: 'chainlink',
+                MATIC: 'matic-network',
+                TON: 'the-open-network'
+            };
+
+            const cryptoHoldings = [];
+            const idsSet = new Set();
+
+            (appData.accounts || []).forEach(acc => {
+                if (acc.category === 'investment' && Array.isArray(acc.holdings)) {
+                    acc.holdings.forEach(h => {
+                        if (h.market === 'CRYPTO' && h.symbol) {
+                            const sym = h.symbol.trim().toUpperCase();
+                            const cgId = cryptoMap[sym] || sym.toLowerCase();
+                            cryptoHoldings.push({ holding: h, cgId });
+                            idsSet.add(cgId);
+                        }
+                    });
+                }
+            });
+
+            if (idsSet.size === 0) return false;
+
+            try {
+                const idsParam = Array.from(idsSet).join(',');
+                const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(idsParam)}&vs_currencies=usd`);
+                if (!res.ok) return false;
+                const data = await res.json();
+                let updatedCount = 0;
+                cryptoHoldings.forEach(({ holding, cgId }) => {
+                    if (data[cgId] && typeof data[cgId].usd === 'number') {
+                        holding.price = data[cgId].usd;
+                        updatedCount++;
+                    }
+                });
+                return updatedCount > 0;
+            } catch (err) {
+                return false;
+            }
         }
 
         async function refreshAllRatesAndPrices(manual = false) {
             const icon = document.getElementById('refreshIcon');
             if (icon) icon.classList.add('animate-spin');
             try {
-                await fetchFastExchangeRates();
+                const [rateOk, cryptoOk] = await Promise.all([
+                    fetchFastExchangeRates(),
+                    fetchCryptoPrices()
+                ]);
                 saveData();
                 renderAll();
-                if (manual) showToast('匯率與資產淨值已更新！');
+                if (manual) {
+                    if (cryptoOk) {
+                        showToast('匯率與加密貨幣現價已更新！');
+                    } else if (rateOk) {
+                        showToast('匯率與資產淨值已更新！');
+                    } else {
+                        showToast('目前網路忙線，顯示最新快取價格');
+                    }
+                }
             } finally {
                 if (icon) icon.classList.remove('animate-spin');
             }
