@@ -903,59 +903,45 @@
         // ==================== 1. 狀態與預設資料結構 ====================
         const STORAGE_KEY = 'forest_ledger_v3_data';
         const CLOUD_SYNC_ID_KEY = 'forest_ledger_cloud_sync_id';
-        const CURRENT_YEAR = new Date().getFullYear();
 
         const defaultData = {
-            rates: { TWD: 1, USD: 32.5, JPY: 0.215, EUR: 35.2, CNY: 4.48 },
-            lastRateSync: null,
+            updatedAt: 0,
+            rates: { USD: 32.5, JPY: 0.215, EUR: 35.2, CNY: 4.48 },
+            lastRateSync: '',
             weeklyLivingBudget: 3000,
             emergencyTarget: 300000,
             emergencyAccountIds: ['acc_emergency'],
-            annualTarget: 150000,
             annualAccountId: 'acc_annual',
+            annualTarget: 150000,
             dismissedAlerts: [],
             accounts: [
-                { id: 'acc_cathay_main', name: '國泰世華主帳戶', category: 'liquid', currency: 'TWD', balance: 68500, note: '日常薪轉與扣款' },
-                { id: 'acc_wallet', name: '隨身錢包現金', category: 'liquid', currency: 'TWD', balance: 4200, note: '每週生活費現金' },
-                { id: 'acc_emergency', name: 'Line bank 緊急預備金', category: 'savings', currency: 'TWD', balance: 210000, note: '雷打不動緊急預備金專戶' },
-                { id: 'acc_annual', name: '國泰年支專戶', category: 'savings', currency: 'TWD', balance: 48000, note: '保險、稅金與旅遊預備' },
-                { id: 'acc_tw_stock', name: '台股證券戶', category: 'investment', currency: 'TWD', balance: 15000, note: '長期存股 ETF', holdings: [
-                    { id: 'h1', market: 'TW', symbol: '006208', shares: 2500, price: 112.5 },
-                    { id: 'h2', market: 'TW', symbol: '0050', shares: 1200, price: 196.0 }
-                ]},
-                { id: 'acc_us_stock', name: '美股複委託 / 海外券商', category: 'investment', currency: 'USD', balance: 500, note: '美股指數配置', holdings: [
-                    { id: 'h3', market: 'US', symbol: 'VOO', shares: 15, price: 545.0 }
-                ]},
-                { id: 'acc_card', name: '國泰 CUBE 信用卡', category: 'liability', currency: 'TWD', balance: 8650, billingDay: 15, dueDay: 3, note: '本月未出帳消費' }
+                { id: 'acc_wallet', name: '隨身錢包現金', category: 'liquid', currency: 'TWD', balance: 4500, note: '每週生活費扣款帳戶', holdings: [] },
+                { id: 'acc_main', name: '主力薪轉活存', category: 'liquid', currency: 'TWD', balance: 68000, note: '日常轉帳與繳費主力戶', holdings: [] },
+                { id: 'acc_emergency', name: 'Line bank 緊急預備金', category: 'savings', currency: 'TWD', balance: 185000, note: '雷打不動緊急預備金專戶', holdings: [] },
+                { id: 'acc_annual', name: '年支專用帳戶', category: 'savings', currency: 'TWD', balance: 52000, note: '保險、稅金與年度大額支出', holdings: [] },
+                {
+                    id: 'acc_invest',
+                    name: '證券與加密資產戶',
+                    category: 'investment',
+                    currency: 'USD',
+                    balance: 500,
+                    note: '台股、美股與加密貨幣持倉',
+                    holdings: [
+                        { id: 'h_1', market: 'TW', symbol: '006208', shares: 1000, price: 112.5 },
+                        { id: 'h_2', market: 'US', symbol: 'VOO', shares: 2.5, price: 545.0 },
+                        { id: 'h_3', market: 'CRYPTO', symbol: 'USDT', shares: 1200, price: 1 }
+                    ]
+                },
+                { id: 'acc_cc', name: '主力信用卡', category: 'liability', currency: 'TWD', balance: 0, billingDay: 15, dueDay: 3, note: '每月自動扣繳', holdings: [] }
             ],
             rules: [
-                { id: 'r1', type: 'income', title: '每月薪資入帳', amount: 65000, day: 5, accountId: 'acc_cathay_main' },
-                { id: 'r2', type: 'fixed', title: '房租與管理費', amount: 14500, day: 5, accountId: 'acc_cathay_main' },
-                { id: 'r3', type: 'fixed', title: '手機與光纖網路費', amount: 1199, day: 12, accountId: 'acc_cathay_main' },
-                { id: 'r4', type: 'transfer', title: '定期定額投資台股', amount: 12000, day: 8, accountId: 'acc_cathay_main', toAccountId: 'acc_tw_stock' },
-                { id: 'r5', type: 'transfer', title: '固定撥入緊急預備金', amount: 6000, day: 6, accountId: 'acc_cathay_main', toAccountId: 'acc_emergency' },
-                { id: 'r6', type: 'transfer', title: '固定撥入年支專戶', amount: 5000, day: 6, accountId: 'acc_cathay_main', toAccountId: 'acc_annual' }
+                { id: 'r_1', type: 'income', title: '每月薪資入帳', amount: 65000, day: 5, cycle: 'monthly', accountId: 'acc_main', toAccountId: '', cryptoHoldingId: '' },
+                { id: 'r_2', type: 'fixed', title: '房租與管理費', amount: 15000, day: 5, cycle: 'monthly', accountId: 'acc_main', toAccountId: '', cryptoHoldingId: '' },
+                { id: 'r_3', type: 'transfer', title: '撥入緊急預備金', amount: 8000, day: 6, cycle: 'monthly', accountId: 'acc_main', toAccountId: 'acc_emergency', cryptoHoldingId: '' },
+                { id: 'r_4', type: 'transfer', title: '撥入年支專戶', amount: 5000, day: 6, cycle: 'monthly', accountId: 'acc_main', toAccountId: 'acc_annual', cryptoHoldingId: '' }
             ],
-            transactions: [
-                { id: 'tx1', type: 'living', title: '超市採買與水果', amount: 680, date: new Date().toISOString().slice(0, 10), accountId: 'acc_wallet', category: '生活採買' },
-                { id: 'tx2', type: 'annual', title: '汽機車強制險與第三人責任險', amount: 6850, date: `${CURRENT_YEAR}-03-15`, accountId: 'acc_annual', category: '保險費' },
-                { id: 'tx3', type: 'annual', title: '年度綜合所得稅預繳', amount: 12400, date: `${CURRENT_YEAR}-05-18`, accountId: 'acc_annual', category: '稅金' }
-            ]
+            transactions: []
         };
-
-        let appData = loadData();
-        let expandedInvestAccounts = {};
-        let isNetWorthExpanded = true;
-        let isAnnualDropdownOpen = false;
-        let annualFilterMode = 'year';
-        let expenseChartInstance = null;
-
-        let longPressTimer = null;
-        let draggingAccountId = null;
-        let draggingCategory = null;
-        let dropTargetAccountId = null;
-        let isAccountDragging = false;
-        let pointerStartY = 0;
 
         function loadData() {
             try {
@@ -966,30 +952,40 @@
                     ...JSON.parse(JSON.stringify(defaultData)),
                     ...parsed,
                     rates: { ...defaultData.rates, ...(parsed.rates || {}) },
-                    accounts: Array.isArray(parsed.accounts) ? parsed.accounts : defaultData.accounts,
-                    rules: Array.isArray(parsed.rules) ? parsed.rules : defaultData.rules,
-                    transactions: Array.isArray(parsed.transactions) ? parsed.transactions : defaultData.transactions,
-                    emergencyAccountIds: Array.isArray(parsed.emergencyAccountIds) ? parsed.emergencyAccountIds : ['acc_emergency'],
-                    dismissedAlerts: Array.isArray(parsed.dismissedAlerts) ? parsed.dismissedAlerts : []
+                    accounts: Array.isArray(parsed.accounts) ? parsed.accounts : JSON.parse(JSON.stringify(defaultData.accounts)),
+                    rules: Array.isArray(parsed.rules) ? parsed.rules : JSON.parse(JSON.stringify(defaultData.rules)),
+                    transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
                 };
             } catch (e) {
                 return JSON.parse(JSON.stringify(defaultData));
             }
         }
 
-        function saveData(skipCloudPush = false) {
+        let appData = loadData();
+        let isNetWorthExpanded = true;
+        let isAnnualDropdownOpen = false;
+        let annualFilterMode = 'year';
+        let expandedInvestAccounts = {};
+        let expenseChartInstance = null;
+
+        let longPressTimer = null;
+        let draggingAccountId = null;
+        let draggingCategory = null;
+        let dropTargetAccountId = null;
+        let isAccountDragging = false;
+        let pointerStartY = 0;
+
+        function saveData(skipCloud = false) {
+            appData.updatedAt = Date.now();
             try {
-                appData.updatedAt = Date.now();
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-                if (!skipCloudPush && getCloudSyncId()) {
-                    scheduleCloudPush();
-                }
-            } catch (e) {
-                console.error('儲存資料失敗', e);
+            } catch (e) {}
+            if (!skipCloud && getCloudSyncId()) {
+                scheduleCloudPush();
             }
         }
 
-        // ==================== 雲端全自動即時同步引擎（JSONBlob 免註冊雲端儲存） ====================
+        // ==================== 雲端全自動即時同步引擎（免註冊・支援跨網域 CORS） ====================
         let cloudPushTimer = null;
 
         function getCloudSyncId() {
@@ -1014,7 +1010,8 @@
                 if (customStatus) {
                     badge.textContent = customStatus;
                 } else if (id) {
-                    badge.textContent = `已連線自動同步（ID: ${id.slice(0, 8)}...）`;
+                    const shortId = id.includes(':') ? id.split(':')[1].slice(0, 8) : id.slice(0, 8);
+                    badge.textContent = `已連線自動同步（ID: ${shortId}...）`;
                 } else {
                     badge.textContent = '尚未綁定雲端房間';
                 }
@@ -1028,29 +1025,78 @@
             }, 900);
         }
 
+        function generateRandomRoomKey() {
+            const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+            let res = 'fl_';
+            for (let i = 0; i < 20; i++) {
+                res += chars[Math.floor(Math.random() * chars.length)];
+            }
+            return res;
+        }
+
         async function createNewCloudSyncRoom() {
             updateCloudSyncUI('正在建立雲端同步房間...');
+            appData.updatedAt = Date.now();
+            const payloadStr = JSON.stringify(appData);
+
+            // 線路 1：npoint.io（原生完整支援瀏覽器跨網域 CORS 讀寫，直接回傳 JSON ID）
             try {
-                appData.updatedAt = Date.now();
-                const res = await fetch('https://jsonblob.com/api/jsonBlob', {
+                const res = await fetch('https://api.npoint.io/', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify(appData)
+                    headers: { 'Content-Type': 'application/json' },
+                    body: payloadStr
                 });
-                if (!res.ok) throw new Error('建立失敗');
-                const locationHeader = res.headers.get('Location') || res.headers.get('X-jsonblob') || '';
-                const blobId = locationHeader.split('/').pop();
-                if (!blobId) throw new Error('無法取得 ID');
-                setCloudSyncId(blobId);
-                copyCloudSyncId();
-                showToast('已建立雲端同步房間並自動複製 ID！快去另一台裝置貼上吧');
-            } catch (e) {
-                updateCloudSyncUI('建立失敗，請稍後重試');
-                showToast('雲端連線失敗，請檢查網路狀態');
-            }
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.id) {
+                        const roomId = `np:${data.id}`;
+                        setCloudSyncId(roomId);
+                        copyCloudSyncId();
+                        showToast('已建立雲端同步房間並自動複製 ID！');
+                        return;
+                    }
+                }
+            } catch (e) {}
+
+            // 線路 2：jsonstorage.net 免費跨網域儲存備援
+            try {
+                const res2 = await fetch('https://api.jsonstorage.net/v1/json', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: payloadStr
+                });
+                if (res2.ok) {
+                    const data2 = await res2.json();
+                    const rawUri = data2?.uri || '';
+                    const parts = rawUri.split('/v1/json/');
+                    if (parts[1]) {
+                        const roomId = `js:${parts[1]}`;
+                        setCloudSyncId(roomId);
+                        copyCloudSyncId();
+                        showToast('已建立雲端同步房間並自動複製 ID！');
+                        return;
+                    }
+                }
+            } catch (e) {}
+
+            // 線路 3：dweet / kvdb 備援通道
+            try {
+                const roomKey = generateRandomRoomKey();
+                const res3 = await fetch(`https://kvdb.io/A9xK7mP2qW4vN8zR3tY6/${roomKey}`, {
+                    method: 'POST',
+                    body: payloadStr
+                });
+                if (res3.ok) {
+                    const roomId = `kv:${roomKey}`;
+                    setCloudSyncId(roomId);
+                    copyCloudSyncId();
+                    showToast('已建立雲端同步房間並自動複製 ID！');
+                    return;
+                }
+            } catch (e) {}
+
+            updateCloudSyncUI('建立失敗，請確認網路連線後重試');
+            showToast('雲端連線失敗，請檢查網路狀態');
         }
 
         function copyCloudSyncId() {
@@ -1073,23 +1119,50 @@
         }
 
         async function pushCloudSyncNow(manual = false) {
-            const blobId = getCloudSyncId();
-            if (!blobId) {
+            const roomId = getCloudSyncId();
+            if (!roomId) {
                 if (manual) showToast('請先建立或輸入雲端同步 ID');
                 return false;
             }
             if (manual) updateCloudSyncUI('正在上傳至雲端...');
+            appData.updatedAt = Date.now();
+            const payloadStr = JSON.stringify(appData);
+
             try {
-                appData.updatedAt = Date.now();
-                const res = await fetch(`https://jsonblob.com/api/jsonBlob/${encodeURIComponent(blobId)}`, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify(appData)
-                });
-                if (!res.ok) throw new Error('上傳失敗');
+                let ok = false;
+                if (roomId.startsWith('np:')) {
+                    const id = roomId.slice(3);
+                    const res = await fetch(`https://api.npoint.io/${encodeURIComponent(id)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: payloadStr
+                    });
+                    ok = res.ok;
+                } else if (roomId.startsWith('js:')) {
+                    const path = roomId.slice(3);
+                    const res = await fetch(`https://api.jsonstorage.net/v1/json/${path}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: payloadStr
+                    });
+                    ok = res.ok;
+                } else if (roomId.startsWith('kv:')) {
+                    const key = roomId.slice(3);
+                    const res = await fetch(`https://kvdb.io/A9xK7mP2qW4vN8zR3tY6/${encodeURIComponent(key)}`, {
+                        method: 'POST',
+                        body: payloadStr
+                    });
+                    ok = res.ok;
+                } else {
+                    const res = await fetch(`https://api.npoint.io/${encodeURIComponent(roomId)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: payloadStr
+                    });
+                    ok = res.ok;
+                }
+
+                if (!ok) throw new Error('上傳失敗');
                 const now = new Date();
                 const tStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
                 updateCloudSyncUI(`已自動同步（${tStr}）`);
@@ -1106,23 +1179,32 @@
 
         async function connectAndPullCloudSync() {
             const input = document.getElementById('cloudSyncIdInput');
-            const blobId = (input ? input.value : getCloudSyncId()).trim();
-            if (!blobId) {
+            const roomId = (input ? input.value : getCloudSyncId()).trim();
+            if (!roomId) {
                 showToast('請先輸入另一台裝置產生的雲端同步 ID');
                 return;
             }
-            setCloudSyncId(blobId);
+            setCloudSyncId(roomId);
             await pullCloudSyncNow(true);
         }
 
         async function pullCloudSyncNow(manual = false) {
-            const blobId = getCloudSyncId();
-            if (!blobId) return false;
+            const roomId = getCloudSyncId();
+            if (!roomId) return false;
             if (manual) updateCloudSyncUI('正在從雲端同步最新資料...');
             try {
-                const res = await fetch(`https://jsonblob.com/api/jsonBlob/${encodeURIComponent(blobId)}`, {
-                    headers: { 'Accept': 'application/json' }
-                });
+                let url = '';
+                if (roomId.startsWith('np:')) {
+                    url = `https://api.npoint.io/${encodeURIComponent(roomId.slice(3))}`;
+                } else if (roomId.startsWith('js:')) {
+                    url = `https://api.jsonstorage.net/v1/json/${roomId.slice(3)}`;
+                } else if (roomId.startsWith('kv:')) {
+                    url = `https://kvdb.io/A9xK7mP2qW4vN8zR3tY6/${encodeURIComponent(roomId.slice(3))}`;
+                } else {
+                    url = `https://api.npoint.io/${encodeURIComponent(roomId)}`;
+                }
+
+                const res = await fetch(url, { cache: 'no-store' });
                 if (!res.ok) throw new Error('讀取失敗');
                 const remoteData = await res.json();
                 if (remoteData && Array.isArray(remoteData.accounts)) {
