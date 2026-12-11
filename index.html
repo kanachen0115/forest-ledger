@@ -1039,42 +1039,54 @@
             const cleanSym = symbol.trim().toUpperCase();
             if (!cleanSym) return null;
 
-            const candidates = market === 'TW'
-                ? [`${cleanSym}.TW`, `${cleanSym}.TWO`]
-                : [cleanSym];
-
-            const fetchFromProxy = async (pUrl) => {
+            const fetchWithTimeout = async (url, ms = 2000) => {
                 const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), 3200);
+                const timer = setTimeout(() => controller.abort(), ms);
                 try {
-                    const res = await fetch(pUrl, { signal: controller.signal });
+                    const res = await fetch(url, { signal: controller.signal });
                     if (!res.ok) throw new Error('HTTP error');
-                    const json = await res.json();
-                    const meta = json?.chart?.result?.[0]?.meta;
-                    const price = meta?.regularMarketPrice ?? meta?.chartPreviousClose ?? meta?.previousClose;
-                    if (typeof price === 'number' && price > 0) {
-                        return Number(price.toFixed(4));
-                    }
-                    throw new Error('Invalid price');
+                    return await res.json();
                 } finally {
                     clearTimeout(timer);
                 }
             };
 
-            for (const yahooSym of candidates) {
-                const targetUrl = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=5d`;
-                const proxyUrls = [
-                    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
-                    `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-                    `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+            // 1. 台股（上市/上櫃/ETF）：直連臺灣證交所 MIS 即時行情（免 Proxy，秒回）
+            if (market === 'TW') {
+                const misUrl = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_${encodeURIComponent(cleanSym)}.tw|otc_${encodeURIComponent(cleanSym)}.tw&json=1&delay=0`;
+                const twSources = [
+                    () => fetchWithTimeout(misUrl, 1800),
+                    () => fetchWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(misUrl)}`, 2200)
                 ];
                 try {
-                    // 三條代理同時並行競速，誰最快回傳就立刻採用
-                    const fastPrice = await Promise.any(proxyUrls.map(u => fetchFromProxy(u)));
-                    if (fastPrice !== null) return fastPrice;
+                    const data = await Promise.any(twSources.map(fn => fn()));
+                    const list = data?.msgArray || [];
+                    for (const item of list) {
+                        const rawP = item.z && item.z !== '-' ? item.z : (item.y && item.y !== '-' ? item.y : null);
+                        const num = Number(rawP);
+                        if (num > 0) return Number(num.toFixed(4));
+                    }
                 } catch (e) {
-                    // 若此代號後綴全部失敗，再試下一個後綴（如 .TWO）
+                    // 備援走 Yahoo 快速代理
                 }
+            }
+
+            // 2. 美股或台股備援：並行競速（2.2 秒逾時）
+            const yahooSym = market === 'TW' ? `${cleanSym}.TW` : cleanSym;
+            const targetUrl = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d`;
+            const proxyUrls = [
+                `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
+                `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+            ];
+            try {
+                const json = await Promise.any(proxyUrls.map(u => fetchWithTimeout(u, 2200)));
+                const meta = json?.chart?.result?.[0]?.meta;
+                const price = meta?.regularMarketPrice ?? meta?.chartPreviousClose ?? meta?.previousClose;
+                if (typeof price === 'number' && price > 0) {
+                    return Number(price.toFixed(4));
+                }
+            } catch (e) {
+                return null;
             }
             return null;
         }
