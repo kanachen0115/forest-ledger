@@ -568,7 +568,7 @@
                             <i data-lucide="cloud-lightning" class="w-4 h-4"></i>
                             <span>手機與電腦・全自動雲端同步</span>
                         </h2>
-                        <p class="text-xs text-linen-300/85 mt-1 leading-relaxed">免註冊帳號！只要在兩台裝置綁定同一組「雲端同步 ID」，以後每次記帳都會自動同步、開啟網頁自動更新。</p>
+                        <p class="text-xs text-linen-300/85 mt-1 leading-relaxed">免註冊帳號！只要在兩台裝置綁定同一組「雲端同步房間 ID」，以後每次記帳都會自動同步、開啟網頁自動更新。</p>
                     </div>
                 </div>
 
@@ -578,8 +578,11 @@
                         <span id="cloudSyncStatusBadge" class="font-bold text-amber-400">尚未綁定雲端房間</span>
                     </div>
                     <div class="flex flex-col sm:flex-row gap-2">
-                        <input type="text" id="cloudSyncIdInput" placeholder="輸入雲端同步 ID（或點右方建立新房間）" class="flex-1 px-3 py-2 rounded-xl bg-forest-950 border border-forest-700 text-xs font-mono text-linen-50 placeholder-linen-300/40 focus:outline-none focus:border-amber-400">
-                        <button type="button" onclick="createNewCloudSyncRoom()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-forest-950 text-xs font-bold shrink-0 transition">建立新同步 ID</button>
+                        <input type="text" id="cloudSyncIdInput" placeholder="輸入雲端同步 ID（或點右方建立雲端同步房間）" class="flex-1 px-3 py-2 rounded-xl bg-forest-950 border border-forest-700 text-xs font-mono text-linen-50 placeholder-linen-300/40 focus:outline-none focus:border-amber-400">
+                        <div class="flex gap-1.5 shrink-0">
+                            <button type="button" onclick="copyCloudSyncId()" class="px-3 py-2 rounded-xl bg-forest-700 hover:bg-forest-600 text-linen-50 text-xs font-semibold transition">複製 ID</button>
+                            <button type="button" onclick="createNewCloudSyncRoom()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-forest-950 text-xs font-bold transition">建立雲端同步房間</button>
+                        </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2 pt-1">
                         <button type="button" onclick="connectAndPullCloudSync()" class="py-2 px-3 rounded-xl bg-forest-700 hover:bg-forest-600 text-linen-50 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
@@ -1042,11 +1045,31 @@
                 const blobId = locationHeader.split('/').pop();
                 if (!blobId) throw new Error('無法取得 ID');
                 setCloudSyncId(blobId);
-                showToast('已建立雲端同步 ID！請複製此 ID 到另一台裝置貼上並按「綁定並從雲端下載」');
+                copyCloudSyncId();
+                showToast('已建立雲端同步房間並自動複製 ID！快去另一台裝置貼上吧');
             } catch (e) {
                 updateCloudSyncUI('建立失敗，請稍後重試');
                 showToast('雲端連線失敗，請檢查網路狀態');
             }
+        }
+
+        function copyCloudSyncId() {
+            const id = getCloudSyncId();
+            if (!id) {
+                showToast('尚未建立或輸入同步 ID');
+                return;
+            }
+            const input = document.getElementById('cloudSyncIdInput');
+            if (input) {
+                input.value = id;
+                input.select();
+                input.setSelectionRange(0, 99999);
+                try { document.execCommand('copy'); } catch (e) {}
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(id).catch(() => {});
+            }
+            showToast('已複製雲端同步房間 ID！');
         }
 
         async function pushCloudSyncNow(manual = false) {
