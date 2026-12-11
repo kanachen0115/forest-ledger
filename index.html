@@ -1784,6 +1784,269 @@
             }
         }
 
+        function deleteHolding(accId, holdId) {
+            const acc = (appData.accounts || []).find(a => a.id === accId);
+            if (!acc || !Array.isArray(acc.holdings)) return;
+            acc.holdings = acc.holdings.filter(h => h.id !== holdId);
+            saveData();
+            renderAll();
+            showToast('已移除投資標的');
+        }
+
+        // ==================== 7. 預算分配頁渲染與規則管理 ====================
+        function renderAllocationPage() {
+            const rules = Array.isArray(appData.rules) ? appData.rules : [];
+            const incomeRules = rules.filter(r => r.type === 'income');
+            const fixedRules = rules.filter(r => r.type === 'fixed');
+            const transferRules = rules.filter(r => r.type === 'transfer');
+
+            const totalIncome = incomeRules.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+            const totalFixed = fixedRules.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+            const weeklyLimit = Number(appData.weeklyLivingBudget) || 3000;
+            const totalLiving = weeklyLimit * 5;
+            const totalInvest = transferRules.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+
+            const freeCash = totalIncome - totalFixed - totalLiving - totalInvest;
+            const plannedTotal = totalFixed + totalLiving + totalInvest;
+            const plannedPct = totalIncome > 0 ? Math.round((plannedTotal / totalIncome) * 100) : 0;
+
+            const freeEl = document.getElementById('allocFreeCashDisplay');
+            if (freeEl) {
+                freeEl.textContent = `NT$ ${freeCash.toLocaleString()}`;
+                freeEl.className = `text-2xl sm:text-4xl font-bold tabular-nums whitespace-nowrap ${freeCash < 0 ? 'text-terracotta-500' : 'text-amber-400'}`;
+            }
+
+            const base = Math.max(totalIncome, plannedTotal, 1);
+            const barFixed = document.getElementById('barFixedExp');
+            const barLiving = document.getElementById('barLivingExp');
+            const barInvest = document.getElementById('barInvestExp');
+            if (barFixed) barFixed.style.width = `${Math.min(100, (totalFixed / base) * 100)}%`;
+            if (barLiving) barLiving.style.width = `${Math.min(100, (totalLiving / base) * 100)}%`;
+            if (barInvest) barInvest.style.width = `${Math.min(100, (totalInvest / base) * 100)}%`;
+
+            const incSumEl = document.getElementById('allocIncomeSummary');
+            const rateSumEl = document.getElementById('allocRateSummary');
+            if (incSumEl) incSumEl.textContent = `每月固定總收入：NT$ ${totalIncome.toLocaleString()}`;
+            if (rateSumEl) rateSumEl.textContent = `已規劃比例：${plannedPct}%`;
+
+            const cardInc = document.getElementById('cardBucketIncome');
+            const cardFix = document.getElementById('cardBucketFixed');
+            const cardLiv = document.getElementById('cardBucketLiving');
+            const cardLivSub = document.getElementById('cardBucketLivingSub');
+            const cardInv = document.getElementById('cardBucketInvest');
+            if (cardInc) cardInc.textContent = `NT$ ${totalIncome.toLocaleString()}`;
+            if (cardFix) cardFix.textContent = `NT$ ${totalFixed.toLocaleString()}`;
+            if (cardLiv) cardLiv.textContent = `NT$ ${totalLiving.toLocaleString()}`;
+            if (cardLivSub) cardLivSub.textContent = `每星期 ${weeklyLimit.toLocaleString()}`;
+            if (cardInv) cardInv.textContent = `NT$ ${totalInvest.toLocaleString()}`;
+
+            const renderRuleItems = (list, emptyMsg) => {
+                if (list.length === 0) {
+                    return `<div class="text-xs text-forest-700/60 py-3 text-center bg-linen-50/70 rounded-xl border border-linen-200">${emptyMsg}</div>`;
+                }
+                return list.map(r => {
+                    const acc = (appData.accounts || []).find(a => a.id === r.accountId);
+                    const toAcc = r.toAccountId ? (appData.accounts || []).find(a => a.id === r.toAccountId) : null;
+                    const accDesc = r.type === 'transfer' && toAcc
+                        ? `${acc ? acc.name : '未指定'} → ${toAcc.name}`
+                        : (acc ? acc.name : '未指定帳戶');
+                    return `
+                        <div class="bg-linen-50 rounded-xl p-3 border border-linen-300/80 space-y-1.5 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                                    <span class="px-1.5 py-0.5 rounded bg-forest-900/10 text-forest-800 font-semibold text-[10px] shrink-0 whitespace-nowrap">每月 ${r.day} 號</span>
+                                    <span class="font-bold text-forest-950 break-words">${escapeHtml(r.title)}</span>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="openRuleModal('${r.type}', '${r.id}')" class="p-1.5 rounded-lg text-forest-700 hover:bg-linen-200"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                    <button type="button" onclick="deleteRule('${r.id}')" class="p-1.5 rounded-lg text-terracotta-600 hover:bg-terracotta-500/10"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline justify-between gap-2">
+                                <span class="text-[11px] text-forest-700/75 leading-snug min-w-0 flex-1">${escapeHtml(accDesc)}</span>
+                                <span class="font-bold text-forest-900 text-sm tabular-nums whitespace-nowrap shrink-0">NT$ ${(Number(r.amount) || 0).toLocaleString()}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            };
+
+            const incListEl = document.getElementById('fixedIncomeList');
+            const fixListEl = document.getElementById('fixedExpenseList');
+            const trfListEl = document.getElementById('fixedTransferList');
+            if (incListEl) incListEl.innerHTML = renderRuleItems(incomeRules, '尚未設定固定收入項目');
+            if (fixListEl) fixListEl.innerHTML = renderRuleItems(fixedRules, '尚未設定固定支出項目');
+            if (trfListEl) trfListEl.innerHTML = renderRuleItems(transferRules, '尚未設定固定投資或專戶轉帳');
+        }
+
+        function openRuleModal(type, editId = '') {
+            document.getElementById('ruleTypeInput').value = type;
+            document.getElementById('ruleEditId').value = editId;
+            const toWrapper = document.getElementById('ruleToAccountWrapper');
+            if (toWrapper) toWrapper.classList.toggle('hidden', type !== 'transfer');
+
+            const accOptions = (appData.accounts || []).map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
+            document.getElementById('ruleAccountInput').innerHTML = accOptions;
+            document.getElementById('ruleToAccountInput').innerHTML = accOptions;
+
+            const titleMap = { income: '每月固定收入', fixed: '每月固定支出', transfer: '每月固定投資（轉帳）' };
+            if (editId) {
+                const r = (appData.rules || []).find(item => item.id === editId);
+                if (!r) return;
+                document.getElementById('ruleModalTitle').textContent = `編輯${titleMap[type] || '項目'}`;
+                document.getElementById('ruleTitleInput').value = r.title;
+                document.getElementById('ruleAmountInput').value = r.amount;
+                document.getElementById('ruleDayInput').value = r.day;
+                if (r.accountId) document.getElementById('ruleAccountInput').value = r.accountId;
+                if (r.toAccountId) document.getElementById('ruleToAccountInput').value = r.toAccountId;
+            } else {
+                document.getElementById('ruleModalTitle').textContent = `新增${titleMap[type] || '項目'}`;
+                document.getElementById('ruleTitleInput').value = '';
+                document.getElementById('ruleAmountInput').value = '';
+                document.getElementById('ruleDayInput').value = 5;
+            }
+            openModal('ruleModal');
+        }
+
+        function saveRule(e) {
+            e.preventDefault();
+            const editId = document.getElementById('ruleEditId').value;
+            const type = document.getElementById('ruleTypeInput').value;
+            const payload = {
+                type,
+                title: document.getElementById('ruleTitleInput').value.trim(),
+                amount: Number(document.getElementById('ruleAmountInput').value) || 0,
+                day: Math.min(31, Math.max(1, Number(document.getElementById('ruleDayInput').value) || 1)),
+                accountId: document.getElementById('ruleAccountInput').value,
+                toAccountId: type === 'transfer' ? document.getElementById('ruleToAccountInput').value : ''
+            };
+            if (editId) {
+                const idx = appData.rules.findIndex(r => r.id === editId);
+                if (idx !== -1) appData.rules[idx] = { ...appData.rules[idx], ...payload };
+            } else {
+                appData.rules.push({ id: 'r_' + Date.now(), ...payload });
+            }
+            saveData();
+            closeModal('ruleModal');
+            renderAll();
+            showToast('每月規則已儲存！');
+        }
+
+        function deleteRule(ruleId) {
+            appData.rules = (appData.rules || []).filter(r => r.id !== ruleId);
+            saveData();
+            renderAll();
+            showToast('已刪除該規則');
+        }
+
+        function openWeeklyBudgetModal() {
+            document.getElementById('weeklyBudgetInput').value = Number(appData.weeklyLivingBudget) || 3000;
+            openModal('weeklyBudgetModal');
+        }
+
+        function saveWeeklyBudget(e) {
+            e.preventDefault();
+            const val = Number(document.getElementById('weeklyBudgetInput').value);
+            if (val > 0) appData.weeklyLivingBudget = val;
+            saveData();
+            closeModal('weeklyBudgetModal');
+            renderAll();
+            showToast('每週生活費額度已更新！');
+        }
+
+        // ==================== 8. 快速記一筆與帳戶餘額連動 ====================
+        function populateTxAccountSelects() {
+            const options = (appData.accounts || []).map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
+            const accSel = document.getElementById('txAccountInput');
+            const toAccSel = document.getElementById('txToAccountInput');
+            if (accSel) accSel.innerHTML = options;
+            if (toAccSel) toAccSel.innerHTML = options;
+        }
+
+        function onTxTypeChange() {
+            const type = document.getElementById('txTypeInput').value;
+            const toWrap = document.getElementById('txToAccountWrapper');
+            const catWrap = document.getElementById('txCategoryWrapper');
+            const accLabel = document.getElementById('txAccountLabel');
+            if (type === 'transfer') {
+                if (toWrap) toWrap.classList.remove('hidden');
+                if (catWrap) catWrap.classList.add('hidden');
+                if (accLabel) accLabel.textContent = '轉出帳戶';
+            } else {
+                if (toWrap) toWrap.classList.add('hidden');
+                if (catWrap) catWrap.classList.remove('hidden');
+                if (accLabel) accLabel.textContent = type === 'income' ? '入帳帳戶' : '扣款帳戶';
+            }
+        }
+
+        function openQuickTxModal(presetType = 'living') {
+            populateTxAccountSelects();
+            document.getElementById('txEditId').value = '';
+            document.getElementById('quickTxModalTitle').textContent = '記一筆帳務';
+            document.getElementById('txTypeInput').value = presetType;
+            document.getElementById('txAmountInput').value = '';
+            document.getElementById('txDateInput').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('txTitleInput').value = '';
+            document.getElementById('txCategoryInput').value = '';
+
+            if (presetType === 'living') {
+                const wallet = (appData.accounts || []).find(a => a.id === 'acc_wallet' || a.name.includes('錢包'));
+                if (wallet) document.getElementById('txAccountInput').value = wallet.id;
+            } else if (presetType === 'annual') {
+                const annualAcc = (appData.accounts || []).find(a => a.id === appData.annualAccountId || a.name.includes('年支'));
+                if (annualAcc) document.getElementById('txAccountInput').value = annualAcc.id;
+            }
+
+            onTxTypeChange();
+            openModal('quickTxModal');
+        }
+
+        function openEditTransactionModal(txId) {
+            const tx = (appData.transactions || []).find(t => t.id === txId);
+            if (!tx) return;
+            populateTxAccountSelects();
+            document.getElementById('txEditId').value = tx.id;
+            document.getElementById('quickTxModalTitle').textContent = '編輯帳務紀錄';
+            document.getElementById('txTypeInput').value = tx.type;
+            document.getElementById('txAmountInput').value = tx.amount;
+            document.getElementById('txDateInput').value = tx.date;
+            document.getElementById('txTitleInput').value = tx.title;
+            document.getElementById('txCategoryInput').value = tx.category || '';
+            if (tx.accountId) document.getElementById('txAccountInput').value = tx.accountId;
+            if (tx.toAccountId) document.getElementById('txToAccountInput').value = tx.toAccountId;
+            onTxTypeChange();
+            openModal('quickTxModal');
+        }
+
+        function applyTransactionBalanceEffect(tx, direction = 1) {
+            const amtTWD = (Number(tx.amount) || 0) * direction;
+            if (!amtTWD) return;
+            const acc = (appData.accounts || []).find(a => a.id === tx.accountId);
+            if (acc) {
+                const rate = getRateToTWD(acc.currency);
+                const delta = amtTWD / rate;
+                if (tx.type === 'income') {
+                    acc.balance = Number(acc.balance || 0) + delta;
+                } else if (acc.category === 'liability') {
+                    acc.balance = Number(acc.balance || 0) + delta;
+                } else {
+                    acc.balance = Number(acc.balance || 0) - delta;
+                }
+            }
+            if (tx.type === 'transfer' && tx.toAccountId) {
+                const toAcc = (appData.accounts || []).find(a => a.id === tx.toAccountId);
+                if (toAcc) {
+                    const toRate = getRateToTWD(toAcc.currency);
+                    const toDelta = amtTWD / toRate;
+                    if (toAcc.category === 'liability') {
+                        toAcc.balance = Number(toAcc.balance || 0) - toDelta;
+                    } else {
+                        toAcc.balance = Number(toAcc.balance || 0) + toDelta;
+                    }
+                }
+            }
+        }
+
         function saveTransaction(e) {
             e.preventDefault();
             const editId = document.getElementById('txEditId').value;
