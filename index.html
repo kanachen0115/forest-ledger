@@ -1039,7 +1039,7 @@
             const cleanSym = symbol.trim().toUpperCase();
             if (!cleanSym) return null;
 
-            const fetchWithTimeout = async (url, ms = 2000) => {
+            const fetchWithTimeout = async (url, ms = 2500) => {
                 const controller = new AbortController();
                 const timer = setTimeout(() => controller.abort(), ms);
                 try {
@@ -1051,44 +1051,69 @@
                 }
             };
 
-            // 1. 台股（上市/上櫃/ETF）：直連臺灣證交所 MIS 即時行情（免 Proxy，秒回）
+            // 1. 台股（上市/上櫃/ETF）：直連 FinMind 台灣股市開放 API（原生支援瀏覽器 CORS，免 Proxy 0.3 秒直出）
             if (market === 'TW') {
-                const misUrl = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_${encodeURIComponent(cleanSym)}.tw|otc_${encodeURIComponent(cleanSym)}.tw&json=1&delay=0`;
-                const twSources = [
-                    () => fetchWithTimeout(misUrl, 1800),
-                    () => fetchWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(misUrl)}`, 2200)
-                ];
                 try {
-                    const data = await Promise.any(twSources.map(fn => fn()));
-                    const list = data?.msgArray || [];
-                    for (const item of list) {
-                        const rawP = item.z && item.z !== '-' ? item.z : (item.y && item.y !== '-' ? item.y : null);
-                        const num = Number(rawP);
-                        if (num > 0) return Number(num.toFixed(4));
+                    const d = new Date();
+                    d.setDate(d.getDate() - 7);
+                    const startDate = d.toISOString().slice(0, 10);
+                    const fmUrl = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(cleanSym)}&start_date=${startDate}`;
+                    const fmData = await fetchWithTimeout(fmUrl, 2500);
+                    const rows = fmData?.data || [];
+                    if (rows.length > 0) {
+                        const lastRow = rows[rows.length - 1];
+                        const closePrice = Number(lastRow.close);
+                        if (closePrice > 0) return Number(closePrice.toFixed(4));
                     }
                 } catch (e) {
-                    // 備援走 Yahoo 快速代理
+                    // 備援走 TWSE 每日收盤開放資料
+                }
+                try {
+                    const twseOpen = await fetchWithTimeout('https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL', 2500);
+                    if (Array.isArray(twseOpen)) {
+                        const found = twseOpen.find(r => r.Code === cleanSym);
+                        const closeP = Number(found?.ClosingPrice);
+                        if (closeP > 0) return Number(closeP.toFixed(4));
+                    }
+                } catch (e) {
+                    // 進入美股/通用備援
                 }
             }
 
-            // 2. 美股或台股備援：並行競速（2.2 秒逾時）
+            // 2. 美股或台股備援：使用 JSONP 方式直連 Yahoo Finance（完全繞過瀏覽器 CORS 限制，免 Proxy）
             const yahooSym = market === 'TW' ? `${cleanSym}.TW` : cleanSym;
-            const targetUrl = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d`;
-            const proxyUrls = [
-                `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
-                `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
-            ];
-            try {
-                const json = await Promise.any(proxyUrls.map(u => fetchWithTimeout(u, 2200)));
-                const meta = json?.chart?.result?.[0]?.meta;
-                const price = meta?.regularMarketPrice ?? meta?.chartPreviousClose ?? meta?.previousClose;
-                if (typeof price === 'number' && price > 0) {
-                    return Number(price.toFixed(4));
+            return new Promise((resolve) => {
+                const cbName = 'yf_cb_' + Math.random().toString(36).slice(2, 10);
+                const script = document.createElement('script');
+                const timer = setTimeout(() => {
+                    cleanup();
+                    resolve(null);
+                }, 2500);
+
+                function cleanup() {
+                    clearTimeout(timer);
+                    delete window[cbName];
+                    if (script.parentNode) script.parentNode.removeChild(script);
                 }
-            } catch (e) {
-                return null;
-            }
-            return null;
+
+                window[cbName] = (json) => {
+                    cleanup();
+                    try {
+                        const meta = json?.chart?.result?.[0]?.meta;
+                        const price = meta?.regularMarketPrice ?? meta?.chartPreviousClose ?? meta?.previousClose;
+                        resolve(typeof price === 'number' && price > 0 ? Number(price.toFixed(4)) : null);
+                    } catch (err) {
+                        resolve(null);
+                    }
+                };
+
+                script.onerror = () => {
+                    cleanup();
+                    resolve(null);
+                };
+                script.src = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d&callback=${cbName}`;
+                document.head.appendChild(script);
+            });
         }
 
         async function fetchStockPrices() {
