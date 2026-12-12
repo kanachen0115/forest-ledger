@@ -2906,6 +2906,23 @@
             document.getElementById('annualTargetModal').classList.remove('hidden');
         }
 
+        function saveAnnualTarget(event) {
+            event.preventDefault();
+            appData.annualTarget = Number(document.getElementById('annualTargetInput').value) || 157000;
+            saveData();
+            closeModal('annualTargetModal');
+            renderAll();
+            showToast(`已更新年支年度目標為 ${formatTWD(appData.annualTarget)}`);
+        }
+
+        // ==================== 10. 即時匯率與股價 / 基金 / 加密貨幣抓取 ====================
+        async function fetchSingleHoldingPrice(h) {
+            const sym = (h.symbol || '').trim().toUpperCase();
+            if (!sym) return null;
+
+            if (h.market === 'CRYPTO') {
+                if (sym === 'USDT' || sym === 'USDC') return 1;
+
                 // 派網 Pionex 支援所有現貨與槓桿代幣（例如 SOL_USDT、BTC3L_USDT、ETH3L_USDT）
                 const pionexPair = sym.includes('_') ? sym : `${sym}_USDT`;
                 const pionexSingleUrl = `https://api.pionex.com/api/v1/market/tickers?symbol=${encodeURIComponent(pionexPair)}`;
