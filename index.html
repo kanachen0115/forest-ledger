@@ -73,145 +73,115 @@
         .tab-inactive:hover {
             background-color: #EFE8D8;
         }
-        .swipe-card {
-            touch-action: pan-y;
-            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s ease;
-        }
-        .swipe-card.swiping {
-            transition: none;
-        }
-        .account-drag-ready {
-            transform: scale(1.02);
-            box-shadow: 0 10px 24px -6px rgba(12, 36, 24, 0.22);
-            border-color: #D99B26 !important;
-            background-color: #FCF3E0 !important;
-            z-index: 30;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-        .account-drop-target {
-            border-top: 3px solid #163A28 !important;
-        }
     </style>
 </head>
-<body class="min-h-screen overflow-x-hidden flex flex-col font-sans antialiased selection:bg-forest-800 selection:text-linen-50">
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-forest-800 selection:text-linen-50">
+
+    <!-- 提示吐司 -->
+    <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-forest-950 text-linen-50 px-4 py-2.5 rounded-2xl shadow-lg border border-forest-800 text-xs font-semibold flex items-center gap-2 max-w-[90vw]">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400 shrink-0"></i>
+        <span id="toastText">已完成</span>
+    </div>
 
     <!-- 頂部導覽列 -->
-    <header class="sticky top-0 z-30 bg-linen-50/95 backdrop-blur-md border-b border-linen-300 shadow-xs">
-        <div class="max-w-5xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
-            <!-- Brand -->
-            <div class="flex items-center gap-2 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-forest-900 text-linen-50 flex items-center justify-center shrink-0 shadow-xs">
-                    <i data-lucide="sprout" class="w-5 h-5"></i>
+    <header class="sticky top-0 z-30 bg-linen-50/90 backdrop-blur-md border-b border-linen-300/80">
+        <div class="max-w-4xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-2xl bg-forest-900 text-linen-50 flex items-center justify-center shadow-xs shrink-0">
+                    <i data-lucide="sprout" class="w-5 h-5 text-amber-400"></i>
                 </div>
                 <div class="min-w-0">
                     <h1 class="text-base sm:text-lg font-bold text-forest-950 tracking-tight truncate">森活帳本</h1>
-                    <p id="headerSyncStatus" class="text-[11px] text-forest-700/80 truncate">匯率載入中...</p>
+                    <p id="headerSyncStatus" class="text-[11px] text-forest-700/80 truncate">USD 32.50・準備就緒</p>
                 </div>
             </div>
 
-            <!-- 右側快速操作鈕 -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <button type="button" onclick="refreshAllRatesAndPrices(true)" id="btnRefreshAll" class="px-2.5 sm:px-3 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 active:scale-95 text-linen-50 text-xs font-semibold flex items-center gap-1.5 shadow-xs transition">
-                    <i data-lucide="refresh-cw" id="refreshIcon" class="w-3.5 h-3.5"></i>
-                    <span>更新現價</span>
+                <button type="button" onclick="refreshAllRatesAndPrices(true)" class="p-2.5 rounded-xl bg-linen-100 hover:bg-linen-200 border border-linen-300 text-forest-900 transition" title="同步匯率與投資現價">
+                    <i data-lucide="refresh-cw" id="refreshIcon" class="w-4 h-4"></i>
                 </button>
-                <button type="button" onclick="openQuickTxModal()" class="px-3 sm:px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-forest-950 text-xs font-bold flex items-center gap-1 shadow-xs transition">
+                <button type="button" onclick="openQuickTxModal('living')" class="px-3.5 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 active:scale-95 text-linen-50 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-xs transition">
                     <i data-lucide="plus" class="w-4 h-4"></i>
                     <span>記一筆</span>
                 </button>
             </div>
         </div>
 
-        <!-- 5大分頁導覽膠囊 -->
-        <nav class="max-w-5xl mx-auto px-3 sm:px-6 pb-2.5">
-            <div class="grid grid-cols-5 gap-1 bg-linen-200/80 p-1 rounded-2xl border border-linen-300/70">
-                <button type="button" onclick="switchTab('overview')" id="tab-overview" class="tab-active py-2 px-1 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                    <i data-lucide="home" class="w-4 h-4 shrink-0"></i>
-                    <span class="hidden sm:inline">總覽</span>
+        <!-- 分頁切換標籤 -->
+        <nav class="max-w-4xl mx-auto px-3 sm:px-6 pb-2.5">
+            <div class="grid grid-cols-5 gap-1 bg-linen-100 p-1 rounded-2xl border border-linen-300/80">
+                <button type="button" id="tab-overview" onclick="switchTab('overview')" class="tab-active py-2 px-1 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>總覽</span>
                 </button>
-                <button type="button" onclick="switchTab('accounts')" id="tab-accounts" class="tab-inactive py-2 px-1 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                    <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
-                    <span class="hidden sm:inline">資產帳戶</span>
+                <button type="button" id="tab-accounts" onclick="switchTab('accounts')" class="tab-inactive py-2 px-1 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="wallet" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>資產帳戶</span>
                 </button>
-                <button type="button" onclick="switchTab('allocation')" id="tab-allocation" class="tab-inactive py-2 px-1 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                    <i data-lucide="sliders" class="w-4 h-4 shrink-0"></i>
-                    <span class="hidden sm:inline">預算分配</span>
+                <button type="button" id="tab-allocation" onclick="switchTab('allocation')" class="tab-inactive py-2 px-1 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="pie-chart" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>預算分配</span>
                 </button>
-                <button type="button" onclick="switchTab('transactions')" id="tab-transactions" class="tab-inactive py-2 px-1 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                    <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
-                    <span class="hidden sm:inline">收支明細</span>
+                <button type="button" id="tab-transactions" onclick="switchTab('transactions')" class="tab-inactive py-2 px-1 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="receipt" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>收支明細</span>
                 </button>
-                <button type="button" onclick="switchTab('settings')" id="tab-settings" class="tab-inactive py-2 px-1 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                    <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
-                    <span class="hidden sm:inline">設定</span>
+                <button type="button" id="tab-settings" onclick="switchTab('settings')" class="tab-inactive py-2 px-1 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="settings" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>設定</span>
                 </button>
             </div>
         </nav>
     </header>
 
-    <!-- 提示 Toast 訊息框 -->
-    <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden">
-        <div id="toastContent" class="px-4 py-2.5 rounded-2xl bg-forest-950 text-linen-50 text-xs sm:text-sm font-medium shadow-lg flex items-center gap-2 border border-forest-700">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-500 shrink-0"></i>
-            <span id="toastText">已完成</span>
-        </div>
-    </div>
-
     <!-- 主內容區 -->
-    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+    <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
 
-        <!-- ==================== 分頁 1：總覽 ==================== -->
+        <!-- ==================== 分頁 1：首頁總覽 ==================== -->
         <section id="view-overview" class="space-y-4 sm:space-y-5">
 
-            <!-- 頂部注意事項獨立外框 -->
-            <div id="topAlertsContainer" class="hidden bg-amber-100/70 border border-amber-500/40 rounded-2xl p-2.5 sm:p-3.5 space-y-2 shadow-2xs">
-                <div class="flex items-center justify-between px-1">
-                    <span class="text-[11px] font-bold text-amber-600 flex items-center gap-1">
-                        <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
-                        <span>注意事項・近期待辦提醒</span>
-                    </span>
-                    <span class="text-[10px] text-forest-700/70 hidden sm:inline">右滑完成記帳 / 左滑略過</span>
+            <!-- 到期與月報待辦提醒橫幅（未讀月報會顯示在最上方） -->
+            <div id="topAlertsContainer" class="hidden bg-amber-100/80 border border-amber-500/40 rounded-2xl p-3.5 space-y-2">
+                <div class="flex items-center gap-1.5 text-xs font-bold text-amber-600">
+                    <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                    <span>待辦與近期提醒</span>
                 </div>
-                <div id="topAlertsList" class="space-y-1.5"></div>
+                <div id="topAlertsList" class="space-y-2"></div>
             </div>
 
-            <!-- 總資產淨值黑綠主卡片 -->
-            <div class="bg-forest-950 text-linen-50 rounded-3xl p-5 sm:p-6 shadow-md border border-forest-800">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <p class="text-[11px] sm:text-xs text-linen-300/90 font-medium tracking-wide">總資產淨值（即時匯率換算 TWD）</p>
-                        <div class="mt-1.5 flex items-baseline gap-2">
-                            <span id="overviewNetWorth" class="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums whitespace-nowrap text-linen-50">0</span>
-                        </div>
+            <!-- 淨資產總覽大卡片 -->
+            <div class="bg-forest-950 text-linen-50 rounded-3xl p-5 sm:p-6 shadow-md border border-forest-800 space-y-4">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-linen-300/80">個人總淨資產（已自動換算台幣）</p>
+                        <h2 id="overviewNetWorth" class="text-3xl sm:text-4xl font-bold text-amber-400 mt-1 tabular-nums whitespace-nowrap">NT$ 0</h2>
                     </div>
-                    <button type="button" onclick="toggleNetWorthBreakdown()" class="p-2.5 rounded-2xl bg-forest-900 hover:bg-forest-800 text-linen-200 transition shrink-0" title="展開資產負債明細">
-                        <i id="netWorthChevron" data-lucide="chevron-down" class="w-5 h-5 transition-transform duration-200"></i>
+                    <button type="button" onclick="toggleNetWorthBreakdown()" class="p-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-200 transition" title="展開或收合組成明細">
+                        <i id="netWorthChevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200"></i>
                     </button>
                 </div>
 
-                <!-- 可展開的資產與負債組成 -->
-                <div id="netWorthBreakdown" class="mt-4 pt-4 border-t border-forest-800/80 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                    <div class="bg-forest-900/80 rounded-2xl p-3">
-                        <p class="text-linen-300/75 text-[11px]">流動與活存</p>
-                        <p id="bdLiquidCash" class="font-bold text-sm sm:text-base mt-0.5 tabular-nums whitespace-nowrap">0</p>
+                <div id="netWorthBreakdown" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-forest-800/90 text-xs">
+                    <div class="bg-forest-900/80 rounded-2xl p-3 border border-forest-800">
+                        <span class="text-linen-300/75">流動資產</span>
+                        <p id="bdLiquidCash" class="font-bold text-sm text-linen-50 mt-0.5 tabular-nums whitespace-nowrap">NT$ 0</p>
                     </div>
-                    <div class="bg-forest-900/80 rounded-2xl p-3">
-                        <p class="text-linen-300/75 text-[11px]">儲蓄與專戶</p>
-                        <p id="bdSavings" class="font-bold text-sm sm:text-base mt-0.5 tabular-nums whitespace-nowrap">0</p>
+                    <div class="bg-forest-900/80 rounded-2xl p-3 border border-forest-800">
+                        <span class="text-linen-300/75">儲蓄資產</span>
+                        <p id="bdSavings" class="font-bold text-sm text-amber-400 mt-0.5 tabular-nums whitespace-nowrap">NT$ 0</p>
                     </div>
-                    <div class="bg-forest-900/80 rounded-2xl p-3">
-                        <p class="text-linen-300/75 text-[11px]">投資現值總計</p>
-                        <p id="bdInvestments" class="font-bold text-sm sm:text-base mt-0.5 text-amber-400 tabular-nums whitespace-nowrap">0</p>
+                    <div class="bg-forest-900/80 rounded-2xl p-3 border border-forest-800">
+                        <span class="text-linen-300/75">投資帳戶</span>
+                        <p id="bdInvestments" class="font-bold text-sm text-sky-300 mt-0.5 tabular-nums whitespace-nowrap">NT$ 0</p>
                     </div>
-                    <div class="bg-forest-900/80 rounded-2xl p-3">
-                        <p class="text-linen-300/75 text-[11px]">負債總額</p>
-                        <p id="bdLiabilities" class="font-bold text-sm sm:text-base mt-0.5 text-terracotta-500 tabular-nums whitespace-nowrap">-0</p>
+                    <div class="bg-forest-900/80 rounded-2xl p-3 border border-forest-800">
+                        <span class="text-linen-300/75">負債帳戶</span>
+                        <p id="bdLiabilities" class="font-bold text-sm text-terracotta-500 mt-0.5 tabular-nums whitespace-nowrap">-NT$ 0</p>
                     </div>
                 </div>
             </div>
 
-            <!-- 雙欄核心卡片：生活費預算 & 雷打不動緊急預備金 -->
+            <!-- 雙欄核心卡片：生活費預算 & 年支預算與紀錄 -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
                 <!-- 卡片 A：生活費預算（本週） -->
@@ -248,97 +218,97 @@
                     </div>
                 </div>
 
-                <!-- 卡片 B：雷打不動緊急預備金 -->
+                <!-- 卡片 B：年支預算與紀錄 -->
                 <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-xs flex flex-col justify-between space-y-3.5">
-                    <div>
+                    <div class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                             <h2 class="text-[15px] sm:text-base font-bold text-forest-950 flex items-center gap-1.5 whitespace-nowrap">
-                                <i data-lucide="shield-check" class="w-4 h-4 text-amber-600 shrink-0"></i>
-                                <span>雷打不動緊急預備金</span>
+                                <i data-lucide="calendar-check" class="w-4 h-4 text-forest-700 shrink-0"></i>
+                                <span>年支預算與紀錄</span>
                             </h2>
-                            <button type="button" onclick="openEmergencyTargetModal()" class="relative z-10 p-2 rounded-xl bg-linen-200 hover:bg-linen-300 active:scale-95 text-forest-900 transition shrink-0 cursor-pointer" title="設定目標與指定計算帳戶">
-                                <i data-lucide="target" class="w-4 h-4 pointer-events-none"></i>
-                            </button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="openAnnualTargetModal()" class="p-2 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 transition shrink-0 cursor-pointer" title="設定年支年度目標">
+                                    <i data-lucide="target" class="w-4 h-4 pointer-events-none"></i>
+                                </button>
+                                <button type="button" onclick="openQuickTxModal('annual')" class="p-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 transition shrink-0 cursor-pointer" title="新增年支紀錄">
+                                    <i data-lucide="plus" class="w-4 h-4 pointer-events-none"></i>
+                                </button>
+                            </div>
                         </div>
+                        <p class="text-xs text-forest-700/80 leading-relaxed">追蹤學費、保險、過年點燈、女兒生日等年度大筆支出。</p>
+                    </div>
 
-                        <p id="emergencyAccountsHint" class="text-xs text-forest-700/80 mt-2 truncate">指定帳戶：Line bank 緊急預備金</p>
-                        <div class="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                            <span id="emergencyCurrentAmount" class="text-2xl sm:text-3xl font-bold text-amber-600 tabular-nums whitespace-nowrap">NT$ 0</span>
-                            <span id="emergencyTargetLabel" class="text-xs text-forest-700 whitespace-nowrap">目標 NT$ 300,000（0%）</span>
+                    <!-- 年支專戶餘額與進度條 -->
+                    <div class="bg-linen-50 rounded-2xl p-3.5 border border-linen-300/80 space-y-2">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <span class="text-xs font-medium text-forest-700">年支專戶可用餘額</span>
+                            <span id="annualAccountBalance" class="text-lg sm:text-xl font-bold text-forest-950 tabular-nums whitespace-nowrap">NT$ 0</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-linen-200 rounded-full overflow-hidden">
+                            <div id="annualProgressBar" class="h-full bg-forest-700 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+                            <span id="annualProgressLabel" class="text-forest-700 whitespace-nowrap">目標 NT$ 157,000（0%）</span>
                         </div>
                     </div>
 
-                    <div class="space-y-2">
-                        <div class="w-full h-2.5 bg-linen-300/80 rounded-full overflow-hidden">
-                            <div id="emergencyProgressBar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
-                        </div>
-                        <div class="flex items-center justify-between text-xs">
-                            <span class="text-forest-700/85">持續穩健累積中</span>
-                            <span id="emergencyGapText" class="font-semibold text-forest-950 whitespace-nowrap">尚差 NT$ 300,000</span>
-                        </div>
-                        <div class="mt-1 bg-sky-50 border border-sky-200 rounded-xl p-2.5 flex items-start gap-2 text-[11px] text-sky-950 leading-snug shadow-2xs">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5"></i>
-                            <span id="emergencyAiTip">AI 建議：建議優先將每月固定轉帳撥入此專戶，穩健建立安全墊。</span>
+                    <!-- 年支明細列表 -->
+                    <div class="pt-1 border-t border-linen-200">
+                        <button type="button" onclick="toggleAnnualExpensesDropdown()" class="w-full py-1.5 px-1.5 flex items-center justify-between gap-2 text-xs font-medium text-forest-800 hover:bg-linen-200/70 rounded-xl transition text-left">
+                            <span class="flex items-center gap-1.5 min-w-0">
+                                <i data-lucide="list-filter" class="w-3.5 h-3.5 text-forest-700 shrink-0"></i>
+                                <span id="annualExpenseSummaryLabel" class="leading-snug">2026年年支明細（0 筆）</span>
+                            </span>
+                            <span class="flex items-center gap-1 text-[11px] text-forest-700 font-semibold shrink-0">
+                                <span id="annualDropdownHintText">點擊展開</span>
+                                <i id="annualDropdownChevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200"></i>
+                            </span>
+                        </button>
+                        <div id="annualDropdownWrapper" class="hidden mt-2 space-y-2">
+                            <div class="flex items-center justify-between bg-linen-200/80 p-1 rounded-xl border border-linen-300/70">
+                                <span id="annualPeriodTitle" class="text-[11px] font-medium text-forest-700 pl-2">顯示範圍</span>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" id="btnAnnualFilterYear" onclick="setAnnualFilterMode('year')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-900 text-linen-50 shadow-2xs transition">當年</button>
+                                    <button type="button" id="btnAnnualFilterMonth" onclick="setAnnualFilterMode('month')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition">當月</button>
+                                </div>
+                            </div>
+                            <div id="annualExpensesList" class="space-y-2 max-h-64 overflow-y-auto pr-0.5"></div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- 卡片 C：年支預算與紀錄 -->
-            <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-xs space-y-4">
-                <div class="space-y-1.5">
+            <!-- 卡片 C：雷打不動緊急預備金 -->
+            <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-xs flex flex-col justify-between space-y-3.5">
+                <div>
                     <div class="flex items-center justify-between gap-2">
                         <h2 class="text-[15px] sm:text-base font-bold text-forest-950 flex items-center gap-1.5 whitespace-nowrap">
-                            <i data-lucide="calendar-check" class="w-4 h-4 text-forest-700 shrink-0"></i>
-                            <span>年支預算與紀錄</span>
+                            <i data-lucide="shield-check" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                            <span>雷打不動緊急預備金</span>
                         </h2>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" onclick="openAnnualTargetModal()" class="p-2 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 transition shrink-0 cursor-pointer" title="設定年支年度目標">
-                                <i data-lucide="target" class="w-4 h-4 pointer-events-none"></i>
-                            </button>
-                            <button type="button" onclick="openQuickTxModal('annual')" class="p-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 transition shrink-0 cursor-pointer" title="新增年支紀錄">
-                                <i data-lucide="plus" class="w-4 h-4 pointer-events-none"></i>
-                            </button>
-                        </div>
+                        <button type="button" onclick="openEmergencyTargetModal()" class="relative z-10 p-2 rounded-xl bg-linen-200 hover:bg-linen-300 active:scale-95 text-forest-900 transition shrink-0 cursor-pointer" title="設定目標與指定計算帳戶">
+                            <i data-lucide="target" class="w-4 h-4 pointer-events-none"></i>
+                        </button>
                     </div>
-                    <p class="text-xs text-forest-700/80 leading-relaxed">追蹤學費、保險費、過年、旅遊等年度大筆支出，隨時掌握年支專戶餘額。</p>
-                </div>
 
-                <!-- 年支專戶餘額與進度條 -->
-                <div class="bg-linen-50 rounded-2xl p-3.5 sm:p-4 border border-linen-300/80 space-y-2.5">
-                    <div class="flex items-baseline justify-between gap-2">
-                        <span class="text-xs font-medium text-forest-700">年支專戶可用餘額</span>
-                        <span id="annualAccountBalance" class="text-lg sm:text-xl font-bold text-forest-950 tabular-nums whitespace-nowrap">NT$ 0</span>
-                    </div>
-                    <div class="w-full h-2.5 bg-linen-200 rounded-full overflow-hidden">
-                        <div id="annualProgressBar" class="h-full bg-forest-700 rounded-full transition-all duration-300" style="width: 0%"></div>
-                    </div>
-                    <div class="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
-                        <span id="annualProgressLabel" class="text-forest-700 whitespace-nowrap">目標 NT$ 157,000（0%）</span>
+                    <p id="emergencyAccountsHint" class="text-xs text-forest-700/80 mt-2 truncate">指定帳戶：Line bank 緊急預備金</p>
+                    <div class="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                        <span id="emergencyCurrentAmount" class="text-2xl sm:text-3xl font-bold text-amber-600 tabular-nums whitespace-nowrap">NT$ 0</span>
+                        <span id="emergencyTargetLabel" class="text-xs text-forest-700 whitespace-nowrap">目標 NT$ 300,000（0%）</span>
                     </div>
                 </div>
 
-                <!-- 年支明細列表 -->
-                <div class="pt-1 border-t border-linen-200">
-                    <button type="button" onclick="toggleAnnualExpensesDropdown()" class="w-full py-2 px-1.5 flex items-center justify-between gap-2 text-xs font-medium text-forest-800 hover:bg-linen-200/70 rounded-xl transition text-left">
-                        <span class="flex items-center gap-1.5 min-w-0">
-                            <i data-lucide="list-filter" class="w-3.5 h-3.5 text-forest-700 shrink-0"></i>
-                            <span id="annualExpenseSummaryLabel" class="leading-snug">2026年年支明細（0 筆）</span>
-                        </span>
-                        <span class="flex items-center gap-1 text-[11px] text-forest-700 font-semibold shrink-0">
-                            <span id="annualDropdownHintText">點擊展開</span>
-                            <i id="annualDropdownChevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200"></i>
-                        </span>
-                    </button>
-                    <div id="annualDropdownWrapper" class="hidden mt-2 space-y-2">
-                        <div class="flex items-center justify-between bg-linen-200/80 p-1 rounded-xl border border-linen-300/70">
-                            <span id="annualPeriodTitle" class="text-[11px] font-medium text-forest-700 pl-2">顯示範圍</span>
-                            <div class="flex items-center gap-1">
-                                <button type="button" id="btnAnnualFilterYear" onclick="setAnnualFilterMode('year')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-900 text-linen-50 shadow-2xs transition">當年</button>
-                                <button type="button" id="btnAnnualFilterMonth" onclick="setAnnualFilterMode('month')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition">當月</button>
-                            </div>
-                        </div>
-                        <div id="annualExpensesList" class="space-y-2 max-h-64 overflow-y-auto pr-0.5"></div>
+                <div class="space-y-2">
+                    <div class="w-full h-2.5 bg-linen-300/80 rounded-full overflow-hidden">
+                        <div id="emergencyProgressBar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-forest-700/85">持續穩健累積中</span>
+                        <span id="emergencyGapText" class="font-semibold text-forest-950 whitespace-nowrap">尚差 NT$ 300,000</span>
+                    </div>
+                    <div class="mt-1 bg-sky-50 border border-sky-200 rounded-xl p-2.5 flex items-start gap-2 text-[11px] text-sky-950 leading-snug shadow-2xs">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5"></i>
+                        <span id="emergencyAiTip">AI 建議：建議優先將每月固定轉帳撥入此專戶，穩健建立安全墊。</span>
                     </div>
                 </div>
             </div>
@@ -363,6 +333,41 @@
 
                 <div id="aiAdviceBox" class="bg-linen-50 rounded-2xl p-3.5 sm:p-4 border border-linen-300/80 text-xs sm:text-sm text-forest-900 leading-relaxed space-y-2">
                     <p class="text-forest-700/85">點擊右上角「分析建議」，AI 將根據您目前的資產配置、緊急預備金進度與本週生活費餘額，提供個人化理財健檢與下一步行動提醒。</p>
+                </div>
+            </div>
+
+            <!-- 卡片 E（首頁最下方）：上月收支月結 AI 總結與調整建議報告（每月自動更新） -->
+            <div id="monthlyReviewSection" class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-xs space-y-3.5 scroll-mt-24">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-8 h-8 rounded-xl bg-amber-500 text-forest-950 flex items-center justify-center shrink-0 shadow-2xs">
+                            <i data-lucide="file-bar-chart-2" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <h2 id="monthlyReviewTitle" class="text-[15px] sm:text-base font-bold text-forest-950">上月收支月結 AI 建議報告</h2>
+                                <span id="monthlyReviewBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-600">待閱讀</span>
+                            </div>
+                            <p id="monthlyReviewSubtitle" class="text-[11px] text-forest-700/80 truncate">每月自動結算前一個月花費與AI分類調整建議</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="refreshMonthlyReviewReport(true)" class="px-3 py-2 rounded-xl bg-linen-200 hover:bg-linen-300 active:scale-95 text-forest-950 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition cursor-pointer" title="重新整理上月分析">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 pointer-events-none"></i>
+                        <span>重新整理</span>
+                    </button>
+                </div>
+
+                <!-- 上月四大支出快覽 -->
+                <div id="monthlyReviewStatsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+
+                <!-- AI 自動歸類與改進建議內容 -->
+                <div id="monthlyReviewBody" class="bg-linen-50 rounded-2xl p-3.5 sm:p-4 border border-linen-300/80 text-xs sm:text-sm text-forest-900 leading-relaxed space-y-2.5"></div>
+
+                <div id="monthlyReviewActionRow" class="flex items-center justify-between gap-2 pt-1">
+                    <span id="monthlyReviewFootNote" class="text-[11px] text-forest-700/75">此報告將常駐於首頁最下方供本月隨時回顧</span>
+                    <button type="button" id="btnMarkMonthlyRead" onclick="markMonthlyReportAsRead()" class="px-3.5 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-xs font-semibold transition">
+                        標記為已讀（收起上方提醒）
+                    </button>
                 </div>
             </div>
         </section>
@@ -517,7 +522,7 @@
                         <div class="bg-linen-50 p-3 rounded-xl border border-linen-200 flex items-center justify-between gap-2">
                             <span class="flex items-center gap-2 font-medium text-forest-900">
                                 <span class="w-2.5 h-2.5 rounded-full bg-sky-600 shrink-0"></span>
-                                <span>彈性／突發支出</span>
+                                <span>自由金支出</span>
                             </span>
                             <span id="statOtherTotal" class="font-bold tabular-nums whitespace-nowrap">NT$ 0</span>
                         </div>
@@ -533,7 +538,7 @@
                         <option value="living">生活支出</option>
                         <option value="fixed">固定支出</option>
                         <option value="annual">年支出</option>
-                        <option value="other">彈性／突發支出</option>
+                        <option value="other">自由金支出</option>
                         <option value="income">收入</option>
                         <option value="transfer">內部轉帳</option>
                     </select>
@@ -653,53 +658,54 @@
                 <div>
                     <label class="block text-xs font-semibold text-forest-800 mb-1">帳務類型</label>
                     <select id="txTypeInput" onchange="onTxTypeChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-medium">
-                        <option value="living">生活支出（扣每週生活費）</option>
+                        <option value="living">生活支出</option>
                         <option value="fixed">固定支出</option>
-                        <option value="annual">年支出（學費 / 保險 / 過年 / 生日 / 旅遊）</option>
-                        <option value="other">彈性／突發支出（醫療 / 臨時大開銷，不扣生活費與年支）</option>
+                        <option value="annual">年支出</option>
+                        <option value="other">自由金支出</option>
                         <option value="income">收入</option>
                         <option value="transfer">帳戶間轉帳</option>
+                    </select>
+                </div>
+                <div id="txFixedPresetWrapper" class="hidden bg-amber-100/75 border border-amber-500/35 rounded-2xl p-3 space-y-1.5">
+                    <label class="block text-xs font-bold text-forest-950 flex items-center gap-1.5">
+                        <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-600"></i>
+                        <span>快速帶入已設定的固定支出（選填）</span>
+                    </label>
+                    <select id="txFixedPresetSelect" onchange="applyFixedPresetToTx()" class="w-full px-3 py-2 rounded-xl bg-linen-50 border border-linen-300 text-xs font-semibold text-forest-950">
+                        <option value="">-- 選擇已設定項目自動帶入金額與帳戶 --</option>
                     </select>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-forest-800 mb-1">金額（TWD）</label>
-                        <input type="number" id="txAmountInput" required min="1" step="any" placeholder="例如 350" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
+                        <input type="number" id="txAmountInput" required min="1" step="any" placeholder="請輸入金額" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold text-forest-950">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-forest-800 mb-1">日期</label>
-                        <input type="date" id="txDateInput" required class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
+                        <input type="date" id="txDateInput" required class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-medium text-forest-950">
                     </div>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-forest-800 mb-1">項目說明</label>
-                    <input type="text" id="txTitleInput" required placeholder="例如：午餐便當、汽車保險費" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
+                    <input type="text" id="txTitleInput" required placeholder="例如：午餐便當、悠遊定期票、女兒學費" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm text-forest-950">
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label id="txAccountLabel" class="block text-xs font-semibold text-forest-800 mb-1">扣款 / 入帳帳戶</label>
-                        <select id="txAccountInput" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm"></select>
-                    </div>
-                    <div id="txToAccountWrapper" class="hidden">
-                        <label class="block text-xs font-semibold text-forest-800 mb-1">轉入目標帳戶</label>
-                        <select id="txToAccountInput" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm"></select>
-                    </div>
-                    <div id="txCategoryWrapper">
-                        <label class="block text-xs font-semibold text-forest-800 mb-1">子分類標籤</label>
-                        <input type="text" id="txCategoryInput" placeholder="例如：餐飲、保險" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
-                    </div>
+                <div>
+                    <label id="txAccountLabel" class="block text-xs font-semibold text-forest-800 mb-1">扣款 / 入帳帳戶</label>
+                    <select id="txAccountInput" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-medium text-forest-950"></select>
                 </div>
-                <div id="txCryptoAssetWrapper" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-3 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <label class="text-xs font-bold text-sky-950 flex items-center gap-1">
-                            <i data-lucide="coins" class="w-3.5 h-3.5 text-sky-600"></i>
-                            <span>指定加密貨幣扣款（自動換算顆數）</span>
-                        </label>
-                    </div>
+                <div id="txCryptoAssetWrapper" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-3 space-y-1.5">
+                    <label class="text-xs font-bold text-sky-950 flex items-center gap-1">
+                        <i data-lucide="coins" class="w-3.5 h-3.5 text-sky-600"></i>
+                        <span>指定加密貨幣直接扣款（自動換算顆數）</span>
+                    </label>
                     <select id="txCryptoHoldingInput" onchange="updateCryptoDeductionPreview()" class="w-full px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs font-semibold text-forest-950">
                         <option value="">不扣加密貨幣（改扣帳戶現金餘額）</option>
                     </select>
-                    <p id="txCryptoPreviewText" class="text-[11px] text-sky-900 leading-snug"></p>
+                    <p id="txCryptoPreviewText" class="text-[11px] text-sky-800"></p>
+                </div>
+                <div id="txToAccountWrapper" class="hidden">
+                    <label class="block text-xs font-semibold text-forest-800 mb-1">轉入目標帳戶</label>
+                    <select id="txToAccountInput" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-medium text-forest-950"></select>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-2">
                     <button type="button" onclick="closeModal('quickTxModal')" class="py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
@@ -709,27 +715,27 @@
         </div>
     </div>
 
-    <!-- ==================== 彈窗 2：緊急預備金目標與指定帳戶 ==================== -->
+    <!-- ==================== 彈窗 2：設定緊急預備金目標與計算帳戶 ==================== -->
     <div id="emergencyTargetModal" class="fixed inset-0 z-50 hidden bg-forest-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-linen-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-linen-300 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between">
-                <h3 class="text-lg font-bold text-forest-950">設定緊急預備金目標與帳戶</h3>
+                <h3 class="text-lg font-bold text-forest-950">緊急預備金目標設定</h3>
                 <button type="button" onclick="closeModal('emergencyTargetModal')" class="p-2 rounded-xl hover:bg-linen-200 text-forest-800">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
             <form onsubmit="saveEmergencyTarget(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-forest-800 mb-1">緊急預備金目標金額（TWD）</label>
-                    <input type="number" id="emergencyTargetInput" required min="1000" step="1000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold text-forest-950">
+                    <label class="block text-xs font-semibold text-forest-800 mb-1">目標總金額（TWD）</label>
+                    <input type="number" id="emergencyTargetInput" required min="1000" step="1000" value="300000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-forest-800 mb-1.5">勾選要納入計算的指定帳戶（僅計算勾選項目）</label>
-                    <div id="emergencyAccountCheckboxes" class="space-y-2 max-h-56 overflow-y-auto pr-0.5"></div>
+                    <label class="block text-xs font-semibold text-forest-800 mb-1.5">指定納入計算的帳戶（可複選）</label>
+                    <div id="emergencyAccountCheckboxes" class="space-y-2 max-h-48 overflow-y-auto"></div>
                 </div>
-                <div class="grid grid-cols-2 gap-2.5 pt-2">
-                    <button type="button" onclick="closeModal('emergencyTargetModal')" class="py-3 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
-                    <button type="submit" class="py-3 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-sm font-bold">儲存目標</button>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('emergencyTargetModal')" class="py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
+                    <button type="submit" class="py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-sm font-bold">儲存設定</button>
                 </div>
             </form>
         </div>
@@ -754,10 +760,10 @@
                     <div>
                         <label class="block text-xs font-semibold text-forest-800 mb-1">資產類別</label>
                         <select id="accCategoryInput" onchange="onAccCategoryChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
-                            <option value="liquid">流動資產（活存/現金）</option>
-                            <option value="savings">儲蓄資產（定存/專戶）</option>
-                            <option value="investment">投資帳戶（股票/幣/基金）</option>
-                            <option value="liability">負債（信用卡/貸款）</option>
+                            <option value="liquid">流動資產</option>
+                            <option value="savings">儲蓄資產</option>
+                            <option value="investment">投資帳戶</option>
+                            <option value="liability">負債帳戶</option>
                         </select>
                     </div>
                     <div>
@@ -905,14 +911,14 @@
     <div id="weeklyBudgetModal" class="fixed inset-0 z-50 hidden bg-forest-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-linen-50 w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-linen-300 shadow-xl space-y-4">
             <div class="flex items-center justify-between">
-                <h3 class="text-lg font-bold text-forest-950">設定每週生活費上限</h3>
+                <h3 class="text-lg font-bold text-forest-950">調整每週生活費上限</h3>
                 <button type="button" onclick="closeModal('weeklyBudgetModal')" class="p-2 rounded-xl hover:bg-linen-200 text-forest-800">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
             <form onsubmit="saveWeeklyBudget(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-forest-800 mb-1">每星期生活費上限（TWD）</label>
+                    <label class="block text-xs font-semibold text-forest-800 mb-1">每週生活費上限（TWD）</label>
                     <input type="number" id="weeklyBudgetInput" required min="500" step="100" value="3000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold">
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
@@ -935,14 +941,48 @@
             <form onsubmit="saveAnnualTarget(event)" class="space-y-4">
                 <div>
                     <label class="block text-xs font-semibold text-forest-800 mb-1">年度大支出總目標（TWD）</label>
-                    <input type="number" id="annualTargetInput" required min="1000" step="1000" value="162000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold">
-                    <p class="text-[11px] text-forest-700/80 mt-1">例如：學費 8 萬 + 保險 2.7 萬 + 過年點燈 5 萬 + 生日 5 千 = 162,000</p>
+                    <input type="number" id="annualTargetInput" required min="1000" step="1000" value="157000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold">
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
                     <button type="button" onclick="closeModal('annualTargetModal')" class="py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
-                    <button type="submit" class="py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-sm font-bold">儲存設定</button>
+                    <button type="submit" class="py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-sm font-bold">儲存目標</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- ==================== 彈窗 8：超支即時 AI 討論與建議分析 ==================== -->
+    <div id="aiOverBudgetModal" class="fixed inset-0 z-50 hidden bg-forest-950/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-linen-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-linen-300 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-amber-500 text-forest-950 flex items-center justify-center shrink-0 shadow-2xs">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-forest-950">AI 超支即時分析與建議</h3>
+                        <p id="aiOverBudgetSubtitle" class="text-[11px] text-terracotta-600 font-semibold">偵測到本次消費超出預定預算</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('aiOverBudgetModal')" class="p-2 rounded-xl hover:bg-linen-200 text-forest-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="aiOverBudgetSummaryCard" class="bg-terracotta-500/10 border border-terracotta-500/30 rounded-2xl p-3.5 text-xs space-y-1"></div>
+
+            <div id="aiOverBudgetAdviceBody" class="bg-linen-100 border border-linen-300 rounded-2xl p-3.5 text-xs sm:text-sm text-forest-900 leading-relaxed space-y-2.5"></div>
+
+            <div class="bg-linen-100 border border-linen-300 rounded-2xl p-3 space-y-2">
+                <label class="block text-[11px] font-bold text-forest-800">跟 AI 討論這筆花費（例如：這筆是突然看醫生、下週怎麼補回來？）</label>
+                <div class="flex gap-1.5">
+                    <input type="text" id="aiOverBudgetChatInput" placeholder="輸入你的想法或問題..." class="flex-1 px-3 py-2 rounded-xl bg-linen-50 border border-linen-300 text-xs focus:outline-none focus:border-forest-800">
+                    <button type="button" onclick="replyAiOverBudgetChat()" class="px-3.5 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-xs font-semibold shrink-0 transition">討論</button>
+                </div>
+                <div id="aiOverBudgetChatReply" class="hidden text-xs text-forest-950 bg-sky-50 border border-sky-200 rounded-xl p-2.5 leading-relaxed"></div>
+            </div>
+
+            <button type="button" onclick="closeModal('aiOverBudgetModal')" class="w-full py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-sm font-bold transition">我了解了，完成</button>
         </div>
     </div>
 
@@ -961,6 +1001,7 @@
             emergencyAccountIds: ['acc_emergency'],
             annualAccountId: 'acc_annual',
             annualTarget: 157000,
+            readMonthlyReports: [],
             dismissedAlerts: [],
             accounts: [
                 { id: 'acc_wallet', name: '日常錢包（生活費）', category: 'liquid', currency: 'TWD', balance: 4500, note: '每週生活費扣款主力' },
@@ -1009,13 +1050,6 @@
         let expandedInvestAccounts = {};
         let expenseChartInstance = null;
 
-        let draggingAccountId = null;
-        let draggingCategory = null;
-        let dropTargetAccountId = null;
-        let isAccountDragging = false;
-        let longPressTimer = null;
-        let pointerStartY = 0;
-
         function saveData(skipCloud = false) {
             appData.updatedAt = Date.now();
             try {
@@ -1026,7 +1060,7 @@
             }
         }
 
-        // ==================== 雲端全自動即時同步引擎（GitHub 私密 Gist・100% 穩定） ====================
+        // ==================== 雲端全自動即時同步引擎（GitHub 私密 Gist） ====================
         let cloudPushTimer = null;
 
         function getGithubToken() {
@@ -1309,6 +1343,50 @@
             return `${y}-${m}-${d}`;
         }
 
+        function getPreviousMonthInfo() {
+            const now = new Date();
+            const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            const y = prevDate.getFullYear();
+            const m = prevDate.getMonth() + 1;
+            const monthKey = `${y}-${String(m).padStart(2, '0')}`;
+            const label = `${y}年${m}月`;
+            return { year: y, month: m, monthKey, label };
+        }
+
+        function isPrevMonthReportRead() {
+            const prev = getPreviousMonthInfo();
+            const readList = Array.isArray(appData.readMonthlyReports) ? appData.readMonthlyReports : [];
+            return readList.includes(prev.monthKey);
+        }
+
+        function markMonthlyReportAsRead(scrollToReport = false) {
+            const prev = getPreviousMonthInfo();
+            if (!Array.isArray(appData.readMonthlyReports)) appData.readMonthlyReports = [];
+            if (!appData.readMonthlyReports.includes(prev.monthKey)) {
+                appData.readMonthlyReports.push(prev.monthKey);
+                saveData();
+            }
+            renderOverviewPage();
+            if (window.lucide) lucide.createIcons();
+            if (scrollToReport) {
+                const sec = document.getElementById('monthlyReviewSection');
+                if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            showToast(`已標記 ${prev.label} 月報為已讀，報告保留於首頁最下方`);
+        }
+
+        function classifyExpenseByAI(title) {
+            const t = String(title || '').toLowerCase();
+            if (/餐|飯|麵|便當|飲料|咖啡|星巴克|手搖|早餐|午餐|晚餐|宵夜|火鍋|燒肉|外送|ubereats|foodpanda|超市|全聯|家樂福|菜/.test(t)) return '餐飲與日用採買';
+            if (/醫|藥|診所|掛號|牙|感冒|看病|健康|保健|維他命/.test(t)) return '醫療與保健';
+            if (/車|油|捷運|悠遊|高鐵|台鐵|停車|uber|計程車|保養|交通/.test(t)) return '交通與通勤';
+            if (/學費|補習|才藝|書|文具|女兒|玩具|小孩/.test(t)) return '家庭與教育支出';
+            if (/保費|保險|稅|水費|電費|瓦斯|房租|網路|手機|電信/.test(t)) return '固定帳單與稅保';
+            if (/旅|飯店|機票|民宿|過年|點燈|紅包|生日|禮物/.test(t)) return '節慶與旅遊規劃';
+            if (/衣|鞋|包|網購|蝦皮|momo|剪髮|美容|保養品/.test(t)) return '個人治裝與購物';
+            return '其他日常雜支';
+        }
+
         function getAccountTotalTWD(acc) {
             if (!acc) return 0;
             const rate = getRateToTWD(acc.currency);
@@ -1324,7 +1402,7 @@
 
         function getWeeklyLivingStats() {
             const now = new Date();
-            const dayOfWeek = now.getDay(); // 0=Sun, 1=Mon...
+            const dayOfWeek = now.getDay();
             const diffToMon = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek);
             const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
             const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
@@ -1448,6 +1526,11 @@
             const dismissed = new Set(appData.dismissedAlerts || []);
             const alerts = [];
 
+            // 1. 檢查上月收支月結報告是否尚未閱讀（優先放在待辦最上方）
+            const prev = getPreviousMonthInfo();
+            const hasUnreadReport = !isPrevMonthReportRead();
+
+            // 2. 檢查近期到期固定收支
             (appData.rules || []).forEach(r => {
                 const cycle = r.cycle || 'monthly';
                 const activeThisMonth =
@@ -1471,14 +1554,26 @@
                 }
             });
 
-            if (alerts.length === 0) {
+            if (!hasUnreadReport && alerts.length === 0) {
                 container.classList.add('hidden');
                 list.innerHTML = '';
                 return;
             }
 
             container.classList.remove('hidden');
-            list.innerHTML = alerts.map(item => `
+            const reportBannerHTML = hasUnreadReport ? `
+                <div class="bg-forest-950 text-linen-50 border border-forest-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs shadow-2xs">
+                    <div class="min-w-0">
+                        <p class="font-bold text-amber-400 truncate">📊 ${prev.label}收支月結 AI 建議報告已更新</p>
+                        <p class="text-[11px] text-linen-300/85 truncate">點擊查看上月花費檢討與下月預算調整建議</p>
+                    </div>
+                    <button type="button" onclick="markMonthlyReportAsRead(true)" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-forest-950 font-bold shrink-0 transition">
+                        查看月報
+                    </button>
+                </div>
+            ` : '';
+
+            const ruleAlertsHTML = alerts.map(item => `
                 <div class="bg-linen-50 border border-amber-500/35 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
                     <div class="min-w-0">
                         <p class="font-bold text-forest-950 truncate">${escapeHTML(item.rule.title)}・${formatTWD(item.rule.amount)}</p>
@@ -1490,6 +1585,8 @@
                     </div>
                 </div>
             `).join('');
+
+            list.innerHTML = reportBannerHTML + ruleAlertsHTML;
         }
 
         function dismissAlertItem(alertKey) {
@@ -1514,8 +1611,7 @@
                 title: r.title,
                 accountId: r.accountId || '',
                 toAccountId: r.toAccountId || '',
-                cryptoHoldingId: r.cryptoHoldingId || '',
-                category: '固定規則'
+                cryptoHoldingId: r.cryptoHoldingId || ''
             };
             applyTransactionBalanceEffect(tx, 1);
             appData.transactions.unshift(tx);
@@ -1648,6 +1744,117 @@
                     `).join('');
                 }
             }
+
+            // 首頁最下方：渲染上月收支月結 AI 總結與調整建議報告
+            refreshMonthlyReviewReport(false);
+        }
+
+        function refreshMonthlyReviewReport(manual = false) {
+            const prev = getPreviousMonthInfo();
+            const isRead = isPrevMonthReportRead();
+
+            const titleEl = document.getElementById('monthlyReviewTitle');
+            const subEl = document.getElementById('monthlyReviewSubtitle');
+            const badgeEl = document.getElementById('monthlyReviewBadge');
+            const statsGrid = document.getElementById('monthlyReviewStatsGrid');
+            const bodyEl = document.getElementById('monthlyReviewBody');
+            const btnRead = document.getElementById('btnMarkMonthlyRead');
+
+            if (titleEl) titleEl.textContent = `${prev.label}收支月結 AI 建議報告`;
+            if (subEl) subEl.textContent = `自動彙整 ${prev.label}（${prev.monthKey}）收支紀錄與 AI 項目歸類分析`;
+            if (badgeEl) {
+                badgeEl.textContent = isRead ? '已閱讀・本月常駐參考' : '新月報・待閱讀';
+                badgeEl.className = isRead
+                    ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-linen-200 text-forest-800'
+                    : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-600';
+            }
+            if (btnRead) {
+                btnRead.classList.toggle('hidden', isRead);
+            }
+
+            const prevTxs = (appData.transactions || []).filter(tx => (tx.date || '').startsWith(prev.monthKey));
+            let livingTotal = 0;
+            let fixedTotal = 0;
+            let annualTotal = 0;
+            let otherTotal = 0;
+            let incomeTotal = 0;
+            const aiCategoryTotals = {};
+
+            prevTxs.forEach(tx => {
+                const amt = Number(tx.amount) || 0;
+                if (tx.type === 'living') livingTotal += amt;
+                else if (tx.type === 'fixed') fixedTotal += amt;
+                else if (tx.type === 'annual') annualTotal += amt;
+                else if (tx.type === 'other') otherTotal += amt;
+                else if (tx.type === 'income') incomeTotal += amt;
+
+                if (tx.type !== 'income' && tx.type !== 'transfer') {
+                    const aiCat = classifyExpenseByAI(tx.title);
+                    aiCategoryTotals[aiCat] = (aiCategoryTotals[aiCat] || 0) + amt;
+                }
+            });
+
+            if (statsGrid) {
+                statsGrid.innerHTML = `
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200">
+                        <span class="text-[11px] text-forest-700/80">上月生活支出</span>
+                        <p class="font-bold text-sm text-forest-950 mt-0.5 tabular-nums">${formatTWD(livingTotal)}</p>
+                    </div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200">
+                        <span class="text-[11px] text-forest-700/80">上月自由金支出</span>
+                        <p class="font-bold text-sm text-sky-700 mt-0.5 tabular-nums">${formatTWD(otherTotal)}</p>
+                    </div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200">
+                        <span class="text-[11px] text-forest-700/80">上月固定支出</span>
+                        <p class="font-bold text-sm text-terracotta-600 mt-0.5 tabular-nums">${formatTWD(fixedTotal)}</p>
+                    </div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200">
+                        <span class="text-[11px] text-forest-700/80">上月年支出</span>
+                        <p class="font-bold text-sm text-forest-800 mt-0.5 tabular-nums">${formatTWD(annualTotal)}</p>
+                    </div>
+                `;
+            }
+
+            if (bodyEl) {
+                const wkBudget = Number(appData.weeklyLivingBudget) || 3000;
+                const monthlyLivingCap = wkBudget * 4.3;
+                const alloc = getMonthlyAllocationStats();
+                const freeCap = Math.max(0, alloc.freeCash);
+
+                if (prevTxs.length === 0) {
+                    bodyEl.innerHTML = `
+                        <p>• <strong>上月紀錄概況</strong>：系統偵測到 ${prev.label} 尚無手動記帳明細（若您剛開始使用森活帳本，本月底就會累積完整數據）。</p>
+                        <p>• <strong>本月執行基準提醒</strong>：維持每週生活費上限 <strong>${formatTWD(wkBudget)}</strong>、年存 <strong>NT$ 13,000</strong> 與 TISA <strong>NT$ 2,000</strong> 不動；若有兼職收入，優先把多餘資金撥入緊急預備金。</p>
+                    `;
+                } else {
+                    const sortedAiCats = Object.entries(aiCategoryTotals).sort((a, b) => b[1] - a[1]);
+                    const topCatText = sortedAiCats.slice(0, 3)
+                        .map(([cat, sum]) => `${cat}（${formatTWD(sum)}）`)
+                        .join('、');
+
+                    const insights = [];
+                    insights.push(`• <strong>AI 自動語意歸類重點</strong>：根據您填寫的項目內容，${prev.label}前三大花費集中在：<strong>${topCatText || '尚無消費分類'}</strong>。`);
+
+                    if (livingTotal > monthlyLivingCap) {
+                        const over = Math.round(livingTotal - monthlyLivingCap);
+                        insights.push(`• <strong>生活費改進建議（超支 ${formatTWD(over)}）</strong>：${prev.label}生活支出共 ${formatTWD(livingTotal)}，略高於每週 ${formatTWD(wkBudget)} 的月均基準。建議本月把非餐飲的日用品囤貨改記「自由金支出」，並設定每週三檢查一次剩餘額度。`);
+                    } else {
+                        insights.push(`• <strong>生活費表現優良</strong>：${prev.label}生活支出共 ${formatTWD(livingTotal)}，完全控制在每週 ${formatTWD(wkBudget)} 的健康區間內，節奏維持得很好！`);
+                    }
+
+                    if (otherTotal > freeCap && freeCap > 0) {
+                        insights.push(`• <strong>自由金與預備金調整建議</strong>：${prev.label}自由金支出達 ${formatTWD(otherTotal)}（超過單月緩衝 ${formatTWD(freeCap)}）。若屬於醫療或臨時必要開銷，建議本月兼職入帳時先優先補平這筆差額，再存緊急預備金。`);
+                    } else if (otherTotal > 0) {
+                        insights.push(`• <strong>自由金運用得宜</strong>：${prev.label}動用了 ${formatTWD(otherTotal)} 自由金處理臨時開銷，完全沒有侵蝕到您的年存專戶與 TISA 定期定額。`);
+                    } else {
+                        insights.push(`• <strong>現金流結餘建議</strong>：${prev.label}幾乎沒有動用額外自由金，未花完的緩衝資金可直接轉入「緊急預備金」或「年支專戶」加速達標！`);
+                    }
+
+                    bodyEl.innerHTML = insights.map(line => `<p>${line}</p>`).join('');
+                }
+            }
+
+            if (manual) showToast(`已重新整理 ${prev.label} AI 建議報告`);
         }
 
         function generateAiFinancialAdvice() {
@@ -1691,10 +1898,10 @@
             if (!container) return;
 
             const groups = [
-                { key: 'liquid', title: '流動資產（活存 / 現金）', icon: 'banknote', badgeColor: 'text-forest-800' },
-                { key: 'savings', title: '儲蓄資產（定存 / 專戶）', icon: 'piggy-bank', badgeColor: 'text-amber-600' },
-                { key: 'investment', title: '投資帳戶（股票 / 加密貨幣 / 基金）', icon: 'trending-up', badgeColor: 'text-sky-700' },
-                { key: 'liability', title: '負債帳戶（信用卡 / 貸款）', icon: 'credit-card', badgeColor: 'text-terracotta-600' }
+                { key: 'liquid', title: '流動資產', icon: 'banknote', badgeColor: 'text-forest-800' },
+                { key: 'savings', title: '儲蓄資產', icon: 'piggy-bank', badgeColor: 'text-amber-600' },
+                { key: 'investment', title: '投資帳戶', icon: 'trending-up', badgeColor: 'text-sky-700' },
+                { key: 'liability', title: '負債帳戶', icon: 'credit-card', badgeColor: 'text-terracotta-600' }
             ];
 
             container.innerHTML = groups.map(g => {
@@ -1939,7 +2146,7 @@
                 expenseChartInstance = new Chart(ctx, {
                     type: 'doughnut',
                     data: {
-                        labels: hasData ? ['固定支出', '生活支出', '年支出', '彈性／突發支出'] : ['本月尚無支出'],
+                        labels: hasData ? ['固定支出', '生活支出', '年支出', '自由金支出'] : ['本月尚無支出'],
                         datasets: [{
                             data: hasData ? [fixedSum, livingSum, annualSum, otherSum] : [1],
                             backgroundColor: hasData ? ['#C85A32', '#D99B26', '#2A6648', '#0284C7'] : ['#E2D6BE'],
@@ -1982,7 +2189,7 @@
                 living: { text: '生活', cls: 'bg-amber-100 text-amber-600' },
                 fixed: { text: '固定', cls: 'bg-terracotta-500/15 text-terracotta-600' },
                 annual: { text: '年支', cls: 'bg-forest-700/15 text-forest-800' },
-                other: { text: '彈性', cls: 'bg-sky-100 text-sky-700' },
+                other: { text: '自由金', cls: 'bg-sky-100 text-sky-700' },
                 income: { text: '收入', cls: 'bg-emerald-100 text-emerald-700' },
                 transfer: { text: '轉帳', cls: 'bg-linen-200 text-forest-900' }
             };
@@ -2077,7 +2284,6 @@
             document.getElementById('txAmountInput').value = '';
             document.getElementById('txDateInput').value = getTodayStr();
             document.getElementById('txTitleInput').value = '';
-            document.getElementById('txCategoryInput').value = '';
 
             const defaultAcc = presetType === 'annual'
                 ? (appData.annualAccountId || 'acc_annual')
@@ -2096,8 +2302,49 @@
         function onTxTypeChange() {
             const type = document.getElementById('txTypeInput').value;
             document.getElementById('txToAccountWrapper').classList.toggle('hidden', type !== 'transfer');
-            document.getElementById('txCategoryWrapper').classList.toggle('hidden', type === 'transfer');
+            populateTxFixedPresetOptions();
             populateTxCryptoOptions();
+        }
+
+        function populateTxFixedPresetOptions() {
+            const type = document.getElementById('txTypeInput').value;
+            const wrap = document.getElementById('txFixedPresetWrapper');
+            const sel = document.getElementById('txFixedPresetSelect');
+            if (!wrap || !sel) return;
+
+            const fixedRules = (appData.rules || []).filter(r => r.type === 'fixed');
+            if (type !== 'fixed' || fixedRules.length === 0) {
+                wrap.classList.add('hidden');
+                sel.innerHTML = `<option value="">-- 選擇已設定項目自動帶入金額與帳戶 --</option>`;
+                return;
+            }
+
+            wrap.classList.remove('hidden');
+            sel.innerHTML = `<option value="">-- 選擇已設定項目自動帶入 --</option>` +
+                fixedRules.map(r =>
+                    `<option value="${r.id}">${escapeHTML(r.title)}</option>`
+                ).join('');
+        }
+
+        function applyFixedPresetToTx() {
+            const sel = document.getElementById('txFixedPresetSelect');
+            if (!sel || !sel.value) return;
+            const r = (appData.rules || []).find(item => item.id === sel.value);
+            if (!r) return;
+
+            document.getElementById('txTitleInput').value = r.title || '';
+            document.getElementById('txAmountInput').value = Number(r.amount) || '';
+            if (r.accountId) {
+                document.getElementById('txAccountInput').value = r.accountId;
+            }
+            populateTxCryptoOptions();
+            if (r.cryptoHoldingId) {
+                const cryptoSel = document.getElementById('txCryptoHoldingInput');
+                if (cryptoSel) {
+                    cryptoSel.value = r.cryptoHoldingId;
+                    updateCryptoDeductionPreview();
+                }
+            }
         }
 
         function populateTxCryptoOptions() {
@@ -2121,282 +2368,7 @@
             wrap.classList.remove('hidden');
             sel.innerHTML = `<option value="">不扣加密貨幣（改扣帳戶現金餘額）</option>` +
                 cryptoHoldings.map(h =>
-                    `<option value="${h.id}">${escapeHTML(h.symbol)}（現價 USD ${Number(h.price).toLocaleString('en-US', { maximumFractionDigits: 4 })}・持有 ${Number(h.shares)} 顆）</option>`
-                ).join('');
-            updateCryptoDeductionPreview();
-        }
-
-        function updateCryptoDeductionPreview() {
-            const preview = document.getElementById('txCryptoPreviewText');
-            const accId = document.getElementById('txAccountInput').value;
-            const holdId = document.getElementById('txCryptoHoldingInput').value;
-            const amountTWD = Number(document.getElementById('txAmountInput').value) || 0;
-            if (!preview) return;
-
-            if (!holdId) {
-                preview.textContent = '將直接換算為帳戶現金幣別扣款。';
-                return;
-            }
-            const acc = (appData.accounts || []).find(a => a.id === accId);
-            const h = acc && Array.isArray(acc.holdings) ? acc.holdings.find(item => item.id === holdId) : null;
-            if (!h || !(Number(h.price) > 0)) {
-                preview.textContent = '';
-                return;
-            }
-            const usdRate = getRateToTWD('USD');
-            const usdAmount = amountTWD / usdRate;
-            const coinsToDeduct = usdAmount / Number(h.price);
-            preview.textContent = `約合 USD ${usdAmount.toFixed(2)}（匯率 ${usdRate.toFixed(2)}），將自動扣除 ${coinsToDeduct.toFixed(6)} 顆 ${h.symbol}。`;
-        }
-
-        function applyTransactionBalanceEffect(tx, direction = 1) {
-            // direction: 1 = 套用帳務影響, -1 = 刪除時還原餘額
-            const amtTWD = Number(tx.amount) || 0;
-            const acc = (appData.accounts || []).find(a => a.id === tx.accountId);
-            const usdRate = getRateToTWD('USD');
-
-            if (acc) {
-                if (tx.cryptoHoldingId && acc.category === 'investment' && Array.isArray(acc.holdings) && tx.type !== 'income') {
-                    const h = acc.holdings.find(item => item.id === tx.cryptoHoldingId);
-                    if (h && Number(h.price) > 0) {
-                        const coins = (amtTWD / usdRate) / Number(h.price);
-                        h.shares = Math.max(0, Number(((Number(h.shares) || 0) - direction * coins).toFixed(8)));
-                        tx.cryptoUsedNote = `扣 ${coins.toFixed(5)} ${h.symbol}`;
-                    }
-                } else {
-                    const rate = getRateToTWD(acc.currency);
-                    const deltaOrig = amtTWD / rate;
-                    if (tx.type === 'income') {
-                        acc.balance = Number(acc.balance || 0) + direction * deltaOrig;
-                    } else if (acc.category === 'liability') {
-                        // 信用卡消費增加負債餘額
-                        acc.balance = Number(acc.balance || 0) + direction * deltaOrig;
-                    } else {
-                        acc.balance = Number(acc.balance || 0) - direction * deltaOrig;
-                    }
-                }
-            }
-
-            if (tx.type === 'transfer' && tx.toAccountId) {
-                const toAcc = (appData.accounts || []).find(a => a.id === tx.toAccountId);
-                if (toAcc) {
-                    const toRate = getRateToTWD(toAcc.currency);
-                    const deltaTo = amtTWD / toRate;
-                    if (toAcc.category === 'liability') {
-                        // 轉帳繳信用卡卡費：減少負債餘額
-                        toAcc.balance = Math.max(0, Number(toAcc.balance || 0) - direction * deltaTo);
-                    } else {
-                        toAcc.balance = Number(toAcc.balance || 0) + direction * deltaTo;
-                    }
-                }
-            }
-        }
-
-        function saveTransaction(event) {
-            event.preventDefault();
-            const tx = {
-                id: 'tx_' + Date.now(),
-                type: document.getElementById('txTypeInput').value,
-                amount: Number(document.getElementById('txAmountInput').value) || 0,
-                date: document.getElementById('txDateInput').value,
-                title: document.getElementById('txTitleInput').value.trim(),
-                accountId: document.getElementById('txAccountInput').value,
-                toAccountId: document.getElementById('txToAccountInput').value,
-                category: document.getElementById('txCategoryInput').value.trim(),
-                cryptoHoldingId: document.getElementById('txCryptoHoldingInput').value
-            };
-            applyTransactionBalanceEffect(tx, 1);
-            appData.transactions.unshift(tx);
-            saveData();
-            closeModal('quickTxModal');
-            renderAll();
-            showToast(`已儲存：${tx.title}（${formatTWD(tx.amount)}）`);
-        }
-
-        function deleteTransaction(txId) {
-            const idx = (appData.transactions || []).findIndex(t => t.id === txId);
-            if (idx === -1) return;
-            const tx = appData.transactions[idx];
-            applyTransactionBalanceEffect(tx, -1);
-            appData.transactions.splice(idx, 1);
-            saveData();
-            renderAll();
-            showToast('已刪除明細並還原帳戶餘額');
-        }
-
-        function openEmergencyTargetModal() {
-            document.getElementById('emergencyTargetInput').value = Number(appData.emergencyTarget) || 300000;
-            const selectedIds = new Set(appData.emergencyAccountIds || []);
-            const box = document.getElementById('emergencyAccountCheckboxes');
-            box.innerHTML = (appData.accounts || []).filter(a => a.category !== 'liability').map(a => `
-                <label class="flex items-center justify-between p-2.5 rounded-xl bg-linen-100 border border-linen-300 cursor-pointer text-xs">
-                    <span class="flex items-center gap-2 font-semibold text-forest-950">
-                        <input type="checkbox" value="${a.id}" ${selectedIds.has(a.id) ? 'checked' : ''} class="rounded text-forest-900">
-                        <span>${escapeHTML(a.name)}</span>
-                    </span>
-                    <span class="font-bold text-forest-800 tabular-nums">${formatTWD(getAccountTotalTWD(a))}</span>
-                </label>
-            `).join('');
-            document.getElementById('emergencyTargetModal').classList.remove('hidden');
-        }
-
-        function saveEmergencyTarget(event) {
-            event.preventDefault();
-            appData.emergencyTarget = Number(document.getElementById('emergencyTargetInput').value) || 300000;
-            const checks = document.querySelectorAll('#emergencyAccountCheckboxes input[type="checkbox"]:checked');
-            appData.emergencyAccountIds = Array.from(checks).map(c => c.value);
-            saveData();
-            closeModal('emergencyTargetModal');
-            renderAll();
-            showToast('已更新緊急預備金目標與計算帳戶');
-        }
-
-        function openAccountModal(accId = '') {
-            const acc = accId ? (appData.accounts || []).find(a => a.id === accId) : null;
-            document.getElementById('accountModalTitle').textContent = acc ? '編輯帳戶' : '新增帳戶';
-            document.getElementById('accEditId').value = acc ? acc.id : '';
-            document.getElementById('accNameInput').value = acc ? acc.name : '';
-            document.getElementById('accCategoryInput').value = acc ? acc.category : 'liquid';
-            document.getElementById('accCurrencyInput').value = acc ? acc.currency : 'TWD';
-            document.getElementById('accBalanceInput').value = acc ? acc.balance : 0;
-            document.getElementById('accNoteInput').value = acc ? (acc.note || '') : '';
-            document.getElementById('accBillingDayInput').value = acc && acc.billingDay ? acc.billingDay : '';
-            document.getElementById('accDueDayInput').value = acc && acc.dueDay ? acc.dueDay : '';
-            onAccCategoryChange();
-            document.getElementById('accountModal').classList.remove('hidden');
-        }
-
-        function onAccCategoryChange() {
-            const cat = document.getElementById('accCategoryInput').value;
-            document.getElementById('accCreditCardDatesWrapper').classList.toggle('hidden', cat !== 'liability');
-        }
-
-        function saveAccount(event) {
-            event.preventDefault();
-            const editId = document.getElementById('accEditId').value;
-            const payload = {
-                name: document.getElementById('accNameInput').value.trim(),
-                category: document.getElementById('accCategoryInput').value,
-                currency: document.getElementById('accCurrencyInput').value,
-                balance: Number(document.getElementById('accBalanceInput').value) || 0,
-                note: document.getElementById('accNoteInput').value.trim(),
-                billingDay: Number(document.getElementById('accBillingDayInput').value) || undefined,
-                dueDay: Number(document.getElementById('accDueDayInput').value) || undefined
-            };
-            if (editId) {
-                const idx = (appData.accounts || []).findIndex(a => a.id === editId);
-                if (idx !== -1) appData.accounts[idx] = { ...appData.accounts[idx], ...payload };
-            } else {
-                appData.accounts.push({ id: 'acc_' + Date.now(), holdings: [], ...payload });
-            }
-            saveData();
-            closeModal('accountModal');
-            renderAll();
-            showToast(editId ? '已更新帳戶資料' : '已新增帳戶');
-        }
-
-        function deleteAccount(accId) {
-            appData.accounts = (appData.accounts || []).filter(a => a.id !== accId);
-            saveData();
-            renderAll();
-            showToast('已刪除帳戶');
-        }
-
-        function openHoldingModal(accId, holdId = '') {
-            const acc = (appData.accounts || []).find(a => a.id === accId);
-            const hold = (acc && Array.isArray(acc.holdings) && holdId)
-                ? acc.holdings.find(h => h.id === holdId)
-                : null;
-            document.getElementById('holdingModalTitle').textContent = hold ? '編輯投資標的' : '新增投資標的';
-            document.getElementById('holdAccountId').value = accId;
-            document.getElementById('holdEditId').value = hold ? hold.id : '';
-            document.getElementById('holdMarketInput').value = hold ? hold.market : 'TW';
-            document.getElementById('holdSymbolInput').value = hold ? hold.symbol : '';
-            document.getElementById('holdSharesInput').value = hold ? hold.shares : '';
-            document.getElementById('holdPriceInput').value = hold ? hold.price : '';
-            document.getElementById('holdingModal').classList.remove('hidden');
-        }
-
-        async function saveHolding(event) {
-            event.preventDefault();
-            const accId = document.getElementById('holdAccountId').value;
-            const editId = document.getElementById('holdEditId').value;
-            const market = document.getElementById('holdMarketInput').value;
-            const symbol = document.getElementById('holdSymbolInput').value.trim().toUpperCase();
-            const shares = Number(document.getElementById('holdSharesInput').value) || 0;
-            let price = Number(document.getElementById('holdPriceInput').value) || 0;
-
-            const acc = (appData.accounts || []).find(a => a.id === accId);
-            if (!acc) return;
-            if (!Array.isArray(acc.holdings)) acc.holdings = [];
-
-            if (editId) {
-                const idx = acc.holdings.findIndex(h => h.id === editId);
-                if (idx !== -1) acc.holdings[idx] = { ...acc.holdings[idx], market, symbol, shares, price };
-            } else {
-                acc.holdings.push({ id: 'h_' + Date.now(), market, symbol, shares, price });
-            }
-            expandedInvestAccounts[accId] = true;
-            saveData();
-            closeModal('holdingModal');
-            renderAll();
-            if (price === 0 && market !== 'FUND') {
-                await refreshAllRatesAndPrices(true);
-            } else {
-                showToast(`已儲存投資標的：${symbol}`);
-            }
-        }
-
-        function deleteHolding(accId, holdId) {
-            const acc = (appData.accounts || []).find(a => a.id === accId);
-            if (!acc || !Array.isArray(acc.holdings)) return;
-            acc.holdings = acc.holdings.filter(h => h.id !== holdId);
-            saveData();
-            renderAll();
-            showToast('已刪除投資標的');
-        }
-
-        function openRuleModal(type, ruleId = '') {
-            const r = ruleId ? (appData.rules || []).find(item => item.id === ruleId) : null;
-            document.getElementById('ruleModalTitle').textContent = r ? '編輯每月固定項目' : '新增每月固定項目';
-            document.getElementById('ruleEditId').value = r ? r.id : '';
-            document.getElementById('ruleTypeInput').value = type;
-            document.getElementById('ruleTitleInput').value = r ? r.title : '';
-            document.getElementById('ruleAmountInput').value = r ? r.amount : '';
-            document.getElementById('ruleDayInput').value = r ? r.day : 5;
-            document.getElementById('ruleCycleInput').value = r ? (r.cycle || 'monthly') : 'monthly';
-
-            populateAccountSelect('ruleAccountInput', r ? r.accountId : 'acc_cathay');
-            populateAccountSelect('ruleToAccountInput', r ? r.toAccountId : 'acc_emergency');
-            document.getElementById('ruleToAccountWrapper').classList.toggle('hidden', type !== 'transfer');
-
-            populateRuleCryptoOptions(r ? r.cryptoHoldingId : '');
-            document.getElementById('ruleModal').classList.remove('hidden');
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function populateRuleCryptoOptions(selectedHoldId = '') {
-            const accId = document.getElementById('ruleAccountInput').value;
-            const type = document.getElementById('ruleTypeInput').value;
-            const acc = (appData.accounts || []).find(a => a.id === accId);
-            const wrap = document.getElementById('ruleCryptoAssetWrapper');
-            const sel = document.getElementById('ruleCryptoHoldingInput');
-            if (!wrap || !sel) return;
-
-            const cryptoHoldings = (acc && acc.category === 'investment' && Array.isArray(acc.holdings))
-                ? acc.holdings.filter(h => h.market === 'CRYPTO')
-                : [];
-
-            if (cryptoHoldings.length === 0 || type === 'income') {
-                wrap.classList.add('hidden');
-                sel.innerHTML = `<option value="">不扣加密貨幣（改扣帳戶現金餘額）</option>`;
-                return;
-            }
-
-            wrap.classList.remove('hidden');
-            sel.innerHTML = `<option value="">不扣加密貨幣（改扣帳戶現金餘額）</option>` +
-                cryptoHoldings.map(h =>
-                    `<option value="${h.id}" ${h.id === selectedHoldId ? 'selected' : ''}>直接扣除 ${escapeHTML(h.symbol)}（目前持有 ${Number(h.shares)} 顆）</option>`
+                    `<option value="${h.id}" ${h.id === selectedHoldId ? 'selected' : ''}>${escapeHTML(h.symbol)}（現價 USD ${Number(h.price).toLocaleString('en-US', { maximumFractionDigits: 4 })}・持有 ${Number(h.shares)} 顆）</option>`
                 ).join('');
         }
 
