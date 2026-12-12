@@ -3298,33 +3298,44 @@
             const baseSym = sym.replace(/(_USDT|USDT)$/i, '');
             const rawPair = sym.includes('_') ? sym : `${baseSym}_USDT`;
             const xStockPair = baseSym.endsWith('X') ? rawPair : `${baseSym}X_USDT`;
+            const prevPrice = Number(h.price) || 0;
+            const isPlausiblePrice = (p) => {
+                if (!p || p <= 0) return false;
+                if (prevPrice > 0 && (p > prevPrice * 10 || p < prevPrice * 0.1)) return false;
+                return true;
+            };
 
-            // 第一步：同時並行查詢派網 {代號}_USDT 與 {代號}X_USDT（例如輸入 VOO 也會自動命中派網 VOOX_USDT）
-            const pionexPrice = await raceValidPrice([
-                () => fetchFromPionexPair(rawPair),
-                ...(xStockPair !== rawPair ? [() => fetchFromPionexPair(xStockPair)] : [])
-            ]);
-            if (pionexPrice && pionexPrice > 0) return pionexPrice;
+            // 第一步：嚴格優先查詢原代號 {代號}_USDT（絕不讓 BTCX 搶跑蓋過 BTC）
+            const exactPionexPrice = await fetchFromPionexPair(rawPair);
+            if (isPlausiblePrice(exactPionexPrice)) return exactPionexPrice;
+
+            // 第二步：若原代號在派網查無資料（例如 VOO），才嘗試查詢派網代幣化美股 {代號}X_USDT（例如 VOOX_USDT）
+            if (xStockPair !== rawPair) {
+                const xPionexPrice = await fetchFromPionexPair(xStockPair);
+                if (isPlausiblePrice(xPionexPrice)) return xPionexPrice;
+            }
 
             // 若是派網代幣化美股（字尾為 X，例如 CRCLX、VOOX、TSMX）且派網暫時無回傳，自動去掉字尾 X 查母股美股價
             const fallbackUsSym = (baseSym.length >= 3 && baseSym.endsWith('X')) ? baseSym.slice(0, -1) : baseSym;
 
-            // 第二步：派網查不到時，轉查美股即時報價
+            // 第三步：派網查不到時，轉查美股即時報價
             const usPrice = await fetchUsStockDirect(fallbackUsSym);
-            if (usPrice && usPrice > 0) return usPrice;
+            if (isPlausiblePrice(usPrice)) return usPrice;
 
-            // 第三步：若仍查無資料且為加密貨幣，最後以公開現貨行情保底
+            // 第四步：若仍查無資料且為加密貨幣，最後以公開現貨行情保底
             if (h.market === 'CRYPTO') {
                 return raceValidPrice([
                     async () => {
                         const res = await fetchWithTimeout(`https://min-api.cryptocompare.com/data/price?fsym=${encodeURIComponent(baseSym)}&tsyms=USD`, {}, 2200);
                         const data = await res.json();
-                        return data && Number(data.USD) > 0 ? Number(data.USD) : null;
+                        const p = data && Number(data.USD) > 0 ? Number(data.USD) : null;
+                        return isPlausiblePrice(p) ? p : null;
                     },
                     async () => {
                         const res = await fetchWithTimeout(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${encodeURIComponent(baseSym)}USDT`, {}, 2200);
                         const data = await res.json();
-                        return data && Number(data.price) > 0 ? Number(data.price) : null;
+                        const p = data && Number(data.price) > 0 ? Number(data.price) : null;
+                        return isPlausiblePrice(p) ? p : null;
                     }
                 ]);
             }
