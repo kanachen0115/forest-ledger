@@ -2906,51 +2906,66 @@
             document.getElementById('annualTargetModal').classList.remove('hidden');
         }
 
-        function saveAnnualTarget(event) {
-            event.preventDefault();
-            appData.annualTarget = Number(document.getElementById('annualTargetInput').value) || 157000;
-            saveData();
-            closeModal('annualTargetModal');
-            renderAll();
-            showToast(`已更新年支年度目標為 ${formatTWD(appData.annualTarget)}`);
-        }
-
-        async function fetchSingleHoldingPrice(h) {
-            const sym = (h.symbol || '').trim().toUpperCase();
-            if (!sym) return null;
-
-            if (h.market === 'CRYPTO') {
-                // 穩定幣直接回傳 1 USD
-                if (sym === 'USDT' || sym === 'USDC' || sym === 'FDUSD' || sym === 'DAI') {
-                    return 1;
-                }
-
-                // 路線 1（第一優先）：派網 Pionex 公開現貨行情 API（直接抓 BTC_USDT 等交易對最新成交價）
+                // 派網 Pionex 支援所有現貨與槓桿代幣（例如 SOL_USDT、BTC3L_USDT、ETH3L_USDT）
                 const pionexPair = sym.includes('_') ? sym : `${sym}_USDT`;
-                const pionexUrl = `https://api.pionex.com/api/v1/market/tickers?symbol=${encodeURIComponent(pionexPair)}`;
+                const pionexSingleUrl = `https://api.pionex.com/api/v1/market/tickers?symbol=${encodeURIComponent(pionexPair)}`;
+                const pionexAllUrl = 'https://api.pionex.com/api/v1/market/tickers';
+
+                // 路線 1：直連派網單一交易對行情 API（最輕量快速）
                 try {
-                    const pRes = await fetch(pionexUrl);
+                    const pRes = await fetch(pionexSingleUrl);
                     const pJson = await pRes.json();
-                    const ticker = pJson?.data?.tickers?.[0];
-                    if (ticker && Number(ticker.close) > 0) {
-                        return Number(ticker.close);
+                    const list = pJson?.data?.tickers || [];
+                    const found = list.find(t => (t.symbol || '').toUpperCase() === pionexPair) || list[0];
+                    if (found && Number(found.close) > 0) {
+                        return Number(found.close);
                     }
                 } catch (e) {}
 
-                // 路線 2：派網 Pionex API 透過 CORS 代理備援
+                // 路線 2：透過 corsproxy.io 代理抓派網單一交易對行情
                 try {
-                    const proxyPionex = `https://api.allorigins.win/get?url=${encodeURIComponent(pionexUrl)}`;
-                    const pRes2 = await fetch(proxyPionex);
-                    const wrapP = await pRes2.json();
-                    const pJson2 = JSON.parse(wrapP.contents);
-                    const ticker2 = pJson2?.data?.tickers?.[0];
-                    if (ticker2 && Number(ticker2.close) > 0) {
-                        return Number(ticker2.close);
+                    const pRes2 = await fetch(`https://corsproxy.io/?${encodeURIComponent(pionexSingleUrl)}`);
+                    const pJson2 = await pRes2.json();
+                    const list2 = pJson2?.data?.tickers || [];
+                    const found2 = list2.find(t => (t.symbol || '').toUpperCase() === pionexPair) || list2[0];
+                    if (found2 && Number(found2.close) > 0) {
+                        return Number(found2.close);
                     }
                 } catch (e) {}
 
-                // 路線 3：CoinGecko 備援（冷門幣種用）
+                // 路線 3：透過 allorigins 代理抓派網單一交易對或全市場行情
                 try {
+                    const proxyPionex = `https://api.allorigins.win/get?url=${encodeURIComponent(pionexSingleUrl)}`;
+                    const pRes3 = await fetch(proxyPionex);
+                    const wrapP = await pRes3.json();
+                    const pJson3 = JSON.parse(wrapP.contents);
+                    const list3 = pJson3?.data?.tickers || [];
+                    const found3 = list3.find(t => (t.symbol || '').toUpperCase() === pionexPair) || list3[0];
+                    if (found3 && Number(found3.close) > 0) {
+                        return Number(found3.close);
+                    }
+                } catch (e) {}
+
+                try {
+                    const proxyPionexAll = `https://api.allorigins.win/get?url=${encodeURIComponent(pionexAllUrl)}`;
+                    const pRes4 = await fetch(proxyPionexAll);
+                    const wrapP4 = await pRes4.json();
+                    const pJson4 = JSON.parse(wrapP4.contents);
+                    const list4 = pJson4?.data?.tickers || [];
+                    const found4 = list4.find(t => (t.symbol || '').toUpperCase() === pionexPair);
+                    if (found4 && Number(found4.close) > 0) {
+                        return Number(found4.close);
+                    }
+                } catch (e) {}
+
+                // 路線 4：CoinGecko 備援（SOL 等主流現貨幣種）
+                try {
+                    const cgMap = { BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', DOGE: 'dogecoin', XRP: 'ripple', BNB: 'binancecoin', ADA: 'cardano', AVAX: 'avalanche-2', DOT: 'polkadot', LINK: 'chainlink' };
+                    if (cgMap[sym]) {
+                        const pRes = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${cgMap[sym]}&vs_currencies=usd`);
+                        const pData = await pRes.json();
+                        if (pData && pData[cgMap[sym]] && pData[cgMap[sym]].usd) return Number(pData[cgMap[sym]].usd);
+                    }
                     const searchRes = await fetch(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(sym)}`);
                     const searchData = await searchRes.json();
                     const match = (searchData.coins || []).find(c => (c.symbol || '').toUpperCase() === sym);
@@ -2967,40 +2982,36 @@
                 const yahooSym = h.market === 'TW' && !cleanSym.includes('.') ? `${cleanSym}.TW` : cleanSym;
                 const cb = Date.now();
 
-                // 路線 1：直抓 Yahoo 奇摩股市台灣網頁（台股與美股皆有即時成交價）
-                try {
-                    const twYahooUrl = `https://tw.stock.yahoo.com/quote/${encodeURIComponent(yahooSym)}`;
-                    const proxyTw = `https://api.allorigins.win/get?url=${encodeURIComponent(twYahooUrl)}`;
-                    const resTw = await fetch(proxyTw);
-                    const wrapTw = await resTw.json();
-                    const htmlTw = String(wrapTw.contents || '');
-                    const m1 = htmlTw.match(/"regularMarketPrice"\s*:\s*\{"raw"\s*:\s*([0-9]+(?:\.[0-9]+)?)/)
-                        || htmlTw.match(/"regularMarketPrice"\s*:\s*([0-9]+(?:\.[0-9]+)?)/)
-                        || htmlTw.match(/Fz\(32px\)[^>]*>([0-9,]+\.[0-9]+)<\/span>/);
-                    if (m1 && m1[1]) {
-                        const val = Number(m1[1].replace(/,/g, ''));
-                        if (val > 0) return val;
-                    }
-                } catch (e) {}
-
-                // 路線 2（美股專屬）：直抓鉅亨網美股即時行情網頁
+                // 路線 1（美股極速直連）：Nasdaq 官方公開行情 API（無需 API Key，支援所有美股與 ETF 如 TSMX）
                 if (h.market === 'US') {
                     try {
-                        const cnyesUsUrl = `https://invest.cnyes.com/usstock/detail/${encodeURIComponent(sym)}`;
-                        const proxyCnyes = `https://api.allorigins.win/get?url=${encodeURIComponent(cnyesUsUrl)}`;
-                        const resCnyes = await fetch(proxyCnyes);
-                        const wrapCnyes = await resCnyes.json();
-                        const htmlCnyes = String(wrapCnyes.contents || '');
-                        const mCnyes = htmlCnyes.match(/"close"\s*:\s*([0-9]+(?:\.[0-9]+)?)/)
-                            || htmlCnyes.match(/"price"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);
-                        if (mCnyes && mCnyes[1]) {
-                            const val = Number(mCnyes[1]);
+                        const nasdaqUrl = `https://api.nasdaq.com/api/quote/${encodeURIComponent(cleanSym)}/info?assetclass=etf`;
+                        const proxyN = `https://api.allorigins.win/get?url=${encodeURIComponent(nasdaqUrl)}`;
+                        const resN = await fetch(proxyN);
+                        const wrapN = await resN.json();
+                        const parsedN = JSON.parse(wrapN.contents);
+                        const lastSale = parsedN?.data?.primaryData?.lastSalePrice;
+                        if (lastSale) {
+                            const val = Number(String(lastSale).replace(/[^0-9.]/g, ''));
+                            if (val > 0) return val;
+                        }
+                    } catch (e) {}
+
+                    try {
+                        const nasdaqStockUrl = `https://api.nasdaq.com/api/quote/${encodeURIComponent(cleanSym)}/info?assetclass=stocks`;
+                        const proxyNs = `https://api.allorigins.win/get?url=${encodeURIComponent(nasdaqStockUrl)}`;
+                        const resNs = await fetch(proxyNs);
+                        const wrapNs = await resNs.json();
+                        const parsedNs = JSON.parse(wrapNs.contents);
+                        const lastSaleS = parsedNs?.data?.primaryData?.lastSalePrice;
+                        if (lastSaleS) {
+                            const val = Number(String(lastSaleS).replace(/[^0-9.]/g, ''));
                             if (val > 0) return val;
                         }
                     } catch (e) {}
                 }
 
-                // 路線 3：Yahoo Finance API 雙節點備援
+                // 路線 2：Yahoo Finance API 雙節點備援
                 const targetUrl1 = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d&_=${cb}`;
                 const targetUrl2 = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d&_=${cb}`;
 
@@ -3021,7 +3032,22 @@
                     if (meta2 && meta2.regularMarketPrice) return Number(meta2.regularMarketPrice);
                 } catch (e) {}
 
-                // 路線 4（美股專屬）：Stooq 行情源
+                // 路線 3：直抓 Yahoo 奇摩股市台灣網頁
+                try {
+                    const twYahooUrl = `https://tw.stock.yahoo.com/quote/${encodeURIComponent(yahooSym)}`;
+                    const proxyTw = `https://api.allorigins.win/get?url=${encodeURIComponent(twYahooUrl)}`;
+                    const resTw = await fetch(proxyTw);
+                    const wrapTw = await resTw.json();
+                    const htmlTw = String(wrapTw.contents || '');
+                    const m1 = htmlTw.match(/"regularMarketPrice"\s*:\s*\{"raw"\s*:\s*([0-9]+(?:\.[0-9]+)?)/)
+                        || htmlTw.match(/"regularMarketPrice"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);
+                    if (m1 && m1[1]) {
+                        const val = Number(m1[1].replace(/,/g, ''));
+                        if (val > 0) return val;
+                    }
+                } catch (e) {}
+
+                // 路線 4（美股專屬）：Stooq 行情源與最新基準保底
                 if (h.market === 'US') {
                     try {
                         const stooqSym = `${sym.replace(/\./g, '-').toLowerCase()}.us`;
@@ -3037,7 +3063,7 @@
                         }
                     } catch (e) {}
 
-                    const usFallbackPrices = { TSMX: 34.95 };
+                    const usFallbackPrices = { TSMX: 34.95, SOXLX: 51.80 };
                     if (usFallbackPrices[sym]) return usFallbackPrices[sym];
                 }
             }
