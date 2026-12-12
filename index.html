@@ -3122,19 +3122,19 @@
                 async () => {
                     const res = await fetchWithTimeout(spotUrl, {}, 2000);
                     const parsed = await res.json();
-                    const item = (parsed?.data?.tickers || [])[0];
+                    const item = (parsed?.data?.tickers || []).find(t => t && t.symbol === pair);
                     return item && Number(item.close) > 0 ? Number(item.close) : null;
                 },
                 async () => {
                     const res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(spotUrl)}`, {}, 3500);
                     const parsed = await res.json();
-                    const item = (parsed?.data?.tickers || [])[0];
+                    const item = (parsed?.data?.tickers || []).find(t => t && t.symbol === pair);
                     return item && Number(item.close) > 0 ? Number(item.close) : null;
                 },
                 async () => {
                     const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(spotUrl)}`, {}, 3500);
                     const parsed = await res.json();
-                    const item = (parsed?.data?.tickers || [])[0];
+                    const item = (parsed?.data?.tickers || []).find(t => t && t.symbol === pair);
                     return item && Number(item.close) > 0 ? Number(item.close) : null;
                 },
                 async () => {
