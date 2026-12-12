@@ -255,14 +255,14 @@
 
                     <!-- 年支明細列表 -->
                     <div class="pt-1 border-t border-linen-200">
-                        <button type="button" onclick="toggleAnnualExpensesDropdown()" class="w-full py-1.5 px-1.5 flex items-center justify-between gap-2 text-xs font-medium text-forest-800 hover:bg-linen-200/70 rounded-xl transition text-left">
-                            <span class="flex items-center gap-1.5 min-w-0">
+                        <button type="button" onclick="toggleAnnualExpensesDropdown()" class="w-full py-1.5 px-1 flex items-center justify-between gap-1.5 text-[11px] sm:text-xs font-medium text-forest-800 hover:bg-linen-200/70 rounded-xl transition text-left">
+                            <span class="flex items-center gap-1 min-w-0 flex-1">
                                 <i data-lucide="list-filter" class="w-3.5 h-3.5 text-forest-700 shrink-0"></i>
-                                <span id="annualExpenseSummaryLabel" class="leading-snug">2026年年支明細（0 筆）</span>
+                                <span id="annualExpenseSummaryLabel" class="truncate whitespace-nowrap">2026年支（0筆・NT$ 0）</span>
                             </span>
-                            <span class="flex items-center gap-1 text-[11px] text-forest-700 font-semibold shrink-0">
-                                <span id="annualDropdownHintText">點擊展開</span>
-                                <i id="annualDropdownChevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200"></i>
+                            <span class="flex items-center gap-0.5 text-[11px] text-forest-700 font-semibold shrink-0 whitespace-nowrap">
+                                <span id="annualDropdownHintText">展開</span>
+                                <i id="annualDropdownChevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
                             </span>
                         </button>
                         <div id="annualDropdownWrapper" class="hidden mt-2 space-y-2">
@@ -413,26 +413,26 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-4 gap-1.5 sm:gap-3">
-                <div class="bg-linen-100 rounded-xl sm:rounded-2xl p-2 sm:p-3.5 border border-linen-300 min-w-0">
-                    <p class="text-[10px] sm:text-xs font-semibold text-forest-700 truncate">1. 固定收入</p>
-                    <p id="cardBucketIncome" class="text-[11px] sm:text-lg font-bold text-forest-950 mt-0.5 sm:mt-1 tabular-nums truncate">NT$ 0</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+                <div class="bg-linen-100 rounded-2xl p-3 sm:p-3.5 border border-linen-300 min-w-0">
+                    <p class="text-[11px] sm:text-xs font-semibold text-forest-700 truncate">1. 固定收入</p>
+                    <p id="cardBucketIncome" class="text-sm sm:text-lg font-bold text-forest-950 mt-1 tabular-nums whitespace-nowrap">NT$ 0</p>
                     <p class="hidden sm:block text-[11px] text-forest-700/75 mt-1">薪資與固定入帳</p>
                 </div>
-                <div class="bg-linen-100 rounded-xl sm:rounded-2xl p-2 sm:p-3.5 border border-linen-300 min-w-0">
-                    <p class="text-[10px] sm:text-xs font-semibold text-terracotta-600 truncate">2. 固定支出</p>
-                    <p id="cardBucketFixed" class="text-[11px] sm:text-lg font-bold text-forest-950 mt-0.5 sm:mt-1 tabular-nums truncate">NT$ 0</p>
+                <div class="bg-linen-100 rounded-2xl p-3 sm:p-3.5 border border-linen-300 min-w-0">
+                    <p class="text-[11px] sm:text-xs font-semibold text-terracotta-600 truncate">2. 固定支出</p>
+                    <p id="cardBucketFixed" class="text-sm sm:text-lg font-bold text-forest-950 mt-1 tabular-nums whitespace-nowrap">NT$ 0</p>
                     <p class="hidden sm:block text-[11px] text-forest-700/75 mt-1">睜開眼就要付的錢</p>
                 </div>
-                <div class="bg-linen-100 rounded-xl sm:rounded-2xl p-2 sm:p-3.5 border border-linen-300 min-w-0">
-                    <p class="text-[10px] sm:text-xs font-semibold text-amber-600 truncate">3. 生活支出</p>
-                    <p id="cardBucketLiving" class="text-[11px] sm:text-lg font-bold text-forest-950 mt-0.5 sm:mt-1 tabular-nums truncate">NT$ 15,000</p>
+                <div class="bg-linen-100 rounded-2xl p-3 sm:p-3.5 border border-linen-300 min-w-0">
+                    <p class="text-[11px] sm:text-xs font-semibold text-amber-600 truncate">3. 生活支出</p>
+                    <p id="cardBucketLiving" class="text-sm sm:text-lg font-bold text-forest-950 mt-1 tabular-nums whitespace-nowrap">NT$ 15,000</p>
                     <p id="cardBucketLivingSub" class="hidden sm:block text-[11px] text-forest-700/75 mt-1">每星期 3,000</p>
                 </div>
-                <div class="bg-linen-100 rounded-xl sm:rounded-2xl p-2 sm:p-3.5 border border-linen-300 min-w-0">
-                    <p class="text-[10px] sm:text-xs font-semibold text-sky-600 truncate">4. 固定投資</p>
-                    <p id="cardBucketInvest" class="text-[11px] sm:text-lg font-bold text-forest-950 mt-0.5 sm:mt-1 tabular-nums truncate">NT$ 0</p>
-                    <p class="hidden sm:block text-[11px] text-forest-700/75 mt-1">定期定額與儲蓄轉帳</p>
+                <div class="bg-linen-100 rounded-2xl p-3 sm:p-3.5 border border-linen-300 min-w-0">
+                    <p class="text-[11px] sm:text-xs font-semibold text-sky-600 truncate">4. 固定投資</p>
+                    <p id="cardBucketInvest" class="text-sm sm:text-lg font-bold text-forest-950 mt-1 tabular-nums whitespace-nowrap">NT$ 0</p>
+                    <p id="cardBucketInvestSub" class="hidden sm:block text-[11px] text-forest-700/75 mt-1">定期定額與儲蓄轉帳</p>
                 </div>
             </div>
 
@@ -679,12 +679,50 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-forest-800 mb-1">金額</label>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-semibold text-forest-800">金額</label>
+                            <button type="button" onclick="toggleQuickCalc()" class="text-[11px] font-semibold text-forest-700 hover:text-forest-950 flex items-center gap-1 bg-linen-200/80 hover:bg-linen-200 px-2 py-0.5 rounded-lg transition">
+                                <i data-lucide="calculator" class="w-3 h-3"></i>
+                                <span>小計算機</span>
+                            </button>
+                        </div>
                         <input type="number" id="txAmountInput" required min="1" step="any" placeholder="請輸入金額" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold text-forest-950">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-forest-800 mb-1">日期</label>
                         <input type="date" id="txDateInput" required class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-medium text-forest-950">
+                    </div>
+                </div>
+                <!-- 迷你小計算機面板 -->
+                <div id="quickCalcPanel" class="hidden bg-linen-100 border border-linen-300 rounded-2xl p-3 space-y-2 shadow-xs">
+                    <div class="bg-linen-50 border border-linen-300 rounded-xl px-3 py-2 text-right">
+                        <div id="calcExprDisplay" class="text-[11px] text-forest-700/75 min-h-[16px] truncate tabular-nums">0</div>
+                        <div id="calcResultDisplay" class="text-base font-bold text-forest-950 tabular-nums">0</div>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5 text-xs font-bold">
+                        <button type="button" onclick="calcClear()" class="py-2 rounded-xl bg-terracotta-500/15 hover:bg-terracotta-500/25 text-terracotta-600 transition">C</button>
+                        <button type="button" onclick="calcBackspace()" class="py-2 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 transition">⌫</button>
+                        <button type="button" onclick="calcAppendOp('/')" class="py-2 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 transition">÷</button>
+                        <button type="button" onclick="calcAppendOp('*')" class="py-2 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 transition">×</button>
+
+                        <button type="button" onclick="calcAppendDigit('7')" class="py-2 rounded-xl bg-linen-50 hover:bg-linen-200 border border-linen-200 text-forest-950 transition">7</button>
+                        <button type="button" onclick="calcAppendDigit('8')" class="py-2 rounded-xl bg-linen-50 hover:bg-linen-200 border border-linen-200 text-forest-950 transition">8</button>
+                        <button type="button" onclick="calcAppendDigit('9')" class="py-2 rounded-xl bg-linen-50 hover:bg-linen-200 border border-linen-200 text-forest-950 transition">9</button>
+                        <button type="button" onclick="calcAppendOp('-')" class="py-2 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 transition">−</button>
+
+                        <button type="button" onclick="calcAppendDigit('4')" class="py-2 rounded-xl bg-linen-50 hover:bg-linen-200 border border-linen-200 text-forest-950 transition">4</button>
+                        <button type="button" onclick="calcAppendDigit('5')" class="py-2 rounded-xl bg-linen-50 hover:bg-linen-200 border border-linen-200 text-forest-950 transition">5</button>
+                        <button type="button" onclick="calcAppendDigit('6')" class="py-2 rounded-xl bg-linen-50 hover:bg-linen-200 border border-linen-200 text-forest-950 transition">6</button>
+                        <button type="button" onclick="calcAppendOp('+')" class="py-2 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 transition">＋</button>
+
+                        <button type="button" onclick="calcAppendDigit('1')" class="py-2 rounded-xl bg-linen-50 hover:bg-linen-200 border border-linen-200 text-forest-950 transition">1</button>
+                        <button type="button" onclick="calcAppendDigit('2')" class="py-2 rounded-xl bg-linen-50 hover:bg-linen-200 border border-linen-200 text-forest-950 transition">2</button>
+                        <button type="button" onclick="calcAppendDigit('3')" class="py-2 rounded-xl bg-linen-50 hover:bg-linen-200 border border-linen-200 text-forest-950 transition">3</button>
+                        <button type="button" onclick="calcEvaluate(false)" class="py-2 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 text-amber-600 transition">=</button>
+
+                        <button type="button" onclick="calcAppendDigit('0')" class="col-span-2 py-2 rounded-xl bg-linen-50 hover:bg-linen-200 border border-linen-200 text-forest-950 transition">0</button>
+                        <button type="button" onclick="calcAppendDigit('.')" class="py-2 rounded-xl bg-linen-50 hover:bg-linen-200 border border-linen-200 text-forest-950 transition">.</button>
+                        <button type="button" onclick="calcEvaluate(true)" class="py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 transition">套用</button>
                     </div>
                 </div>
                 <div>
@@ -1503,7 +1541,7 @@
             const hint = document.getElementById('annualDropdownHintText');
             if (wrap) wrap.classList.toggle('hidden', !isAnnualDropdownOpen);
             if (chev) chev.style.transform = isAnnualDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)';
-            if (hint) hint.textContent = isAnnualDropdownOpen ? '點擊收合' : '點擊展開';
+            if (hint) hint.textContent = isAnnualDropdownOpen ? '收合' : '展開';
         }
 
         function setAnnualFilterMode(mode) {
@@ -1746,7 +1784,7 @@
             const annualSum = filteredAnnualTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
 
             document.getElementById('annualExpenseSummaryLabel').textContent =
-                `${annualFilterMode === 'month' ? '本月' : curYearStr + '年'}年支明細（${filteredAnnualTxs.length} 筆・合計 ${formatTWD(annualSum)}）`;
+                `${annualFilterMode === 'month' ? '本月' : curYearStr}年支（${filteredAnnualTxs.length}筆・${formatTWD(annualSum)}）`;
 
             const annualListEl = document.getElementById('annualExpensesList');
             if (annualListEl) {
@@ -2296,6 +2334,154 @@
             ).join('');
         }
 
+        function onTxTypeChange() {
+            const type = document.getElementById('txTypeInput').value;
+            const toWrap = document.getElementById('txToAccountWrapper');
+            const presetWrap = document.getElementById('txFixedPresetWrapper');
+            const presetSel = document.getElementById('txFixedPresetSelect');
+            const accLabel = document.getElementById('txAccountLabel');
+
+            if (toWrap) toWrap.classList.toggle('hidden', type !== 'transfer');
+            if (accLabel) {
+                accLabel.textContent = type === 'income' ? '入帳目標帳戶' : (type === 'transfer' ? '轉出扣款帳戶' : '扣款帳戶');
+            }
+
+            if (presetWrap && presetSel) {
+                if (type === 'fixed') {
+                    const fixedRules = (appData.rules || []).filter(r => r.type === 'fixed');
+                    if (fixedRules.length > 0) {
+                        presetWrap.classList.remove('hidden');
+                        presetSel.innerHTML = `<option value="">-- 選擇已設定項目自動帶入 --</option>` +
+                            fixedRules.map(r => `<option value="${r.id}">${escapeHTML(r.title)}（${formatTWD(r.amount)}）</option>`).join('');
+                    } else {
+                        presetWrap.classList.add('hidden');
+                    }
+                } else {
+                    presetWrap.classList.add('hidden');
+                }
+            }
+            populateTxCryptoOptions();
+        }
+
+        function applyFixedPresetToTx() {
+            const sel = document.getElementById('txFixedPresetSelect');
+            if (!sel || !sel.value) return;
+            const r = (appData.rules || []).find(item => item.id === sel.value);
+            if (!r) return;
+            document.getElementById('txRuleIdInput').value = r.id;
+            document.getElementById('txAmountInput').value = Number(r.amount) || '';
+            document.getElementById('txTitleInput').value = r.title || '';
+            if (r.accountId) {
+                document.getElementById('txAccountInput').value = r.accountId;
+                populateTxCryptoOptions(r.cryptoHoldingId || '');
+            }
+        }
+
+        function populateTxCryptoOptions(selectedHoldId = '') {
+            const accId = document.getElementById('txAccountInput').value;
+            const type = document.getElementById('txTypeInput').value;
+            const acc = (appData.accounts || []).find(a => a.id === accId);
+            const wrap = document.getElementById('txCryptoAssetWrapper');
+            const sel = document.getElementById('txCryptoHoldingInput');
+            if (!wrap || !sel) return;
+
+            const cryptoHoldings = (acc && acc.category === 'investment' && Array.isArray(acc.holdings))
+                ? acc.holdings.filter(h => (h.market === 'CRYPTO' || Number(h.price) > 0) && Number(h.shares) > 0)
+                : [];
+
+            if (cryptoHoldings.length === 0 || type === 'income') {
+                wrap.classList.add('hidden');
+                sel.innerHTML = `<option value="">不扣加密貨幣</option>`;
+                updateCryptoDeductionPreview();
+                return;
+            }
+
+            wrap.classList.remove('hidden');
+            sel.innerHTML = `<option value="">不扣加密貨幣（改扣帳戶現金）</option>` +
+                cryptoHoldings.map(h =>
+                    `<option value="${h.id}" ${h.id === selectedHoldId ? 'selected' : ''}>${escapeHTML(h.symbol)}・持有 ${Number(h.shares)} 單位</option>`
+                ).join('');
+            updateCryptoDeductionPreview();
+        }
+
+        function updateCryptoDeductionPreview() {
+            const previewEl = document.getElementById('txCryptoPreviewText');
+            const sel = document.getElementById('txCryptoHoldingInput');
+            if (!previewEl || !sel) return;
+            const holdId = sel.value;
+            if (!holdId) {
+                previewEl.textContent = '';
+                return;
+            }
+            const accId = document.getElementById('txAccountInput').value;
+            const acc = (appData.accounts || []).find(a => a.id === accId);
+            const h = acc && Array.isArray(acc.holdings) ? acc.holdings.find(item => item.id === holdId) : null;
+            const amtTWD = Number(document.getElementById('txAmountInput').value) || 0;
+            if (!h || amtTWD <= 0) {
+                previewEl.textContent = '輸入金額後將自動換算扣除顆數';
+                return;
+            }
+            const unitRateTWD = ((h.market === 'US' || h.market === 'CRYPTO') ? getRateToTWD('USD') : 1) * (Number(h.price) || 0);
+            if (unitRateTWD > 0) {
+                const units = amtTWD / unitRateTWD;
+                previewEl.textContent = `預估扣除約 ${units.toFixed(6)} ${h.symbol}`;
+            } else {
+                previewEl.textContent = `目前 ${h.symbol} 單價為 0，無法換算顆數`;
+            }
+        }
+
+        function applyTransactionBalanceEffect(tx, direction = 1) {
+            const acc = (appData.accounts || []).find(a => a.id === tx.accountId);
+            const amtTWD = Number(tx.amount) || 0;
+            if (!acc || amtTWD <= 0) return;
+
+            if (tx.cryptoHoldingId && Array.isArray(acc.holdings) && tx.type !== 'income') {
+                const h = acc.holdings.find(item => item.id === tx.cryptoHoldingId);
+                if (h && Number(h.price) > 0) {
+                    const unitTWD = ((h.market === 'US' || h.market === 'CRYPTO') ? getRateToTWD('USD') : 1) * Number(h.price);
+                    if (unitTWD > 0) {
+                        const units = amtTWD / unitTWD;
+                        h.shares = Math.max(0, Number(((Number(h.shares) || 0) - units * direction).toFixed(8)));
+                        if (direction === 1) {
+                            tx.cryptoUsedNote = `扣 ${units.toFixed(4)} ${h.symbol}`;
+                        }
+                        if (tx.type === 'transfer' && tx.toAccountId) {
+                            const toAcc = (appData.accounts || []).find(a => a.id === tx.toAccountId);
+                            if (toAcc) {
+                                const toDelta = amtTWD / getRateToTWD(toAcc.currency);
+                                toAcc.balance = Number(toAcc.balance || 0) + toDelta * direction;
+                            }
+                        }
+                        return;
+                    }
+                }
+            }
+
+            const deltaInAccCur = amtTWD / getRateToTWD(acc.currency);
+            if (tx.type === 'income') {
+                acc.balance = Number(acc.balance || 0) + deltaInAccCur * direction;
+            } else if (tx.type === 'transfer') {
+                acc.balance = Number(acc.balance || 0) - deltaInAccCur * direction;
+                if (tx.toAccountId) {
+                    const toAcc = (appData.accounts || []).find(a => a.id === tx.toAccountId);
+                    if (toAcc) {
+                        const toDelta = amtTWD / getRateToTWD(toAcc.currency);
+                        if (toAcc.category === 'liability') {
+                            toAcc.balance = Math.max(0, Number(toAcc.balance || 0) - toDelta * direction);
+                        } else {
+                            toAcc.balance = Number(toAcc.balance || 0) + toDelta * direction;
+                        }
+                    }
+                }
+            } else {
+                if (acc.category === 'liability') {
+                    acc.balance = Number(acc.balance || 0) + deltaInAccCur * direction;
+                } else {
+                    acc.balance = Number(acc.balance || 0) - deltaInAccCur * direction;
+                }
+            }
+        }
+
         function openQuickTxModal(presetType = 'living') {
             document.getElementById('txEditId').value = '';
             document.getElementById('txRuleIdInput').value = '';
@@ -2317,150 +2503,103 @@
             document.getElementById('txAccountInput').onchange = () => populateTxCryptoOptions();
             document.getElementById('txAmountInput').oninput = () => updateCryptoDeductionPreview();
 
+            const calcPanel = document.getElementById('quickCalcPanel');
+            if (calcPanel) calcPanel.classList.add('hidden');
+            calcClear();
+
             onTxTypeChange();
             populateTxCryptoOptions();
             document.getElementById('quickTxModal').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
 
-        function onTxTypeChange() {
-            const type = document.getElementById('txTypeInput').value;
-            document.getElementById('txToAccountWrapper').classList.toggle('hidden', type !== 'transfer');
-            populateTxFixedPresetOptions();
-            populateTxCryptoOptions();
-        }
+        // ==================== 記一筆內建迷你小計算機 ====================
+        let calcExpr = '';
 
-        function populateTxFixedPresetOptions() {
-            const type = document.getElementById('txTypeInput').value;
-            const wrap = document.getElementById('txFixedPresetWrapper');
-            const sel = document.getElementById('txFixedPresetSelect');
-            if (!wrap || !sel) return;
-
-            const fixedRules = (appData.rules || []).filter(r => r.type === 'fixed');
-            if (type !== 'fixed' || fixedRules.length === 0) {
-                wrap.classList.add('hidden');
-                sel.innerHTML = `<option value="">-- 選擇已設定項目自動帶入 --</option>`;
-                return;
-            }
-
-            wrap.classList.remove('hidden');
-            sel.innerHTML = `<option value="">-- 選擇已設定項目自動帶入 --</option>` +
-                fixedRules.map(r =>
-                    `<option value="${r.id}">${escapeHTML(r.title)}</option>`
-                ).join('');
-        }
-
-        function applyFixedPresetToTx() {
-            const sel = document.getElementById('txFixedPresetSelect');
-            if (!sel || !sel.value) return;
-            const r = (appData.rules || []).find(item => item.id === sel.value);
-            if (!r) return;
-
-            document.getElementById('txRuleIdInput').value = r.id;
-            document.getElementById('txTitleInput').value = r.title || '';
-            document.getElementById('txAmountInput').value = Number(r.amount) || '';
-            if (r.accountId) {
-                document.getElementById('txAccountInput').value = r.accountId;
-            }
-            populateTxCryptoOptions(r.cryptoHoldingId || '');
-            updateCryptoDeductionPreview();
-        }
-
-        function populateTxCryptoOptions(selectedHoldId = '') {
-            const accId = document.getElementById('txAccountInput').value;
-            const type = document.getElementById('txTypeInput').value;
-            const acc = (appData.accounts || []).find(a => a.id === accId);
-            const wrap = document.getElementById('txCryptoAssetWrapper');
-            const sel = document.getElementById('txCryptoHoldingInput');
-            if (!wrap || !sel) return;
-
-            const cryptoHoldings = (acc && acc.category === 'investment' && Array.isArray(acc.holdings))
-                ? acc.holdings.filter(h => h.market === 'CRYPTO' && Number(h.price) > 0)
-                : [];
-
-            if (cryptoHoldings.length === 0 || type === 'income') {
-                wrap.classList.add('hidden');
-                sel.innerHTML = `<option value="">不扣加密貨幣</option>`;
-                return;
-            }
-
-            wrap.classList.remove('hidden');
-            sel.innerHTML = `<option value="">不扣加密貨幣</option>` +
-                cryptoHoldings.map(h =>
-                    `<option value="${h.id}" ${h.id === selectedHoldId ? 'selected' : ''}>${escapeHTML(h.symbol)}・持有 ${Number(h.shares)} 顆</option>`
-                ).join('');
-            updateCryptoDeductionPreview();
-        }
-
-        function updateCryptoDeductionPreview() {
-            const accId = document.getElementById('txAccountInput').value;
-            const holdId = document.getElementById('txCryptoHoldingInput').value;
-            const amtTWD = Number(document.getElementById('txAmountInput').value) || 0;
-            const preview = document.getElementById('txCryptoPreviewText');
-            if (!preview) return;
-
-            if (!holdId || amtTWD <= 0) {
-                preview.textContent = '';
-                return;
-            }
-            const acc = (appData.accounts || []).find(a => a.id === accId);
-            const h = acc && Array.isArray(acc.holdings) ? acc.holdings.find(item => item.id === holdId) : null;
-            if (!h || Number(h.price) <= 0) {
-                preview.textContent = '';
-                return;
-            }
-            const usdRate = getRateToTWD('USD');
-            const units = amtTWD / (Number(h.price) * usdRate);
-            preview.textContent = `預估扣除約 ${units.toFixed(6)} 顆 ${h.symbol}`;
-        }
-
-        function applyTransactionBalanceEffect(tx, direction = 1) {
-            const amtTWD = Number(tx.amount) || 0;
-            if (amtTWD <= 0) return;
-
-            const acc = (appData.accounts || []).find(a => a.id === tx.accountId);
-            const toAcc = (appData.accounts || []).find(a => a.id === tx.toAccountId);
-
-            if (acc) {
-                if (tx.cryptoHoldingId && acc.category === 'investment' && Array.isArray(acc.holdings)) {
-                    const h = acc.holdings.find(item => item.id === tx.cryptoHoldingId);
-                    if (h && Number(h.price) > 0) {
-                        const usdRate = getRateToTWD('USD');
-                        const units = amtTWD / (Number(h.price) * usdRate);
-                        h.shares = Math.max(0, Number(((Number(h.shares) || 0) - direction * units).toFixed(8)));
-                        if (direction === 1) {
-                            tx.cryptoUsedNote = `扣 ${units.toFixed(4)} ${h.symbol}`;
-                        }
-                        if (tx.type === 'transfer' && toAcc) {
-                            const toRate = getRateToTWD(toAcc.currency);
-                            const toDelta = amtTWD / toRate;
-                            if (toAcc.category === 'liability') toAcc.balance = Math.max(0, (Number(toAcc.balance) || 0) - direction * toDelta);
-                            else toAcc.balance = (Number(toAcc.balance) || 0) + direction * toDelta;
-                        }
-                        return;
-                    }
+        function toggleQuickCalc() {
+            const panel = document.getElementById('quickCalcPanel');
+            if (!panel) return;
+            const willOpen = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden');
+            if (willOpen) {
+                const currentAmt = document.getElementById('txAmountInput').value;
+                if (currentAmt && Number(currentAmt) > 0 && !calcExpr) {
+                    calcExpr = String(currentAmt);
                 }
+                updateCalcDisplay();
+            }
+        }
 
-                const rate = getRateToTWD(acc.currency);
-                const deltaOrig = amtTWD / rate;
-
-                if (tx.type === 'income') {
-                    if (acc.category === 'liability') acc.balance = Math.max(0, (Number(acc.balance) || 0) - direction * deltaOrig);
-                    else acc.balance = (Number(acc.balance) || 0) + direction * deltaOrig;
-                } else if (tx.type === 'transfer') {
-                    if (acc.category === 'liability') acc.balance = (Number(acc.balance) || 0) + direction * deltaOrig;
-                    else acc.balance = (Number(acc.balance) || 0) - direction * deltaOrig;
-
-                    if (toAcc) {
-                        const toRate = getRateToTWD(toAcc.currency);
-                        const toDelta = amtTWD / toRate;
-                        if (toAcc.category === 'liability') toAcc.balance = Math.max(0, (Number(toAcc.balance) || 0) - direction * toDelta);
-                        else toAcc.balance = (Number(toAcc.balance) || 0) + direction * toDelta;
-                    }
-                } else {
-                    if (acc.category === 'liability') acc.balance = (Number(acc.balance) || 0) + direction * deltaOrig;
-                    else acc.balance = (Number(acc.balance) || 0) - direction * deltaOrig;
+        function safeEvalMath(exprStr) {
+            const clean = String(exprStr || '').replace(/[^0-9+\-*/.]/g, '').replace(/[+\-*/.]+$/, '');
+            if (!clean) return 0;
+            try {
+                const val = Function('"use strict"; return (' + clean + ')')();
+                if (typeof val === 'number' && Number.isFinite(val)) {
+                    return Math.round(val * 100) / 100;
                 }
+            } catch (e) {}
+            return 0;
+        }
+
+        function updateCalcDisplay() {
+            const exprEl = document.getElementById('calcExprDisplay');
+            const resEl = document.getElementById('calcResultDisplay');
+            const prettyExpr = (calcExpr || '0').replace(/\*/g, '×').replace(/\//g, '÷');
+            if (exprEl) exprEl.textContent = prettyExpr;
+            const previewVal = safeEvalMath(calcExpr);
+            if (resEl) resEl.textContent = previewVal.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        }
+
+        function calcAppendDigit(ch) {
+            if (ch === '.') {
+                const parts = calcExpr.split(/[+\-*/]/);
+                const lastNum = parts[parts.length - 1] || '';
+                if (lastNum.includes('.')) return;
+                if (!lastNum) calcExpr += '0';
+            }
+            calcExpr += ch;
+            updateCalcDisplay();
+        }
+
+        function calcAppendOp(op) {
+            if (!calcExpr) {
+                const cur = document.getElementById('txAmountInput').value;
+                if (cur && Number(cur) > 0) calcExpr = String(cur);
+                else return;
+            }
+            if (/[+\-*/]$/.test(calcExpr)) {
+                calcExpr = calcExpr.slice(0, -1) + op;
+            } else {
+                calcExpr += op;
+            }
+            updateCalcDisplay();
+        }
+
+        function calcBackspace() {
+            calcExpr = calcExpr.slice(0, -1);
+            updateCalcDisplay();
+        }
+
+        function calcClear() {
+            calcExpr = '';
+            updateCalcDisplay();
+        }
+
+        function calcEvaluate(applyAndClose = false) {
+            const result = safeEvalMath(calcExpr);
+            calcExpr = result > 0 ? String(result) : '';
+            updateCalcDisplay();
+            if (result > 0) {
+                const amtInput = document.getElementById('txAmountInput');
+                if (amtInput) {
+                    amtInput.value = result;
+                    updateCryptoDeductionPreview();
+                }
+            }
+            if (applyAndClose) {
+                const panel = document.getElementById('quickCalcPanel');
+                if (panel) panel.classList.add('hidden');
             }
         }
 
@@ -3010,26 +3149,44 @@
 
         async function fetchUsStockDirect(usSym) {
             const cleanSym = usSym.replace(/\./g, '-');
-            const targetUrl1 = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(cleanSym)}?interval=1d&range=1d`;
-            const targetUrl2 = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(cleanSym)}?interval=1d&range=1d`;
+            const stooqSym = usSym.replace(/\./g, '-').toLowerCase() + '.us';
+            const targetUrl1 = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(cleanSym)}?interval=1d&range=1d&_=${Date.now()}`;
+            const targetUrl2 = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(cleanSym)}?interval=1d&range=1d&_=${Date.now()}`;
+            const nasdaqEtfUrl = `https://api.nasdaq.com/api/quote/${encodeURIComponent(cleanSym)}/info?assetclass=etf`;
+            const nasdaqStockUrl = `https://api.nasdaq.com/api/quote/${encodeURIComponent(cleanSym)}/info?assetclass=stocks`;
+            const stooqUrl = `https://stooq.com/q/l/?s=${encodeURIComponent(stooqSym)}&f=sd2t2ohlcv&h&e=csv`;
+
             return raceValidPrice([
                 async () => {
-                    const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl1)}`, {}, 2500);
+                    const res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl1)}`, {}, 2800);
                     const parsed = await res.json();
                     return Number(parsed?.chart?.result?.[0]?.meta?.regularMarketPrice);
                 },
                 async () => {
-                    const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl2)}`, {}, 2500);
-                    const wrap = await res.json();
-                    const parsed = JSON.parse(wrap.contents);
+                    const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl2)}`, {}, 2800);
+                    const parsed = await res.json();
                     return Number(parsed?.chart?.result?.[0]?.meta?.regularMarketPrice);
                 },
                 async () => {
-                    const nasdaqUrl = `https://api.nasdaq.com/api/quote/${encodeURIComponent(cleanSym)}/info?assetclass=stocks`;
-                    const resN = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(nasdaqUrl)}`, {}, 2500);
+                    const resN = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(nasdaqEtfUrl)}`, {}, 2800);
                     const parsedN = await resN.json();
                     const lastSale = parsedN?.data?.primaryData?.lastSalePrice;
                     return lastSale ? Number(String(lastSale).replace(/[^0-9.]/g, '')) : null;
+                },
+                async () => {
+                    const resN = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(nasdaqStockUrl)}`, {}, 2800);
+                    const parsedN = await resN.json();
+                    const lastSale = parsedN?.data?.primaryData?.lastSalePrice;
+                    return lastSale ? Number(String(lastSale).replace(/[^0-9.]/g, '')) : null;
+                },
+                async () => {
+                    const resS = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(stooqUrl)}`, {}, 2800);
+                    const csv = await resS.text();
+                    const lines = csv.trim().split('\n');
+                    if (lines.length < 2) return null;
+                    const cols = lines[1].split(',');
+                    const closeVal = Number(cols[6]);
+                    return !Number.isNaN(closeVal) && closeVal > 0 ? closeVal : null;
                 }
             ]);
         }
@@ -3038,95 +3195,40 @@
             const sym = (h.symbol || '').trim().toUpperCase();
             if (!sym) return null;
 
-            const isCryptoLike = h.market === 'CRYPTO' || /^(BTC|ETH|SOL|USDT|USDC|DOGE|XRP|ADA|AVAX|DOT|LINK|UNI|SUI|APT|ARB|OP|PEPE|SHIB|TON|TRX|BNB|MOVE|CRCLX|NVDAX|TSLAX|AAPLX|MSTRX|COINX|HOODX|METAX|GOOGLX|AMZNX|MSFTX|QQQX|SPYX|TSMX|SOXLX)(3L|3S|2L|2S|5L|5S)?(_USDT|USDT)?$/.test(sym);
-
-            if (isCryptoLike) {
-                if (sym === 'USDT' || sym === 'USDC') return 1;
-
-                const baseSym = sym.replace(/(_USDT|USDT)$/i, '');
-                const pair = sym.includes('_') ? sym : `${baseSym}_USDT`;
-                const isXStock = /^(CRCLX|NVDAX|TSLAX|AAPLX|MSTRX|COINX|HOODX|METAX|GOOGLX|AMZNX|MSFTX|QQQX|SPYX)$/.test(baseSym);
-                const underlyingStock = isXStock ? baseSym.slice(0, -1) : '';
-
-                const tasks = [
-                    () => fetchFromPionexPair(pair),
+            // 1. 台股 / ETF 維持走證交所與 Yahoo 台股線路
+            if (h.market === 'TW') {
+                const cleanSym = sym.replace(/\.(TW|TWO)$/i, '');
+                const twseUrl = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_${encodeURIComponent(cleanSym)}.tw|otc_${encodeURIComponent(cleanSym)}.tw&json=1&delay=0&_=${Date.now()}`;
+                const twDirectPrice = await raceValidPrice([
                     async () => {
-                        const res = await fetchWithTimeout(`https://min-api.cryptocompare.com/data/price?fsym=${encodeURIComponent(baseSym)}&tsyms=USD`, {}, 2500);
+                        const res = await fetchWithTimeout(twseUrl, {}, 1500);
                         const data = await res.json();
-                        return data && Number(data.USD) > 0 ? Number(data.USD) : null;
-                    },
-                    async () => {
-                        const res = await fetchWithTimeout(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${encodeURIComponent(baseSym)}USDT`, {}, 2500);
-                        const data = await res.json();
-                        return data && Number(data.price) > 0 ? Number(data.price) : null;
+                        const item = (data?.msgArray || []).find(m => m && (Number(m.z) > 0 || Number(m.y) > 0));
+                        if (!item) return null;
+                        const z = Number(item.z);
+                        const y = Number(item.y);
+                        return z > 0 ? z : (y > 0 ? y : null);
                     }
-                ];
+                ]);
+                if (twDirectPrice && twDirectPrice > 0) return twDirectPrice;
 
-                if (isXStock && underlyingStock) {
-                    tasks.push(() => fetchUsStockDirect(underlyingStock));
-                }
-
-                const cryptoPrice = await raceValidPrice(tasks);
-                if (cryptoPrice && cryptoPrice > 0) return cryptoPrice;
-            }
-
-            if (h.market === 'TW' || h.market === 'US') {
-                const cleanSym = h.market === 'US' ? sym.replace(/\./g, '-') : sym.replace(/\.(TW|TWO)$/i, '');
-
-                if (h.market === 'TW') {
-                    const twseUrl = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_${encodeURIComponent(cleanSym)}.tw|otc_${encodeURIComponent(cleanSym)}.tw&json=1&delay=0&_=${Date.now()}`;
-                    const twDirectPrice = await raceValidPrice([
-                        async () => {
-                            const res = await fetchWithTimeout(twseUrl, {}, 1200);
-                            const data = await res.json();
-                            const item = (data?.msgArray || []).find(m => m && (Number(m.z) > 0 || Number(m.y) > 0));
-                            if (!item) return null;
-                            const z = Number(item.z);
-                            const y = Number(item.y);
-                            return z > 0 ? z : (y > 0 ? y : null);
-                        }
-                    ]);
-                    if (twDirectPrice && twDirectPrice > 0) return twDirectPrice;
-                }
-
-                const yahooSym = h.market === 'TW' ? `${cleanSym}.TW` : cleanSym;
-                const targetUrl1 = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d`;
-                const targetUrl2 = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d`;
-
-                const tasks = [
+                const yahooSym = `${cleanSym}.TW`;
+                const targetUrl1 = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d&_=${Date.now()}`;
+                return raceValidPrice([
                     async () => {
-                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl1)}`, {}, 1500);
+                        const res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl1)}`, {}, 2200);
                         const parsed = await res.json();
                         return Number(parsed?.chart?.result?.[0]?.meta?.regularMarketPrice);
                     },
                     async () => {
-                        const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl2)}`, {}, 1800);
-                        const wrap = await res.json();
-                        const parsed = JSON.parse(wrap.contents);
+                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl1)}`, {}, 2200);
+                        const parsed = await res.json();
                         return Number(parsed?.chart?.result?.[0]?.meta?.regularMarketPrice);
                     }
-                ];
-
-                if (h.market === 'US') {
-                    tasks.push(async () => {
-                        const nasdaqUrl = `https://api.nasdaq.com/api/quote/${encodeURIComponent(cleanSym)}/info?assetclass=etf`;
-                        const resN = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(nasdaqUrl)}`, {}, 1500);
-                        const parsedN = await resN.json();
-                        const lastSale = parsedN?.data?.primaryData?.lastSalePrice;
-                        return lastSale ? Number(String(lastSale).replace(/[^0-9.]/g, '')) : null;
-                    });
-                }
-
-                const livePrice = await raceValidPrice(tasks);
-                if (livePrice && livePrice > 0) return livePrice;
-
-                if (h.market === 'US') {
-                    const usFallbackPrices = { TSMX: 34.95, SOXLX: 51.80 };
-                    if (usFallbackPrices[sym]) return usFallbackPrices[sym];
-                }
-                return null;
+                ]);
             }
 
+            // 2. 基金維持走基金淨值線路
             if (h.market === 'FUND') {
                 const isSchroderTisa = /TW000T4209C6|SCH044|A42126|98642271|施羅德.*樂活.*TISA/.test(sym);
                 const fundRichCode = isSchroderTisa ? 'SCH044' : sym;
@@ -3135,7 +3237,7 @@
                 const fundPrice = await raceValidPrice([
                     async () => {
                         const cnyesFundUrl = `https://fund.cnyes.com/detail/${encodeURIComponent(cnyesFundCode)}`;
-                        const resCf = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(cnyesFundUrl)}`, {}, 1500);
+                        const resCf = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(cnyesFundUrl)}`, {}, 2200);
                         const htmlCf = await resCf.text();
                         const mCf = htmlCf.match(/"nav"\s*:\s*([0-9]+(?:\.[0-9]+)?)/)
                             || htmlCf.match(/最新淨值[^0-9]{0,30}([0-9]+\.[0-9]{2,4})/);
@@ -3143,7 +3245,7 @@
                     },
                     async () => {
                         const targetUrl = `https://www.fundrich.com.tw/fundCenter/fundOverview/fundContent/${encodeURIComponent(fundRichCode)}`;
-                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl)}`, {}, 1500);
+                        const res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, {}, 2200);
                         const html = await res.text();
                         const navMatch = html.match(/最新淨值[^0-9]{0,20}([0-9]+\.[0-9]{2,4})/);
                         return navMatch && navMatch[1] ? Number(navMatch[1]) : null;
@@ -3152,7 +3254,46 @@
 
                 if (fundPrice && fundPrice > 0) return fundPrice;
                 if (isSchroderTisa) return 23.89;
+                return null;
             }
+
+            // 3. 加密貨幣（CRYPTO）與美股（US）統一優先走派網（Pionex）現貨報價
+            if (sym === 'USDT' || sym === 'USDC') return 1;
+
+            const baseSym = sym.replace(/(_USDT|USDT)$/i, '');
+            const rawPair = sym.includes('_') ? sym : `${baseSym}_USDT`;
+            const xStockPair = baseSym.endsWith('X') ? rawPair : `${baseSym}X_USDT`;
+
+            // 第一步：同時並行查詢派網 {代號}_USDT 與 {代號}X_USDT（例如輸入 VOO 也會自動命中派網 VOOX_USDT）
+            const pionexPrice = await raceValidPrice([
+                () => fetchFromPionexPair(rawPair),
+                ...(xStockPair !== rawPair ? [() => fetchFromPionexPair(xStockPair)] : [])
+            ]);
+            if (pionexPrice && pionexPrice > 0) return pionexPrice;
+
+            // 若是派網代幣化美股（字尾為 X，例如 CRCLX、VOOX、TSMX）且派網暫時無回傳，自動去掉字尾 X 查母股美股價
+            const fallbackUsSym = (baseSym.length >= 3 && baseSym.endsWith('X')) ? baseSym.slice(0, -1) : baseSym;
+
+            // 第二步：派網查不到時，轉查美股即時報價
+            const usPrice = await fetchUsStockDirect(fallbackUsSym);
+            if (usPrice && usPrice > 0) return usPrice;
+
+            // 第三步：若仍查無資料且為加密貨幣，最後以公開現貨行情保底
+            if (h.market === 'CRYPTO') {
+                return raceValidPrice([
+                    async () => {
+                        const res = await fetchWithTimeout(`https://min-api.cryptocompare.com/data/price?fsym=${encodeURIComponent(baseSym)}&tsyms=USD`, {}, 2200);
+                        const data = await res.json();
+                        return data && Number(data.USD) > 0 ? Number(data.USD) : null;
+                    },
+                    async () => {
+                        const res = await fetchWithTimeout(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${encodeURIComponent(baseSym)}USDT`, {}, 2200);
+                        const data = await res.json();
+                        return data && Number(data.price) > 0 ? Number(data.price) : null;
+                    }
+                ]);
+            }
+
             return null;
         }
 
