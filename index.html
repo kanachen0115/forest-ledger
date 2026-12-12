@@ -2017,7 +2017,7 @@
                                                 ${isInvest ? `<i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-forest-700 shrink-0"></i>` : ''}
                                             </div>
                                             <p class="text-[11px] text-forest-700/80 mt-0.5 break-words">
-                                                ${acc.currency !== 'TWD' ? `現金餘額 ${formatOriginalCurrency(acc.balance, acc.currency)}${acc.note || (acc.category === 'liability' && acc.billingDay) ? '・' : ''}` : ''}
+                                                ${(isInvest || acc.currency !== 'TWD') ? `現金餘額 ${formatOriginalCurrency(acc.balance, acc.currency)}${acc.note || (acc.category === 'liability' && acc.billingDay) ? '・' : ''}` : ''}
                                                 ${acc.category === 'liability' && acc.billingDay ? `結帳日 ${acc.billingDay} 號 / 繳款日 ${acc.dueDay || '-'} 號${acc.note ? '・' : ''}` : ''}
                                                 ${escapeHTML(acc.note || '')}
                                             </p>
