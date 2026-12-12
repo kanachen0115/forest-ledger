@@ -655,6 +655,7 @@
             </div>
             <form onsubmit="saveTransaction(event)" class="space-y-3.5">
                 <input type="hidden" id="txEditId" value="">
+                <input type="hidden" id="txRuleIdInput" value="">
                 <div>
                     <label class="block text-xs font-semibold text-forest-800 mb-1">帳務類型</label>
                     <select id="txTypeInput" onchange="onTxTypeChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-medium">
@@ -669,15 +670,15 @@
                 <div id="txFixedPresetWrapper" class="hidden bg-amber-100/75 border border-amber-500/35 rounded-2xl p-3 space-y-1.5">
                     <label class="block text-xs font-bold text-forest-950 flex items-center gap-1.5">
                         <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-600"></i>
-                        <span>快速帶入已設定的固定支出（選填）</span>
+                        <span>快速帶入已設定的固定支出</span>
                     </label>
                     <select id="txFixedPresetSelect" onchange="applyFixedPresetToTx()" class="w-full px-3 py-2 rounded-xl bg-linen-50 border border-linen-300 text-xs font-semibold text-forest-950">
-                        <option value="">-- 選擇已設定項目自動帶入金額與帳戶 --</option>
+                        <option value="">-- 選擇已設定項目自動帶入 --</option>
                     </select>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-forest-800 mb-1">金額（TWD）</label>
+                        <label class="block text-xs font-semibold text-forest-800 mb-1">金額</label>
                         <input type="number" id="txAmountInput" required min="1" step="any" placeholder="請輸入金額" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold text-forest-950">
                     </div>
                     <div>
@@ -696,10 +697,10 @@
                 <div id="txCryptoAssetWrapper" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-3 space-y-1.5">
                     <label class="text-xs font-bold text-sky-950 flex items-center gap-1">
                         <i data-lucide="coins" class="w-3.5 h-3.5 text-sky-600"></i>
-                        <span>指定加密貨幣直接扣款（自動換算顆數）</span>
+                        <span>指定加密貨幣直接扣款</span>
                     </label>
                     <select id="txCryptoHoldingInput" onchange="updateCryptoDeductionPreview()" class="w-full px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs font-semibold text-forest-950">
-                        <option value="">不扣加密貨幣（改扣帳戶現金餘額）</option>
+                        <option value="">不扣加密貨幣</option>
                     </select>
                     <p id="txCryptoPreviewText" class="text-[11px] text-sky-800"></p>
                 </div>
@@ -726,11 +727,11 @@
             </div>
             <form onsubmit="saveEmergencyTarget(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-forest-800 mb-1">目標總金額（TWD）</label>
+                    <label class="block text-xs font-semibold text-forest-800 mb-1">目標總金額</label>
                     <input type="number" id="emergencyTargetInput" required min="1000" step="1000" value="300000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-forest-800 mb-1.5">指定納入計算的帳戶（可複選）</label>
+                    <label class="block text-xs font-semibold text-forest-800 mb-1.5">指定納入計算的帳戶</label>
                     <div id="emergencyAccountCheckboxes" class="space-y-2 max-h-48 overflow-y-auto"></div>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-1">
@@ -779,20 +780,20 @@
                 </div>
                 <div id="accCreditCardDatesWrapper" class="hidden grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-forest-800 mb-1">結帳日（每月幾號）</label>
+                        <label class="block text-xs font-semibold text-forest-800 mb-1">結帳日</label>
                         <input type="number" id="accBillingDayInput" min="1" max="31" placeholder="例如 15" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-forest-800 mb-1">繳款日（每月幾號）</label>
+                        <label class="block text-xs font-semibold text-forest-800 mb-1">繳款日</label>
                         <input type="number" id="accDueDayInput" min="1" max="31" placeholder="例如 3" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                     </div>
                 </div>
                 <div>
-                    <label id="accBalanceLabel" class="block text-xs font-semibold text-forest-800 mb-1">現金餘額（原幣別金額）</label>
+                    <label id="accBalanceLabel" class="block text-xs font-semibold text-forest-800 mb-1">現金餘額</label>
                     <input type="number" id="accBalanceInput" required step="any" value="0" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-forest-800 mb-1">備註說明（選填）</label>
+                    <label class="block text-xs font-semibold text-forest-800 mb-1">備註說明</label>
                     <input type="text" id="accNoteInput" placeholder="例如：年支專用帳戶" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-2">
@@ -819,9 +820,9 @@
                     <div>
                         <label class="block text-xs font-semibold text-forest-800 mb-1">市場類型</label>
                         <select id="holdMarketInput" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
-                            <option value="TW">台股 / ETF (TWD)</option>
-                            <option value="US">美股 / ETF (USD)</option>
-                            <option value="CRYPTO">加密貨幣 (USD)</option>
+                            <option value="TW">台股 / ETF</option>
+                            <option value="US">美股 / ETF</option>
+                            <option value="CRYPTO">加密貨幣</option>
                             <option value="FUND">基金 / 手動淨值</option>
                         </select>
                     </div>
@@ -836,8 +837,8 @@
                         <input type="number" id="holdSharesInput" required step="any" min="0" placeholder="例如 1000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-forest-800 mb-1">目前單價（留白或 0 自動抓現價）</label>
-                        <input type="number" id="holdPriceInput" step="any" min="0" placeholder="選填，自動抓取" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
+                        <label class="block text-xs font-semibold text-forest-800 mb-1">目前單價</label>
+                        <input type="number" id="holdPriceInput" step="any" min="0" placeholder="留白或 0 自動抓現價" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-2">
@@ -866,11 +867,11 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-forest-800 mb-1">每月金額（TWD）</label>
+                        <label class="block text-xs font-semibold text-forest-800 mb-1">每月金額</label>
                         <input type="number" id="ruleAmountInput" required min="1" step="any" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-forest-800 mb-1">每月幾號（1~31）</label>
+                        <label class="block text-xs font-semibold text-forest-800 mb-1">每月幾號</label>
                         <input type="number" id="ruleDayInput" required min="1" max="31" value="5" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
                     </div>
                 </div>
@@ -878,8 +879,8 @@
                     <label class="block text-xs font-semibold text-forest-800 mb-1">繳費 / 入帳週期</label>
                     <select id="ruleCycleInput" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
                         <option value="monthly">每月一次</option>
-                        <option value="bimonthly_odd">雙月付（單數月：1、3、5、7、9、11月）</option>
-                        <option value="bimonthly_even">雙月付（雙數月：2、4、6、8、10、12月）</option>
+                        <option value="bimonthly_odd">單數月一次</option>
+                        <option value="bimonthly_even">雙數月一次</option>
                     </select>
                 </div>
                 <div>
@@ -889,10 +890,10 @@
                 <div id="ruleCryptoAssetWrapper" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-3 space-y-1.5">
                     <label class="text-xs font-bold text-sky-950 flex items-center gap-1">
                         <i data-lucide="coins" class="w-3.5 h-3.5 text-sky-600"></i>
-                        <span>指定加密貨幣直接扣款（自動換算顆數）</span>
+                        <span>指定加密貨幣直接扣款</span>
                     </label>
                     <select id="ruleCryptoHoldingInput" class="w-full px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs font-semibold text-forest-950">
-                        <option value="">不扣加密貨幣（改扣帳戶現金餘額）</option>
+                        <option value="">不扣加密貨幣</option>
                     </select>
                 </div>
                 <div id="ruleToAccountWrapper" class="hidden">
@@ -918,7 +919,7 @@
             </div>
             <form onsubmit="saveWeeklyBudget(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-forest-800 mb-1">每週生活費上限（TWD）</label>
+                    <label class="block text-xs font-semibold text-forest-800 mb-1">每週生活費上限</label>
                     <input type="number" id="weeklyBudgetInput" required min="500" step="100" value="3000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold">
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
@@ -940,7 +941,7 @@
             </div>
             <form onsubmit="saveAnnualTarget(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-forest-800 mb-1">年度大支出總目標（TWD）</label>
+                    <label class="block text-xs font-semibold text-forest-800 mb-1">年度大支出總目標</label>
                     <input type="number" id="annualTargetInput" required min="1000" step="1000" value="157000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold">
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
@@ -974,7 +975,7 @@
             <div id="aiOverBudgetAdviceBody" class="bg-linen-100 border border-linen-300 rounded-2xl p-3.5 text-xs sm:text-sm text-forest-900 leading-relaxed space-y-2.5"></div>
 
             <div class="bg-linen-100 border border-linen-300 rounded-2xl p-3 space-y-2">
-                <label class="block text-[11px] font-bold text-forest-800">跟 AI 討論這筆花費（例如：這筆是突然看醫生、下週怎麼補回來？）</label>
+                <label class="block text-[11px] font-bold text-forest-800">跟 AI 討論這筆花費</label>
                 <div class="flex gap-1.5">
                     <input type="text" id="aiOverBudgetChatInput" placeholder="輸入你的想法或問題..." class="flex-1 px-3 py-2 rounded-xl bg-linen-50 border border-linen-300 text-xs focus:outline-none focus:border-forest-800">
                     <button type="button" onclick="replyAiOverBudgetChat()" class="px-3.5 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-xs font-semibold shrink-0 transition">討論</button>
@@ -1049,6 +1050,7 @@
         let annualFilterMode = 'year';
         let expandedInvestAccounts = {};
         let expenseChartInstance = null;
+        let currentOverBudgetContext = null;
 
         function saveData(skipCloud = false) {
             appData.updatedAt = Date.now();
@@ -1526,11 +1528,9 @@
             const dismissed = new Set(appData.dismissedAlerts || []);
             const alerts = [];
 
-            // 1. 檢查上月收支月結報告是否尚未閱讀（優先放在待辦最上方）
             const prev = getPreviousMonthInfo();
             const hasUnreadReport = !isPrevMonthReportRead();
 
-            // 2. 檢查近期到期固定收支
             (appData.rules || []).forEach(r => {
                 const cycle = r.cycle || 'monthly';
                 const activeThisMonth =
@@ -1647,7 +1647,6 @@
             document.getElementById('bdInvestments').textContent = formatTWD(investTotal);
             document.getElementById('bdLiabilities').textContent = `-${formatTWD(liabilityTotal)}`;
 
-            // 生活費預算（本週）
             const wk = getWeeklyLivingStats();
             document.getElementById('weeklyRemainingAmount').textContent = formatTWD(wk.remaining);
             document.getElementById('weeklyRemainingAmount').className = wk.remaining < 0
@@ -1673,7 +1672,6 @@
                 }
             }
 
-            // 雷打不動緊急預備金
             const emgIds = Array.isArray(appData.emergencyAccountIds) ? appData.emergencyAccountIds : [];
             const emgAccounts = (appData.accounts || []).filter(a => emgIds.includes(a.id));
             const emgCurrent = emgAccounts.reduce((sum, a) => sum + getAccountTotalTWD(a), 0);
@@ -1706,7 +1704,6 @@
                 }
             }
 
-            // 年支預算與紀錄
             const annualAcc = (appData.accounts || []).find(a => a.id === appData.annualAccountId)
                 || (appData.accounts || []).find(a => a.name.includes('年支'));
             const annualBal = annualAcc ? getAccountTotalTWD(annualAcc) : 0;
@@ -1745,7 +1742,6 @@
                 }
             }
 
-            // 首頁最下方：渲染上月收支月結 AI 總結與調整建議報告
             refreshMonthlyReviewReport(false);
         }
 
@@ -1777,7 +1773,6 @@
             let fixedTotal = 0;
             let annualTotal = 0;
             let otherTotal = 0;
-            let incomeTotal = 0;
             const aiCategoryTotals = {};
 
             prevTxs.forEach(tx => {
@@ -1786,7 +1781,6 @@
                 else if (tx.type === 'fixed') fixedTotal += amt;
                 else if (tx.type === 'annual') annualTotal += amt;
                 else if (tx.type === 'other') otherTotal += amt;
-                else if (tx.type === 'income') incomeTotal += amt;
 
                 if (tx.type !== 'income' && tx.type !== 'transfer') {
                     const aiCat = classifyExpenseByAI(tx.title);
@@ -2274,22 +2268,27 @@
             const sel = document.getElementById(selectId);
             if (!sel) return;
             sel.innerHTML = (appData.accounts || []).map(a =>
-                `<option value="${a.id}" ${a.id === selectedId ? 'selected' : ''}>${escapeHTML(a.name)}（${a.currency}）</option>`
+                `<option value="${a.id}" ${a.id === selectedId ? 'selected' : ''}>${escapeHTML(a.name)}</option>`
             ).join('');
         }
 
         function openQuickTxModal(presetType = 'living') {
             document.getElementById('txEditId').value = '';
+            document.getElementById('txRuleIdInput').value = '';
             document.getElementById('txTypeInput').value = presetType;
             document.getElementById('txAmountInput').value = '';
             document.getElementById('txDateInput').value = getTodayStr();
             document.getElementById('txTitleInput').value = '';
 
+            const firstAccId = (appData.accounts && appData.accounts[0]) ? appData.accounts[0].id : '';
+            const secondAccId = (appData.accounts && appData.accounts[1]) ? appData.accounts[1].id : firstAccId;
             const defaultAcc = presetType === 'annual'
-                ? (appData.annualAccountId || 'acc_annual')
-                : 'acc_wallet';
+                ? (appData.annualAccountId || firstAccId)
+                : ((appData.accounts || []).some(a => a.id === 'acc_wallet') ? 'acc_wallet' : firstAccId);
+            const defaultToAcc = (appData.accounts || []).some(a => a.id === 'acc_emergency') ? 'acc_emergency' : secondAccId;
+
             populateAccountSelect('txAccountInput', defaultAcc);
-            populateAccountSelect('txToAccountInput', 'acc_emergency');
+            populateAccountSelect('txToAccountInput', defaultToAcc);
             document.getElementById('txAccountInput').onchange = () => populateTxCryptoOptions();
             document.getElementById('txAmountInput').oninput = () => updateCryptoDeductionPreview();
 
@@ -2315,7 +2314,7 @@
             const fixedRules = (appData.rules || []).filter(r => r.type === 'fixed');
             if (type !== 'fixed' || fixedRules.length === 0) {
                 wrap.classList.add('hidden');
-                sel.innerHTML = `<option value="">-- 選擇已設定項目自動帶入金額與帳戶 --</option>`;
+                sel.innerHTML = `<option value="">-- 選擇已設定項目自動帶入 --</option>`;
                 return;
             }
 
@@ -2332,22 +2331,17 @@
             const r = (appData.rules || []).find(item => item.id === sel.value);
             if (!r) return;
 
+            document.getElementById('txRuleIdInput').value = r.id;
             document.getElementById('txTitleInput').value = r.title || '';
             document.getElementById('txAmountInput').value = Number(r.amount) || '';
             if (r.accountId) {
                 document.getElementById('txAccountInput').value = r.accountId;
             }
-            populateTxCryptoOptions();
-            if (r.cryptoHoldingId) {
-                const cryptoSel = document.getElementById('txCryptoHoldingInput');
-                if (cryptoSel) {
-                    cryptoSel.value = r.cryptoHoldingId;
-                    updateCryptoDeductionPreview();
-                }
-            }
+            populateTxCryptoOptions(r.cryptoHoldingId || '');
+            updateCryptoDeductionPreview();
         }
 
-        function populateTxCryptoOptions() {
+        function populateTxCryptoOptions(selectedHoldId = '') {
             const accId = document.getElementById('txAccountInput').value;
             const type = document.getElementById('txTypeInput').value;
             const acc = (appData.accounts || []).find(a => a.id === accId);
@@ -2361,14 +2355,490 @@
 
             if (cryptoHoldings.length === 0 || type === 'income') {
                 wrap.classList.add('hidden');
-                sel.innerHTML = `<option value="">不扣加密貨幣（改扣帳戶現金餘額）</option>`;
+                sel.innerHTML = `<option value="">不扣加密貨幣</option>`;
                 return;
             }
 
             wrap.classList.remove('hidden');
-            sel.innerHTML = `<option value="">不扣加密貨幣（改扣帳戶現金餘額）</option>` +
+            sel.innerHTML = `<option value="">不扣加密貨幣</option>` +
                 cryptoHoldings.map(h =>
-                    `<option value="${h.id}" ${h.id === selectedHoldId ? 'selected' : ''}>${escapeHTML(h.symbol)}（現價 USD ${Number(h.price).toLocaleString('en-US', { maximumFractionDigits: 4 })}・持有 ${Number(h.shares)} 顆）</option>`
+                    `<option value="${h.id}" ${h.id === selectedHoldId ? 'selected' : ''}>${escapeHTML(h.symbol)}・持有 ${Number(h.shares)} 顆</option>`
+                ).join('');
+            updateCryptoDeductionPreview();
+        }
+
+        function updateCryptoDeductionPreview() {
+            const accId = document.getElementById('txAccountInput').value;
+            const holdId = document.getElementById('txCryptoHoldingInput').value;
+            const amtTWD = Number(document.getElementById('txAmountInput').value) || 0;
+            const preview = document.getElementById('txCryptoPreviewText');
+            if (!preview) return;
+
+            if (!holdId || amtTWD <= 0) {
+                preview.textContent = '';
+                return;
+            }
+            const acc = (appData.accounts || []).find(a => a.id === accId);
+            const h = acc && Array.isArray(acc.holdings) ? acc.holdings.find(item => item.id === holdId) : null;
+            if (!h || Number(h.price) <= 0) {
+                preview.textContent = '';
+                return;
+            }
+            const usdRate = getRateToTWD('USD');
+            const units = amtTWD / (Number(h.price) * usdRate);
+            preview.textContent = `預估扣除約 ${units.toFixed(6)} 顆 ${h.symbol}`;
+        }
+
+        function applyTransactionBalanceEffect(tx, direction = 1) {
+            const amtTWD = Number(tx.amount) || 0;
+            if (amtTWD <= 0) return;
+
+            const acc = (appData.accounts || []).find(a => a.id === tx.accountId);
+            const toAcc = (appData.accounts || []).find(a => a.id === tx.toAccountId);
+
+            if (acc) {
+                if (tx.cryptoHoldingId && acc.category === 'investment' && Array.isArray(acc.holdings)) {
+                    const h = acc.holdings.find(item => item.id === tx.cryptoHoldingId);
+                    if (h && Number(h.price) > 0) {
+                        const usdRate = getRateToTWD('USD');
+                        const units = amtTWD / (Number(h.price) * usdRate);
+                        h.shares = Math.max(0, Number(((Number(h.shares) || 0) - direction * units).toFixed(8)));
+                        if (direction === 1) {
+                            tx.cryptoUsedNote = `扣 ${units.toFixed(4)} ${h.symbol}`;
+                        }
+                        if (tx.type === 'transfer' && toAcc) {
+                            const toRate = getRateToTWD(toAcc.currency);
+                            const toDelta = amtTWD / toRate;
+                            if (toAcc.category === 'liability') toAcc.balance = Math.max(0, (Number(toAcc.balance) || 0) - direction * toDelta);
+                            else toAcc.balance = (Number(toAcc.balance) || 0) + direction * toDelta;
+                        }
+                        return;
+                    }
+                }
+
+                const rate = getRateToTWD(acc.currency);
+                const deltaOrig = amtTWD / rate;
+
+                if (tx.type === 'income') {
+                    if (acc.category === 'liability') acc.balance = Math.max(0, (Number(acc.balance) || 0) - direction * deltaOrig);
+                    else acc.balance = (Number(acc.balance) || 0) + direction * deltaOrig;
+                } else if (tx.type === 'transfer') {
+                    if (acc.category === 'liability') acc.balance = (Number(acc.balance) || 0) + direction * deltaOrig;
+                    else acc.balance = (Number(acc.balance) || 0) - direction * deltaOrig;
+
+                    if (toAcc) {
+                        const toRate = getRateToTWD(toAcc.currency);
+                        const toDelta = amtTWD / toRate;
+                        if (toAcc.category === 'liability') toAcc.balance = Math.max(0, (Number(toAcc.balance) || 0) - direction * toDelta);
+                        else toAcc.balance = (Number(toAcc.balance) || 0) + direction * toDelta;
+                    }
+                } else {
+                    if (acc.category === 'liability') acc.balance = (Number(acc.balance) || 0) + direction * deltaOrig;
+                    else acc.balance = (Number(acc.balance) || 0) - direction * deltaOrig;
+                }
+            }
+        }
+
+        function saveTransaction(event) {
+            event.preventDefault();
+            const type = document.getElementById('txTypeInput').value;
+            const amount = Number(document.getElementById('txAmountInput').value) || 0;
+            const date = document.getElementById('txDateInput').value || getTodayStr();
+            const title = document.getElementById('txTitleInput').value.trim();
+            const accountId = document.getElementById('txAccountInput').value;
+            const toAccountId = type === 'transfer' ? document.getElementById('txToAccountInput').value : '';
+            const cryptoHoldingId = document.getElementById('txCryptoHoldingInput').value || '';
+            const ruleId = document.getElementById('txRuleIdInput').value || '';
+
+            if (amount <= 0 || !title) return;
+
+            const tx = {
+                id: 'tx_' + Date.now(),
+                ruleId,
+                type,
+                amount,
+                date,
+                title,
+                accountId,
+                toAccountId,
+                cryptoHoldingId
+            };
+
+            applyTransactionBalanceEffect(tx, 1);
+            appData.transactions.unshift(tx);
+            saveData();
+            closeModal('quickTxModal');
+            renderAll();
+            showToast(`已儲存：${title}（${formatTWD(amount)}）`);
+
+            checkOverBudgetAndTriggerAI(tx);
+        }
+
+        function deleteTransaction(txId) {
+            const idx = (appData.transactions || []).findIndex(t => t.id === txId);
+            if (idx === -1) return;
+            const tx = appData.transactions[idx];
+            applyTransactionBalanceEffect(tx, -1);
+            appData.transactions.splice(idx, 1);
+            saveData();
+            renderAll();
+            showToast('已刪除紀錄並還原帳戶餘額');
+        }
+
+        // ==================== 超支即時 AI 分析與討論 ====================
+        function checkOverBudgetAndTriggerAI(tx) {
+            if (!tx || tx.type === 'income' || tx.type === 'transfer' || tx.type === 'fixed') return;
+
+            let isOver = false;
+            let categoryLabel = '';
+            let limitAmount = 0;
+            let overAmount = 0;
+            let adviceHTML = '';
+
+            if (tx.type === 'living') {
+                const wk = getWeeklyLivingStats();
+                if (wk.remaining < 0) {
+                    isOver = true;
+                    categoryLabel = '每週生活費預算';
+                    limitAmount = wk.budget;
+                    overAmount = Math.abs(wk.remaining);
+                    adviceHTML = `
+                        <p>• <strong>超支診斷</strong>：本週生活費上限為 <strong>${formatTWD(wk.budget)}</strong>，加上這筆「${escapeHTML(tx.title)}」後，本週已累計花費 <strong>${formatTWD(wk.spent)}</strong>（超支 <strong>${formatTWD(overAmount)}</strong>）。</p>
+                        <p>• <strong>不焦慮補救建議</strong>：這筆超支不會動到您的「年存專戶」與「TISA 定期定額」。建議從「本月自由金」撥補這 ${formatTWD(overAmount)}，或接下來 ${wk.daysLeft} 天改在家自煮/減少外送，下週一額度就會重新歸零計算。</p>
+                    `;
+                }
+            } else if (tx.type === 'other') {
+                const alloc = getMonthlyAllocationStats();
+                const freeLimit = Math.max(0, alloc.freeCash);
+                const monthKey = (tx.date || getTodayStr()).slice(0, 7);
+                const monthFreeSpent = (appData.transactions || [])
+                    .filter(t => t.type === 'other' && (t.date || '').startsWith(monthKey))
+                    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+                if (monthFreeSpent > freeLimit) {
+                    isOver = true;
+                    categoryLabel = '本月自由金預算';
+                    limitAmount = freeLimit;
+                    overAmount = monthFreeSpent - freeLimit;
+                    adviceHTML = `
+                        <p>• <strong>超支診斷</strong>：本月可自由運用的自由金上限約為 <strong>${formatTWD(freeLimit)}</strong>，累計自由金支出已達 <strong>${formatTWD(monthFreeSpent)}</strong>（超出 <strong>${formatTWD(overAmount)}</strong>）。</p>
+                        <p>• <strong>調整建議</strong>：若這筆「${escapeHTML(tx.title)}」屬於醫療、臨時必要開銷，請完全放心，優先照顧生活與健康！建議本月若有兼職入帳時先優先補平這 ${formatTWD(overAmount)}，再存入緊急預備金即可。</p>
+                    `;
+                }
+            } else if (tx.type === 'annual') {
+                const annualAcc = (appData.accounts || []).find(a => a.id === appData.annualAccountId)
+                    || (appData.accounts || []).find(a => a.name.includes('年支'));
+                const annualBal = annualAcc ? getAccountTotalTWD(annualAcc) : 0;
+                if (annualBal < 0) {
+                    isOver = true;
+                    categoryLabel = '年支專戶可用餘額';
+                    limitAmount = 0;
+                    overAmount = Math.abs(annualBal);
+                    adviceHTML = `
+                        <p>• <strong>超支診斷</strong>：扣除這筆「${escapeHTML(tx.title)}（${formatTWD(tx.amount)}）」後，年支專戶目前透支 <strong>${formatTWD(overAmount)}</strong>。</p>
+                        <p>• <strong>調整建議</strong>：建議從「本月自由金」或下一筆兼職收入中先撥補 ${formatTWD(overAmount)} 回年支專戶，讓年度大筆支出維持獨立專款專用。</p>
+                    `;
+                }
+            }
+
+            if (!isOver) return;
+
+            currentOverBudgetContext = {
+                tx,
+                categoryLabel,
+                limitAmount,
+                overAmount
+            };
+
+            document.getElementById('aiOverBudgetSubtitle').textContent = `「${tx.title}」已超出${categoryLabel}`;
+            document.getElementById('aiOverBudgetSummaryCard').innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span class="font-semibold text-forest-900">本次記帳金額</span>
+                    <span class="font-bold text-sm text-forest-950">${formatTWD(tx.amount)}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="font-semibold text-terracotta-600">超出預定額度</span>
+                    <span class="font-bold text-sm text-terracotta-600">+${formatTWD(overAmount)}</span>
+                </div>
+            `;
+            document.getElementById('aiOverBudgetAdviceBody').innerHTML = adviceHTML;
+            document.getElementById('aiOverBudgetChatInput').value = '';
+            const replyBox = document.getElementById('aiOverBudgetChatReply');
+            if (replyBox) {
+                replyBox.classList.add('hidden');
+                replyBox.innerHTML = '';
+            }
+
+            document.getElementById('aiOverBudgetModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function replyAiOverBudgetChat() {
+            const input = document.getElementById('aiOverBudgetChatInput');
+            const replyBox = document.getElementById('aiOverBudgetChatReply');
+            if (!input || !replyBox) return;
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            const ctx = currentOverBudgetContext;
+            const overStr = ctx ? formatTWD(ctx.overAmount) : '這筆差額';
+            let responseText = '';
+
+            if (/醫|病|看診|藥|緊急|必要|不得不/.test(msg)) {
+                responseText = `健康與緊急必要支出永遠排第一順位！既然這筆是非花不可的開銷，就不要責怪自己超支，我們只要在月底發薪或兼職入帳時，從自由金撥出 ${overStr} 補平即可，完全不影響長期理財節奏。`;
+            } else if (/補|怎麼辦|調整|省|存/.test(msg)) {
+                responseText = `幫你算好了最輕鬆的補救法：把 ${overStr} 拆成未來兩週分攤（每週少花 ${formatTWD(Math.ceil((ctx ? ctx.overAmount : 500) / 2))}），只要少喝兩杯手搖飲或少叫一次外送就能無痛補回來！`;
+            } else {
+                responseText = `收到你的想法！記帳的目的是幫我們看清金錢流向而不是限制生活，只要確保「緊急預備金」與「每月固定投資」有穩穩留下來，這 ${overStr} 的波動都在健康可控範圍內喔！`;
+            }
+
+            replyBox.innerHTML = `<strong>AI 回覆：</strong>${responseText}`;
+            replyBox.classList.remove('hidden');
+            input.value = '';
+        }
+
+        // ==================== 彈窗 2：緊急預備金設定 ====================
+        function openEmergencyTargetModal() {
+            document.getElementById('emergencyTargetInput').value = Number(appData.emergencyTarget) || 300000;
+            const box = document.getElementById('emergencyAccountCheckboxes');
+            const selectedIds = new Set(appData.emergencyAccountIds || []);
+            if (box) {
+                box.innerHTML = (appData.accounts || []).map(acc => `
+                    <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-linen-100 border border-linen-300 cursor-pointer text-xs">
+                        <span class="flex items-center gap-2 font-semibold text-forest-950">
+                            <input type="checkbox" value="${acc.id}" ${selectedIds.has(acc.id) ? 'checked' : ''} class="rounded text-forest-900">
+                            <span>${escapeHTML(acc.name)}</span>
+                        </span>
+                        <span class="font-bold text-forest-800 tabular-nums">${formatTWD(getAccountTotalTWD(acc))}</span>
+                    </label>
+                `).join('');
+            }
+            document.getElementById('emergencyTargetModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function saveEmergencyTarget(event) {
+            event.preventDefault();
+            appData.emergencyTarget = Number(document.getElementById('emergencyTargetInput').value) || 300000;
+            const checks = document.querySelectorAll('#emergencyAccountCheckboxes input[type="checkbox"]:checked');
+            appData.emergencyAccountIds = Array.from(checks).map(c => c.value);
+            saveData();
+            closeModal('emergencyTargetModal');
+            renderAll();
+            showToast('已更新緊急預備金目標設定');
+        }
+
+        // ==================== 彈窗 3：新增 / 編輯帳戶 ====================
+        function onAccCategoryChange() {
+            const cat = document.getElementById('accCategoryInput').value;
+            const isCC = cat === 'liability';
+            document.getElementById('accCreditCardDatesWrapper').classList.toggle('hidden', !isCC);
+            document.getElementById('accBalanceLabel').textContent = isCC ? '目前待繳金額' : '現金餘額';
+        }
+
+        function openAccountModal(accId = '') {
+            document.getElementById('accEditId').value = accId;
+            if (accId) {
+                const acc = (appData.accounts || []).find(a => a.id === accId);
+                if (!acc) return;
+                document.getElementById('accountModalTitle').textContent = '編輯帳戶';
+                document.getElementById('accNameInput').value = acc.name || '';
+                document.getElementById('accCategoryInput').value = acc.category || 'liquid';
+                document.getElementById('accCurrencyInput').value = acc.currency || 'TWD';
+                document.getElementById('accBalanceInput').value = Number(acc.balance) || 0;
+                document.getElementById('accBillingDayInput').value = acc.billingDay || '';
+                document.getElementById('accDueDayInput').value = acc.dueDay || '';
+                document.getElementById('accNoteInput').value = acc.note || '';
+            } else {
+                document.getElementById('accountModalTitle').textContent = '新增帳戶';
+                document.getElementById('accNameInput').value = '';
+                document.getElementById('accCategoryInput').value = 'liquid';
+                document.getElementById('accCurrencyInput').value = 'TWD';
+                document.getElementById('accBalanceInput').value = 0;
+                document.getElementById('accBillingDayInput').value = '';
+                document.getElementById('accDueDayInput').value = '';
+                document.getElementById('accNoteInput').value = '';
+            }
+            onAccCategoryChange();
+            document.getElementById('accountModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function saveAccount(event) {
+            event.preventDefault();
+            const editId = document.getElementById('accEditId').value;
+            const category = document.getElementById('accCategoryInput').value;
+            const payload = {
+                name: document.getElementById('accNameInput').value.trim(),
+                category,
+                currency: document.getElementById('accCurrencyInput').value,
+                balance: Number(document.getElementById('accBalanceInput').value) || 0,
+                billingDay: category === 'liability' ? (Number(document.getElementById('accBillingDayInput').value) || '') : '',
+                dueDay: category === 'liability' ? (Number(document.getElementById('accDueDayInput').value) || '') : '',
+                note: document.getElementById('accNoteInput').value.trim()
+            };
+
+            if (editId) {
+                const idx = (appData.accounts || []).findIndex(a => a.id === editId);
+                if (idx !== -1) {
+                    appData.accounts[idx] = { ...appData.accounts[idx], ...payload };
+                }
+            } else {
+                const newAcc = { id: 'acc_' + Date.now(), ...payload };
+                if (category === 'investment') newAcc.holdings = [];
+                appData.accounts.push(newAcc);
+            }
+            saveData();
+            closeModal('accountModal');
+            renderAll();
+            showToast(editId ? '已更新帳戶資訊' : '已新增帳戶');
+        }
+
+        function deleteAccount(accId) {
+            appData.accounts = (appData.accounts || []).filter(a => a.id !== accId);
+            saveData();
+            renderAll();
+            showToast('已刪除帳戶');
+        }
+
+        // ==================== 彈窗 4：新增 / 編輯投資標的 ====================
+        function openHoldingModal(accId, holdId = '') {
+            document.getElementById('holdAccountId').value = accId;
+            document.getElementById('holdEditId').value = holdId;
+            const acc = (appData.accounts || []).find(a => a.id === accId);
+            if (!acc) return;
+
+            if (holdId && Array.isArray(acc.holdings)) {
+                const h = acc.holdings.find(item => item.id === holdId);
+                if (!h) return;
+                document.getElementById('holdingModalTitle').textContent = '編輯投資標的';
+                document.getElementById('holdMarketInput').value = h.market || 'TW';
+                document.getElementById('holdSymbolInput').value = h.symbol || '';
+                document.getElementById('holdSharesInput').value = Number(h.shares) || 0;
+                document.getElementById('holdPriceInput').value = Number(h.price) || 0;
+            } else {
+                document.getElementById('holdingModalTitle').textContent = '新增投資標的';
+                document.getElementById('holdMarketInput').value = acc.currency === 'USD' ? 'US' : 'TW';
+                document.getElementById('holdSymbolInput').value = '';
+                document.getElementById('holdSharesInput').value = '';
+                document.getElementById('holdPriceInput').value = '';
+            }
+            document.getElementById('holdingModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        async function saveHolding(event) {
+            event.preventDefault();
+            const accId = document.getElementById('holdAccountId').value;
+            const editId = document.getElementById('holdEditId').value;
+            const acc = (appData.accounts || []).find(a => a.id === accId);
+            if (!acc) return;
+            if (!Array.isArray(acc.holdings)) acc.holdings = [];
+
+            const market = document.getElementById('holdMarketInput').value;
+            const symbol = document.getElementById('holdSymbolInput').value.trim().toUpperCase();
+            const shares = Number(document.getElementById('holdSharesInput').value) || 0;
+            let price = Number(document.getElementById('holdPriceInput').value) || 0;
+
+            const holdingObj = {
+                id: editId || ('h_' + Date.now()),
+                market,
+                symbol,
+                shares,
+                price
+            };
+
+            if (price <= 0) {
+                showToast(`正在抓取 ${symbol} 最新報價...`);
+                const fetched = await fetchSingleHoldingPrice(holdingObj);
+                if (fetched && fetched > 0) holdingObj.price = fetched;
+            }
+
+            if (editId) {
+                const idx = acc.holdings.findIndex(item => item.id === editId);
+                if (idx !== -1) acc.holdings[idx] = holdingObj;
+            } else {
+                acc.holdings.push(holdingObj);
+            }
+
+            expandedInvestAccounts[accId] = true;
+            saveData();
+            closeModal('holdingModal');
+            renderAll();
+            showToast(editId ? `已更新 ${symbol}` : `已新增 ${symbol}`);
+        }
+
+        function deleteHolding(accId, holdId) {
+            const acc = (appData.accounts || []).find(a => a.id === accId);
+            if (!acc || !Array.isArray(acc.holdings)) return;
+            acc.holdings = acc.holdings.filter(h => h.id !== holdId);
+            saveData();
+            renderAll();
+            showToast('已刪除投資標的');
+        }
+
+        // ==================== 彈窗 5：新增 / 編輯固定收支規則 ====================
+        function openRuleModal(type = 'fixed', ruleId = '') {
+            document.getElementById('ruleTypeInput').value = type;
+            document.getElementById('ruleEditId').value = ruleId;
+
+            const titleMap = {
+                income: ruleId ? '編輯固定收入' : '新增固定收入',
+                fixed: ruleId ? '編輯固定支出' : '新增固定支出',
+                transfer: ruleId ? '編輯固定投資轉帳' : '新增固定投資轉帳'
+            };
+            document.getElementById('ruleModalTitle').textContent = titleMap[type] || '新增每月固定項目';
+            document.getElementById('ruleToAccountWrapper').classList.toggle('hidden', type !== 'transfer');
+
+            const defaultFrom = (appData.accounts && appData.accounts[0]) ? appData.accounts[0].id : '';
+            const defaultTo = (appData.accounts && appData.accounts[2]) ? appData.accounts[2].id : defaultFrom;
+
+            if (ruleId) {
+                const r = (appData.rules || []).find(item => item.id === ruleId);
+                if (!r) return;
+                document.getElementById('ruleTitleInput').value = r.title || '';
+                document.getElementById('ruleAmountInput').value = Number(r.amount) || '';
+                document.getElementById('ruleDayInput').value = Number(r.day) || 5;
+                document.getElementById('ruleCycleInput').value = r.cycle || 'monthly';
+                populateAccountSelect('ruleAccountInput', r.accountId || defaultFrom);
+                populateAccountSelect('ruleToAccountInput', r.toAccountId || defaultTo);
+                populateRuleCryptoOptions(r.cryptoHoldingId || '');
+            } else {
+                document.getElementById('ruleTitleInput').value = '';
+                document.getElementById('ruleAmountInput').value = '';
+                document.getElementById('ruleDayInput').value = 5;
+                document.getElementById('ruleCycleInput').value = 'monthly';
+                populateAccountSelect('ruleAccountInput', 'acc_cathay');
+                populateAccountSelect('ruleToAccountInput', 'acc_emergency');
+                populateRuleCryptoOptions('');
+            }
+
+            document.getElementById('ruleModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function populateRuleCryptoOptions(selectedHoldId = '') {
+            const accId = document.getElementById('ruleAccountInput').value;
+            const type = document.getElementById('ruleTypeInput').value;
+            const acc = (appData.accounts || []).find(a => a.id === accId);
+            const wrap = document.getElementById('ruleCryptoAssetWrapper');
+            const sel = document.getElementById('ruleCryptoHoldingInput');
+            if (!wrap || !sel) return;
+
+            const cryptoHoldings = (acc && acc.category === 'investment' && Array.isArray(acc.holdings))
+                ? acc.holdings.filter(h => h.market === 'CRYPTO' && Number(h.price) > 0)
+                : [];
+
+            if (cryptoHoldings.length === 0 || type === 'income') {
+                wrap.classList.add('hidden');
+                sel.innerHTML = `<option value="">不扣加密貨幣</option>`;
+                return;
+            }
+
+            wrap.classList.remove('hidden');
+            sel.innerHTML = `<option value="">不扣加密貨幣</option>` +
+                cryptoHoldings.map(h =>
+                    `<option value="${h.id}" ${h.id === selectedHoldId ? 'selected' : ''}>${escapeHTML(h.symbol)}・持有 ${Number(h.shares)} 顆</option>`
                 ).join('');
         }
 
