@@ -1697,10 +1697,10 @@
 
             const netWorth = liquidTotal + savingsTotal + investTotal - liabilityTotal;
             document.getElementById('overviewNetWorth').textContent = formatTWD(netWorth);
-            document.getElementById('bdLiquidCash').textContent = formatTWD(liquidTotal);
-            document.getElementById('bdSavings').textContent = formatTWD(savingsTotal);
-            document.getElementById('bdInvestments').textContent = formatTWD(investTotal);
-            document.getElementById('bdLiabilities').textContent = `-${formatTWD(liabilityTotal)}`;
+            document.getElementById('bdLiquidCash').textContent = Math.round(liquidTotal).toLocaleString('en-US');
+            document.getElementById('bdSavings').textContent = Math.round(savingsTotal).toLocaleString('en-US');
+            document.getElementById('bdInvestments').textContent = Math.round(investTotal).toLocaleString('en-US');
+            document.getElementById('bdLiabilities').textContent = `-${Math.round(liabilityTotal).toLocaleString('en-US')}`;
 
             const wk = getWeeklyLivingStats();
             document.getElementById('weeklyRemainingAmount').textContent = formatTWD(wk.remaining);
