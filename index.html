@@ -2983,48 +2983,88 @@
             });
         }
 
+        // 共用派網（Pionex）全市場行情快取，一次連線取得所有現貨與代幣化股票價格
+        let pionexTickersCache = null;
+        let pionexTickersPromise = null;
+
+        async function getPionexTickersMap() {
+            if (pionexTickersCache) return pionexTickersCache;
+            if (pionexTickersPromise) return pionexTickersPromise;
+
+            const pionexAllUrl = 'https://api.pionex.com/api/v1/market/tickers';
+            pionexTickersPromise = (async () => {
+                const map = await raceValidPrice([
+                    async () => {
+                        const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(pionexAllUrl)}`, {}, 3500);
+                        const wrap = await res.json();
+                        const parsed = JSON.parse(wrap.contents);
+                        const list = parsed?.data?.tickers || [];
+                        if (list.length === 0) return null;
+                        const m = {};
+                        list.forEach(t => {
+                            if (t && t.symbol && Number(t.close) > 0) {
+                                m[String(t.symbol).toUpperCase()] = Number(t.close);
+                            }
+                        });
+                        pionexTickersCache = m;
+                        return Object.keys(m).length;
+                    },
+                    async () => {
+                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(pionexAllUrl)}`, {}, 3500);
+                        const parsed = await res.json();
+                        const list = parsed?.data?.tickers || [];
+                        if (list.length === 0) return null;
+                        const m = {};
+                        list.forEach(t => {
+                            if (t && t.symbol && Number(t.close) > 0) {
+                                m[String(t.symbol).toUpperCase()] = Number(t.close);
+                            }
+                        });
+                        pionexTickersCache = m;
+                        return Object.keys(m).length;
+                    }
+                ]);
+                return pionexTickersCache;
+            })().finally(() => {
+                pionexTickersPromise = null;
+            });
+
+            return pionexTickersPromise;
+        }
+
         async function fetchSingleHoldingPrice(h) {
             const sym = (h.symbol || '').trim().toUpperCase();
             if (!sym) return null;
 
-            if (h.market === 'CRYPTO') {
+            // 智慧識別：即使市場類型誤選為 US/TW，只要是常見幣種或派網 xStock (如 CRCLX/MOVE/BTC/SOL/BTC3L) 也走派網查詢
+            const isCryptoLike = h.market === 'CRYPTO' || /^(BTC|ETH|SOL|USDT|USDC|DOGE|XRP|ADA|AVAX|DOT|LINK|UNI|SUI|APT|ARB|OP|PEPE|SHIB|TON|TRX|BNB|MOVE|CRCLX|NVDAX|TSLAX|AAPLX|MSTRX|COINX|HOODX|METAX|GOOGLX|AMZNX|MSFTX|QQQX|SPYX)(3L|3S|2L|2S|5L|5S)?(_USDT|USDT)?$/.test(sym);
+
+            if (isCryptoLike) {
                 if (sym === 'USDT' || sym === 'USDC') return 1;
 
-                // 全站所有加密貨幣統一採用派網（Pionex）現貨公開行情 API
                 const baseSym = sym.replace(/(_USDT|USDT)$/i, '');
-                const pionexCandidates = sym.includes('_') ? [sym] : [`${baseSym}_USDT`, `${baseSym.replace(/X$/, '')}X_USDT`];
+                const candidates = sym.includes('_') ? [sym] : [`${baseSym}_USDT`];
 
-                const pionexSpotUrl = `https://api.pionex.com/api/v1/market/tickers?symbol=${encodeURIComponent(pionexCandidates[0])}`;
-                const pionexAllUrl = `https://api.pionex.com/api/v1/market/tickers`;
-
-                const extractPionexPrice = (json) => {
-                    const list = json?.data?.tickers || [];
-                    for (const pair of pionexCandidates) {
-                        const found = list.find(t => String(t.symbol || '').toUpperCase() === pair);
-                        if (found && Number(found.close) > 0) return Number(found.close);
+                // 1. 優先從派網全市場快取地圖一次查詢（最快且不會重複打 API）
+                const tickersMap = await getPionexTickersMap();
+                if (tickersMap) {
+                    for (const pair of candidates) {
+                        if (tickersMap[pair] && tickersMap[pair] > 0) return tickersMap[pair];
                     }
-                    return (list[0] && Number(list[0].close) > 0) ? Number(list[0].close) : null;
-                };
+                }
 
-                return await raceValidPrice([
+                // 2. 若快取未命中，改用單筆交易對透過 allorigins 查詢
+                const spotUrl = `https://api.pionex.com/api/v1/market/tickers?symbol=${encodeURIComponent(candidates[0])}`;
+                const singlePrice = await raceValidPrice([
                     async () => {
-                        const res = await fetchWithTimeout(pionexSpotUrl, {}, 2500);
-                        return extractPionexPrice(await res.json());
-                    },
-                    async () => {
-                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(pionexSpotUrl)}`, {}, 3000);
-                        return extractPionexPrice(await res.json());
-                    },
-                    async () => {
-                        const res = await fetchWithTimeout(pionexAllUrl, {}, 3000);
-                        const list = (await res.json())?.data?.tickers || [];
-                        for (const pair of pionexCandidates) {
-                            const found = list.find(t => String(t.symbol || '').toUpperCase() === pair);
-                            if (found && Number(found.close) > 0) return Number(found.close);
-                        }
-                        return null;
+                        const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(spotUrl)}`, {}, 3000);
+                        const wrap = await res.json();
+                        const parsed = JSON.parse(wrap.contents);
+                        const item = (parsed?.data?.tickers || [])[0];
+                        return item && Number(item.close) > 0 ? Number(item.close) : null;
                     }
                 ]);
+                if (singlePrice && singlePrice > 0) return singlePrice;
             }
 
             if (h.market === 'TW' || h.market === 'US') {
@@ -3121,6 +3161,9 @@
             if (btn) btn.disabled = true;
             if (icon) icon.classList.add('animate-spin');
             if (statusEl) statusEl.textContent = '極速並行同步中...';
+
+            // 每次同步前清空派網行情快取，確保抓到當下最新價格
+            pionexTickersCache = null;
 
             try {
                 const fxPromise = (async () => {
