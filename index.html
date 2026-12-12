@@ -2990,41 +2990,39 @@
             if (h.market === 'CRYPTO') {
                 if (sym === 'USDT' || sym === 'USDC') return 1;
 
-                // 派網（Pionex）現貨單筆 + 全市場交易對自動比對（支援 BTC、MOVE、CRCLX 等代幣化美股與槓桿代幣）
-                const candidates = sym.includes('_') ? [sym] : [`${sym}_USDT`, `${sym.replace(/X$/, '')}X_USDT`];
-                const spotTickerUrl = `https://api.pionex.com/api/v1/market/tickers?symbol=${encodeURIComponent(candidates[0])}`;
-                const allTickersUrl = `https://api.pionex.com/api/v1/market/tickers`;
+                // 全站所有加密貨幣統一採用派網（Pionex）現貨公開行情 API
+                const baseSym = sym.replace(/(_USDT|USDT)$/i, '');
+                const pionexCandidates = sym.includes('_') ? [sym] : [`${baseSym}_USDT`, `${baseSym.replace(/X$/, '')}X_USDT`];
 
-                const extractSpotPrice = (json) => {
+                const pionexSpotUrl = `https://api.pionex.com/api/v1/market/tickers?symbol=${encodeURIComponent(pionexCandidates[0])}`;
+                const pionexAllUrl = `https://api.pionex.com/api/v1/market/tickers`;
+
+                const extractPionexPrice = (json) => {
                     const list = json?.data?.tickers || [];
-                    for (const pair of candidates) {
+                    for (const pair of pionexCandidates) {
                         const found = list.find(t => String(t.symbol || '').toUpperCase() === pair);
                         if (found && Number(found.close) > 0) return Number(found.close);
                     }
                     return (list[0] && Number(list[0].close) > 0) ? Number(list[0].close) : null;
                 };
 
-                const extractFromAll = (json) => {
-                    const list = json?.data?.tickers || [];
-                    for (const pair of candidates) {
-                        const found = list.find(t => String(t.symbol || '').toUpperCase() === pair);
-                        if (found && Number(found.close) > 0) return Number(found.close);
-                    }
-                    return null;
-                };
-
                 return await raceValidPrice([
                     async () => {
-                        const res = await fetchWithTimeout(spotTickerUrl, {}, 3000);
-                        return extractSpotPrice(await res.json());
+                        const res = await fetchWithTimeout(pionexSpotUrl, {}, 2500);
+                        return extractPionexPrice(await res.json());
                     },
                     async () => {
-                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(spotTickerUrl)}`, {}, 3500);
-                        return extractSpotPrice(await res.json());
+                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(pionexSpotUrl)}`, {}, 3000);
+                        return extractPionexPrice(await res.json());
                     },
                     async () => {
-                        const res = await fetchWithTimeout(allTickersUrl, {}, 3500);
-                        return extractFromAll(await res.json());
+                        const res = await fetchWithTimeout(pionexAllUrl, {}, 3000);
+                        const list = (await res.json())?.data?.tickers || [];
+                        for (const pair of pionexCandidates) {
+                            const found = list.find(t => String(t.symbol || '').toUpperCase() === pair);
+                            if (found && Number(found.close) > 0) return Number(found.close);
+                        }
+                        return null;
                     }
                 ]);
             }
