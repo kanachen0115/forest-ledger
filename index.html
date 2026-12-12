@@ -2978,6 +2978,7 @@
         // 共用派網（Pionex）單筆與多代理極速賽跑查詢
         async function fetchFromPionexPair(pair) {
             const spotUrl = `https://api.pionex.com/api/v1/market/tickers?symbol=${encodeURIComponent(pair)}`;
+            const allUrl = `https://api.pionex.com/api/v1/market/tickers`;
             return raceValidPrice([
                 async () => {
                     const res = await fetchWithTimeout(spotUrl, {}, 2000);
@@ -2998,11 +2999,37 @@
                     return item && Number(item.close) > 0 ? Number(item.close) : null;
                 },
                 async () => {
-                    const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(spotUrl)}`, {}, 3500);
+                    const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(allUrl)}`, {}, 3500);
                     const wrap = await res.json();
                     const parsed = JSON.parse(wrap.contents);
-                    const item = (parsed?.data?.tickers || [])[0];
+                    const item = (parsed?.data?.tickers || []).find(t => t && t.symbol === pair);
                     return item && Number(item.close) > 0 ? Number(item.close) : null;
+                }
+            ]);
+        }
+
+        async function fetchUsStockDirect(usSym) {
+            const cleanSym = usSym.replace(/\./g, '-');
+            const targetUrl1 = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(cleanSym)}?interval=1d&range=1d`;
+            const targetUrl2 = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(cleanSym)}?interval=1d&range=1d`;
+            return raceValidPrice([
+                async () => {
+                    const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl1)}`, {}, 2500);
+                    const parsed = await res.json();
+                    return Number(parsed?.chart?.result?.[0]?.meta?.regularMarketPrice);
+                },
+                async () => {
+                    const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl2)}`, {}, 2500);
+                    const wrap = await res.json();
+                    const parsed = JSON.parse(wrap.contents);
+                    return Number(parsed?.chart?.result?.[0]?.meta?.regularMarketPrice);
+                },
+                async () => {
+                    const nasdaqUrl = `https://api.nasdaq.com/api/quote/${encodeURIComponent(cleanSym)}/info?assetclass=stocks`;
+                    const resN = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(nasdaqUrl)}`, {}, 2500);
+                    const parsedN = await resN.json();
+                    const lastSale = parsedN?.data?.primaryData?.lastSalePrice;
+                    return lastSale ? Number(String(lastSale).replace(/[^0-9.]/g, '')) : null;
                 }
             ]);
         }
@@ -3018,11 +3045,12 @@
 
                 const baseSym = sym.replace(/(_USDT|USDT)$/i, '');
                 const pair = sym.includes('_') ? sym : `${baseSym}_USDT`;
+                const isXStock = /^(CRCLX|NVDAX|TSLAX|AAPLX|MSTRX|COINX|HOODX|METAX|GOOGLX|AMZNX|MSFTX|QQQX|SPYX)$/.test(baseSym);
+                const underlyingStock = isXStock ? baseSym.slice(0, -1) : '';
 
-                const cryptoPrice = await raceValidPrice([
+                const tasks = [
                     () => fetchFromPionexPair(pair),
                     async () => {
-                        // 免代理原生 CORS 備援行情（確保主流幣與 MOVE 等 100% 不受代理影響）
                         const res = await fetchWithTimeout(`https://min-api.cryptocompare.com/data/price?fsym=${encodeURIComponent(baseSym)}&tsyms=USD`, {}, 2500);
                         const data = await res.json();
                         return data && Number(data.USD) > 0 ? Number(data.USD) : null;
@@ -3032,7 +3060,13 @@
                         const data = await res.json();
                         return data && Number(data.price) > 0 ? Number(data.price) : null;
                     }
-                ]);
+                ];
+
+                if (isXStock && underlyingStock) {
+                    tasks.push(() => fetchUsStockDirect(underlyingStock));
+                }
+
+                const cryptoPrice = await raceValidPrice(tasks);
                 if (cryptoPrice && cryptoPrice > 0) return cryptoPrice;
             }
 
