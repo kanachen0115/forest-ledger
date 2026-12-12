@@ -87,11 +87,11 @@
     <header class="sticky top-0 z-30 bg-linen-50/90 backdrop-blur-md border-b border-linen-300/80">
         <div class="max-w-4xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-2xl bg-forest-900 text-linen-50 flex items-center justify-center shadow-xs shrink-0">
-                    <i data-lucide="sprout" class="w-5 h-5 text-amber-400"></i>
+                <div class="w-9 h-9 rounded-2xl bg-forest-900 text-amber-400 flex items-center justify-center shrink-0 shadow-xs">
+                    <i data-lucide="sprout" class="w-5 h-5"></i>
                 </div>
                 <div class="min-w-0">
-                    <h1 class="text-base sm:text-lg font-bold text-forest-950 tracking-tight truncate">森活帳本</h1>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-forest-950 truncate">森活帳本</h1>
                     <p id="headerSyncStatus" class="text-[11px] text-forest-700/80 truncate">USD 32.50・準備就緒</p>
                 </div>
             </div>
@@ -161,22 +161,22 @@
                     </button>
                 </div>
 
-                <div id="netWorthBreakdown" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-forest-800/90 text-xs">
-                    <div class="bg-forest-900/80 rounded-2xl p-3 border border-forest-800">
-                        <span class="text-linen-300/75">流動資產</span>
-                        <p id="bdLiquidCash" class="font-bold text-sm text-linen-50 mt-0.5 tabular-nums whitespace-nowrap">NT$ 0</p>
+                <div id="netWorthBreakdown" class="grid grid-cols-4 gap-1.5 sm:gap-2.5 pt-3 border-t border-forest-800/90 text-xs">
+                    <div class="bg-forest-900/80 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-forest-800 min-w-0">
+                        <span class="text-[10px] sm:text-xs text-linen-300/75 block truncate">流動資產</span>
+                        <p id="bdLiquidCash" class="font-bold text-[11px] sm:text-sm text-linen-50 mt-0.5 tabular-nums truncate">NT$ 0</p>
                     </div>
-                    <div class="bg-forest-900/80 rounded-2xl p-3 border border-forest-800">
-                        <span class="text-linen-300/75">儲蓄資產</span>
-                        <p id="bdSavings" class="font-bold text-sm text-amber-400 mt-0.5 tabular-nums whitespace-nowrap">NT$ 0</p>
+                    <div class="bg-forest-900/80 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-forest-800 min-w-0">
+                        <span class="text-[10px] sm:text-xs text-linen-300/75 block truncate">儲蓄資產</span>
+                        <p id="bdSavings" class="font-bold text-[11px] sm:text-sm text-amber-400 mt-0.5 tabular-nums truncate">NT$ 0</p>
                     </div>
-                    <div class="bg-forest-900/80 rounded-2xl p-3 border border-forest-800">
-                        <span class="text-linen-300/75">投資帳戶</span>
-                        <p id="bdInvestments" class="font-bold text-sm text-sky-300 mt-0.5 tabular-nums whitespace-nowrap">NT$ 0</p>
+                    <div class="bg-forest-900/80 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-forest-800 min-w-0">
+                        <span class="text-[10px] sm:text-xs text-linen-300/75 block truncate">投資帳戶</span>
+                        <p id="bdInvestments" class="font-bold text-[11px] sm:text-sm text-sky-300 mt-0.5 tabular-nums truncate">NT$ 0</p>
                     </div>
-                    <div class="bg-forest-900/80 rounded-2xl p-3 border border-forest-800">
-                        <span class="text-linen-300/75">負債帳戶</span>
-                        <p id="bdLiabilities" class="font-bold text-sm text-terracotta-500 mt-0.5 tabular-nums whitespace-nowrap">-NT$ 0</p>
+                    <div class="bg-forest-900/80 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-forest-800 min-w-0">
+                        <span class="text-[10px] sm:text-xs text-linen-300/75 block truncate">負債帳戶</span>
+                        <p id="bdLiabilities" class="font-bold text-[11px] sm:text-sm text-terracotta-500 mt-0.5 tabular-nums truncate">-NT$ 0</p>
                     </div>
                 </div>
             </div>
@@ -358,7 +358,7 @@
                 </div>
 
                 <!-- 上月四大支出快覽 -->
-                <div id="monthlyReviewStatsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+                <div id="monthlyReviewStatsGrid" class="grid grid-cols-4 gap-1.5 sm:gap-2 text-xs"></div>
 
                 <!-- AI 自動歸類與改進建議內容 -->
                 <div id="monthlyReviewBody" class="bg-linen-50 rounded-2xl p-3.5 sm:p-4 border border-linen-300/80 text-xs sm:text-sm text-forest-900 leading-relaxed space-y-2.5"></div>
@@ -412,26 +412,26 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-                <div class="bg-linen-100 rounded-2xl p-3.5 border border-linen-300">
-                    <p class="text-[11px] sm:text-xs font-semibold text-forest-700">1. 固定收入</p>
-                    <p id="cardBucketIncome" class="text-base sm:text-lg font-bold text-forest-950 mt-1 tabular-nums whitespace-nowrap">NT$ 0</p>
-                    <p class="text-[11px] text-forest-700/75 mt-1">薪資與固定入帳</p>
+            <div class="grid grid-cols-4 gap-1.5 sm:gap-3">
+                <div class="bg-linen-100 rounded-xl sm:rounded-2xl p-2 sm:p-3.5 border border-linen-300 min-w-0">
+                    <p class="text-[10px] sm:text-xs font-semibold text-forest-700 truncate">1. 固定收入</p>
+                    <p id="cardBucketIncome" class="text-[11px] sm:text-lg font-bold text-forest-950 mt-0.5 sm:mt-1 tabular-nums truncate">NT$ 0</p>
+                    <p class="hidden sm:block text-[11px] text-forest-700/75 mt-1">薪資與固定入帳</p>
                 </div>
-                <div class="bg-linen-100 rounded-2xl p-3.5 border border-linen-300">
-                    <p class="text-[11px] sm:text-xs font-semibold text-terracotta-600">2. 固定支出</p>
-                    <p id="cardBucketFixed" class="text-base sm:text-lg font-bold text-forest-950 mt-1 tabular-nums whitespace-nowrap">NT$ 0</p>
-                    <p class="text-[11px] text-forest-700/75 mt-1">睜開眼就要付的錢</p>
+                <div class="bg-linen-100 rounded-xl sm:rounded-2xl p-2 sm:p-3.5 border border-linen-300 min-w-0">
+                    <p class="text-[10px] sm:text-xs font-semibold text-terracotta-600 truncate">2. 固定支出</p>
+                    <p id="cardBucketFixed" class="text-[11px] sm:text-lg font-bold text-forest-950 mt-0.5 sm:mt-1 tabular-nums truncate">NT$ 0</p>
+                    <p class="hidden sm:block text-[11px] text-forest-700/75 mt-1">睜開眼就要付的錢</p>
                 </div>
-                <div class="bg-linen-100 rounded-2xl p-3.5 border border-linen-300">
-                    <p class="text-[11px] sm:text-xs font-semibold text-amber-600">3. 生活支出</p>
-                    <p id="cardBucketLiving" class="text-base sm:text-lg font-bold text-forest-950 mt-1 tabular-nums whitespace-nowrap">NT$ 15,000</p>
-                    <p id="cardBucketLivingSub" class="text-[11px] text-forest-700/75 mt-1">每星期 3,000</p>
+                <div class="bg-linen-100 rounded-xl sm:rounded-2xl p-2 sm:p-3.5 border border-linen-300 min-w-0">
+                    <p class="text-[10px] sm:text-xs font-semibold text-amber-600 truncate">3. 生活支出</p>
+                    <p id="cardBucketLiving" class="text-[11px] sm:text-lg font-bold text-forest-950 mt-0.5 sm:mt-1 tabular-nums truncate">NT$ 15,000</p>
+                    <p id="cardBucketLivingSub" class="hidden sm:block text-[11px] text-forest-700/75 mt-1">每星期 3,000</p>
                 </div>
-                <div class="bg-linen-100 rounded-2xl p-3.5 border border-linen-300">
-                    <p class="text-[11px] sm:text-xs font-semibold text-sky-600">4. 固定投資(轉帳)</p>
-                    <p id="cardBucketInvest" class="text-base sm:text-lg font-bold text-forest-950 mt-1 tabular-nums whitespace-nowrap">NT$ 0</p>
-                    <p class="text-[11px] text-forest-700/75 mt-1">專戶與定期定額</p>
+                <div class="bg-linen-100 rounded-xl sm:rounded-2xl p-2 sm:p-3.5 border border-linen-300 min-w-0">
+                    <p class="text-[10px] sm:text-xs font-semibold text-sky-600 truncate">4. 固定投資</p>
+                    <p id="cardBucketInvest" class="text-[11px] sm:text-lg font-bold text-forest-950 mt-0.5 sm:mt-1 tabular-nums truncate">NT$ 0</p>
+                    <p class="hidden sm:block text-[11px] text-forest-700/75 mt-1">定期定額與儲蓄轉帳</p>
                 </div>
             </div>
 
@@ -473,13 +473,13 @@
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
                 <div class="space-y-1">
                     <div class="flex items-center justify-between gap-2">
-                        <h3 class="text-[15px] sm:text-base font-bold text-forest-950 whitespace-nowrap">4. 固定投資（轉帳）</h3>
+                        <h3 class="text-[15px] sm:text-base font-bold text-forest-950 whitespace-nowrap">4. 固定投資</h3>
                         <button type="button" onclick="openRuleModal('transfer')" class="px-3 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-xs font-semibold flex items-center gap-1 shrink-0 transition">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                             <span>新增轉帳</span>
                         </button>
                     </div>
-                    <p class="text-xs text-forest-700/80">每月自動撥入投資戶、預備金或年支專戶的固定金額</p>
+                    <p class="text-xs text-forest-700/80">每月自動撥入緊急預備金、年支或投資戶的固定轉帳</p>
                 </div>
                 <div id="fixedTransferList" class="space-y-2"></div>
             </div>
@@ -558,22 +558,22 @@
                     </div>
                     <button type="button" onclick="refreshAllRatesAndPrices(true)" class="px-3 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-xs font-semibold transition">立即更新</button>
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                    <div class="bg-linen-50 p-3 rounded-xl border border-linen-200">
-                        <span class="text-forest-700/75">美元 USD</span>
-                        <p id="rateUSD" class="font-bold text-sm text-forest-950 mt-0.5 tabular-nums whitespace-nowrap">32.5000</p>
+                <div class="grid grid-cols-4 gap-1.5 sm:gap-2.5 text-xs">
+                    <div class="bg-linen-50 p-2 sm:p-3 rounded-xl border border-linen-200 min-w-0">
+                        <span class="text-[10px] sm:text-xs text-forest-700/75 block truncate">美元 USD</span>
+                        <p id="rateUSD" class="font-bold text-xs sm:text-sm text-forest-950 mt-0.5 tabular-nums truncate">32.5000</p>
                     </div>
-                    <div class="bg-linen-50 p-3 rounded-xl border border-linen-200">
-                        <span class="text-forest-700/75">日圓 JPY</span>
-                        <p id="rateJPY" class="font-bold text-sm text-forest-950 mt-0.5 tabular-nums whitespace-nowrap">0.2150</p>
+                    <div class="bg-linen-50 p-2 sm:p-3 rounded-xl border border-linen-200 min-w-0">
+                        <span class="text-[10px] sm:text-xs text-forest-700/75 block truncate">日圓 JPY</span>
+                        <p id="rateJPY" class="font-bold text-xs sm:text-sm text-forest-950 mt-0.5 tabular-nums truncate">0.2150</p>
                     </div>
-                    <div class="bg-linen-50 p-3 rounded-xl border border-linen-200">
-                        <span class="text-forest-700/75">歐元 EUR</span>
-                        <p id="rateEUR" class="font-bold text-sm text-forest-950 mt-0.5 tabular-nums whitespace-nowrap">35.2000</p>
+                    <div class="bg-linen-50 p-2 sm:p-3 rounded-xl border border-linen-200 min-w-0">
+                        <span class="text-[10px] sm:text-xs text-forest-700/75 block truncate">歐元 EUR</span>
+                        <p id="rateEUR" class="font-bold text-xs sm:text-sm text-forest-950 mt-0.5 tabular-nums truncate">35.2000</p>
                     </div>
-                    <div class="bg-linen-50 p-3 rounded-xl border border-linen-200">
-                        <span class="text-forest-700/75">人民幣 CNY</span>
-                        <p id="rateCNY" class="font-bold text-sm text-forest-950 mt-0.5 tabular-nums whitespace-nowrap">4.4800</p>
+                    <div class="bg-linen-50 p-2 sm:p-3 rounded-xl border border-linen-200 min-w-0">
+                        <span class="text-[10px] sm:text-xs text-forest-700/75 block truncate">人民幣 CNY</span>
+                        <p id="rateCNY" class="font-bold text-xs sm:text-sm text-forest-950 mt-0.5 tabular-nums truncate">4.4800</p>
                     </div>
                 </div>
             </div>
@@ -828,17 +828,17 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-forest-800 mb-1">代號 / 名稱</label>
-                        <input type="text" id="holdSymbolInput" required placeholder="例如 0050、VOO、TW000T4209C6" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm uppercase">
+                        <input type="text" id="holdSymbolInput" required placeholder="例如：006208、VOO、BTC" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm uppercase">
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-forest-800 mb-1">持有股數 / 單位數</label>
-                        <input type="number" id="holdSharesInput" required step="any" placeholder="例如 1000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
+                        <label class="block text-xs font-semibold text-forest-800 mb-1">持有股數 / 單位</label>
+                        <input type="number" id="holdSharesInput" required step="any" placeholder="例如：1000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-forest-800 mb-1">目前單價</label>
-                        <input type="number" id="holdPriceInput" step="any" value="0" placeholder="0 或留白自動抓現價" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
+                        <input type="number" id="holdPriceInput" step="any" value="0" placeholder="填 0 自動抓現價" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-2">
@@ -1790,21 +1790,21 @@
 
             if (statsGrid) {
                 statsGrid.innerHTML = `
-                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200">
-                        <span class="text-[11px] text-forest-700/80">上月生活支出</span>
-                        <p class="font-bold text-sm text-forest-950 mt-0.5 tabular-nums">${formatTWD(livingTotal)}</p>
+                    <div class="bg-linen-50 p-2 sm:p-2.5 rounded-xl border border-linen-200 min-w-0">
+                        <span class="text-[10px] sm:text-[11px] text-forest-700/80 block truncate">上月生活支出</span>
+                        <p class="font-bold text-[11px] sm:text-sm text-forest-950 mt-0.5 tabular-nums truncate">${formatTWD(livingTotal)}</p>
                     </div>
-                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200">
-                        <span class="text-[11px] text-forest-700/80">上月自由金支出</span>
-                        <p class="font-bold text-sm text-sky-700 mt-0.5 tabular-nums">${formatTWD(otherTotal)}</p>
+                    <div class="bg-linen-50 p-2 sm:p-2.5 rounded-xl border border-linen-200 min-w-0">
+                        <span class="text-[10px] sm:text-[11px] text-forest-700/80 block truncate">上月自由金</span>
+                        <p class="font-bold text-[11px] sm:text-sm text-sky-700 mt-0.5 tabular-nums truncate">${formatTWD(otherTotal)}</p>
                     </div>
-                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200">
-                        <span class="text-[11px] text-forest-700/80">上月固定支出</span>
-                        <p class="font-bold text-sm text-terracotta-600 mt-0.5 tabular-nums">${formatTWD(fixedTotal)}</p>
+                    <div class="bg-linen-50 p-2 sm:p-2.5 rounded-xl border border-linen-200 min-w-0">
+                        <span class="text-[10px] sm:text-[11px] text-forest-700/80 block truncate">上月固定支出</span>
+                        <p class="font-bold text-[11px] sm:text-sm text-terracotta-600 mt-0.5 tabular-nums truncate">${formatTWD(fixedTotal)}</p>
                     </div>
-                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200">
-                        <span class="text-[11px] text-forest-700/80">上月年支出</span>
-                        <p class="font-bold text-sm text-forest-800 mt-0.5 tabular-nums">${formatTWD(annualTotal)}</p>
+                    <div class="bg-linen-50 p-2 sm:p-2.5 rounded-xl border border-linen-200 min-w-0">
+                        <span class="text-[10px] sm:text-[11px] text-forest-700/80 block truncate">上月年支出</span>
+                        <p class="font-bold text-[11px] sm:text-sm text-forest-800 mt-0.5 tabular-nums truncate">${formatTWD(annualTotal)}</p>
                     </div>
                 `;
             }
@@ -2065,8 +2065,10 @@
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center justify-between sm:justify-start gap-1.5">
-                                    <span class="px-2 py-0.5 rounded-md bg-linen-200 text-forest-900 font-semibold shrink-0">${cycleText} ${r.day} 號</span>
-                                    <span class="hidden sm:inline font-bold text-sm text-forest-950 break-words">${escapeHTML(r.title)}</span>
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="px-2 py-0.5 rounded-md bg-linen-200 text-forest-900 font-semibold shrink-0">${cycleText} ${r.day} 號</span>
+                                        <span class="hidden sm:inline font-bold text-sm text-forest-950 break-words">${escapeHTML(r.title)}</span>
+                                    </div>
                                     <div class="flex sm:hidden items-center gap-1 shrink-0">
                                         <button type="button" onclick="openRuleModal('${type}', '${r.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-800">
                                             <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
