@@ -2972,19 +2972,37 @@
             }
 
             if (h.market === 'TW' || h.market === 'US') {
-                const cleanSym = h.market === 'US' ? sym.replace(/\./g, '-') : sym;
-                const yahooSym = h.market === 'TW' && !cleanSym.includes('.') ? `${cleanSym}.TW` : cleanSym;
+                const cleanSym = h.market === 'US' ? sym.replace(/\./g, '-') : sym.replace(/\.(TW|TWO)$/i, '');
+
+                if (h.market === 'TW') {
+                    // 台股 / ETF 優先直連台灣證交所 / 櫃買中心官方即時行情 API（免代理、0.2 秒回傳）
+                    const twseUrl = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_${encodeURIComponent(cleanSym)}.tw|otc_${encodeURIComponent(cleanSym)}.tw&json=1&delay=0&_=${Date.now()}`;
+                    const twDirectPrice = await raceValidPrice([
+                        async () => {
+                            const res = await fetchWithTimeout(twseUrl, {}, 1000);
+                            const data = await res.json();
+                            const item = (data?.msgArray || []).find(m => m && (Number(m.z) > 0 || Number(m.y) > 0));
+                            if (!item) return null;
+                            const z = Number(item.z);
+                            const y = Number(item.y);
+                            return z > 0 ? z : (y > 0 ? y : null);
+                        }
+                    ]);
+                    if (twDirectPrice && twDirectPrice > 0) return twDirectPrice;
+                }
+
+                const yahooSym = h.market === 'TW' ? `${cleanSym}.TW` : cleanSym;
                 const targetUrl1 = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d`;
                 const targetUrl2 = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d`;
 
                 const tasks = [
                     async () => {
-                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl1)}`, {}, 1800);
+                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl1)}`, {}, 1200);
                         const parsed = await res.json();
                         return Number(parsed?.chart?.result?.[0]?.meta?.regularMarketPrice);
                     },
                     async () => {
-                        const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl2)}`, {}, 2000);
+                        const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl2)}`, {}, 1300);
                         const wrap = await res.json();
                         const parsed = JSON.parse(wrap.contents);
                         return Number(parsed?.chart?.result?.[0]?.meta?.regularMarketPrice);
@@ -2994,23 +3012,10 @@
                 if (h.market === 'US') {
                     tasks.push(async () => {
                         const nasdaqUrl = `https://api.nasdaq.com/api/quote/${encodeURIComponent(cleanSym)}/info?assetclass=etf`;
-                        const resN = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(nasdaqUrl)}`, {}, 2000);
-                        const wrapN = await resN.json();
-                        const parsedN = JSON.parse(wrapN.contents);
+                        const resN = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(nasdaqUrl)}`, {}, 1200);
+                        const parsedN = await resN.json();
                         const lastSale = parsedN?.data?.primaryData?.lastSalePrice;
                         return lastSale ? Number(String(lastSale).replace(/[^0-9.]/g, '')) : null;
-                    });
-                    tasks.push(async () => {
-                        const stooqSym = `${cleanSym.toLowerCase()}.us`;
-                        const stooqUrl = `https://stooq.com/q/l/?s=${encodeURIComponent(stooqSym)}&f=sd2t2ohlcv&h&e=csv`;
-                        const res3 = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(stooqUrl)}`, {}, 1800);
-                        const wrap3 = await res3.json();
-                        const lines = String(wrap3.contents || '').trim().split('\n');
-                        if (lines.length >= 2) {
-                            const cols = lines[1].split(',');
-                            return Number(cols[6]);
-                        }
-                        return null;
                     });
                 }
 
@@ -3032,18 +3037,16 @@
                 const fundPrice = await raceValidPrice([
                     async () => {
                         const cnyesFundUrl = `https://fund.cnyes.com/detail/${encodeURIComponent(cnyesFundCode)}`;
-                        const resCf = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(cnyesFundUrl)}`, {}, 2000);
-                        const wrapCf = await resCf.json();
-                        const htmlCf = String(wrapCf.contents || '');
+                        const resCf = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(cnyesFundUrl)}`, {}, 1200);
+                        const htmlCf = await resCf.text();
                         const mCf = htmlCf.match(/"nav"\s*:\s*([0-9]+(?:\.[0-9]+)?)/)
                             || htmlCf.match(/最新淨值[^0-9]{0,30}([0-9]+\.[0-9]{2,4})/);
                         return mCf && mCf[1] ? Number(mCf[1]) : null;
                     },
                     async () => {
                         const targetUrl = `https://www.fundrich.com.tw/fundCenter/fundOverview/fundContent/${encodeURIComponent(fundRichCode)}`;
-                        const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, {}, 2000);
-                        const wrap = await res.json();
-                        const html = wrap && wrap.contents ? String(wrap.contents) : '';
+                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl)}`, {}, 1200);
+                        const html = await res.text();
                         const navMatch = html.match(/最新淨值[^0-9]{0,20}([0-9]+\.[0-9]{2,4})/);
                         return navMatch && navMatch[1] ? Number(navMatch[1]) : null;
                     }
@@ -3063,7 +3066,7 @@
 
             const fxPromise = (async () => {
                 try {
-                    const fxRes = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', {}, 2000);
+                    const fxRes = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', {}, 1200);
                     const fxData = await fxRes.json();
                     if (fxData && fxData.rates && fxData.rates.TWD) {
                         const usdToTwd = Number(fxData.rates.TWD);
@@ -3087,10 +3090,10 @@
                 }
             }
 
-            // 總體強制 2.5 秒上限保底：絕不讓畫面轉圈超過 2.5 秒
+            // 總體強制 1.5 秒上限保底：全部極速同時完成
             await Promise.race([
                 Promise.all([fxPromise, ...holdingTasks]),
-                new Promise(r => setTimeout(r, 2500))
+                new Promise(r => setTimeout(r, 1500))
             ]);
 
             const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
