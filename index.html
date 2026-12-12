@@ -97,7 +97,7 @@
             </div>
 
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <button type="button" onclick="refreshAllRatesAndPrices(true)" class="p-2.5 rounded-xl bg-linen-100 hover:bg-linen-200 border border-linen-300 text-forest-900 transition" title="同步匯率與投資現價">
+                <button type="button" id="refreshBtn" onclick="refreshAllRatesAndPrices(true)" class="p-2.5 rounded-xl bg-linen-100 hover:bg-linen-200 border border-linen-300 text-forest-900 transition" title="同步匯率與投資現價">
                     <i data-lucide="refresh-cw" id="refreshIcon" class="w-4 h-4"></i>
                 </button>
                 <button type="button" onclick="openQuickTxModal('living')" class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-forest-900 hover:bg-forest-800 active:scale-95 text-linen-50 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-xs transition" title="記一筆">
@@ -240,8 +240,9 @@
 
                     <!-- 年支專戶餘額與進度條 -->
                     <div class="bg-linen-50 rounded-2xl p-3.5 border border-linen-300/80 space-y-2">
+                        <p id="annualAccountsHint" class="text-[11px] text-forest-700/80 truncate">指定帳戶：富邦年支專戶</p>
                         <div class="flex items-baseline justify-between gap-2">
-                            <span class="text-xs font-medium text-forest-700">年支專戶可用餘額</span>
+                            <span class="text-xs font-medium text-forest-700">年支指定帳戶總餘額</span>
                             <span id="annualAccountBalance" class="text-lg sm:text-xl font-bold text-forest-950 tabular-nums whitespace-nowrap">NT$ 0</span>
                         </div>
                         <div class="w-full h-2.5 bg-linen-200 rounded-full overflow-hidden">
@@ -731,11 +732,37 @@
                     <input type="number" id="emergencyTargetInput" required min="1000" step="1000" value="300000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-forest-800 mb-1.5">指定納入計算的帳戶</label>
+                    <label class="block text-xs font-semibold text-forest-800 mb-1.5">指定納入計算的帳戶（可多選）</label>
                     <div id="emergencyAccountCheckboxes" class="space-y-2 max-h-48 overflow-y-auto"></div>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-1">
                     <button type="button" onclick="closeModal('emergencyTargetModal')" class="py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
+                    <button type="submit" class="py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-sm font-bold">儲存設定</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 彈窗 7：設定年支年度目標與計算帳戶 ==================== -->
+    <div id="annualTargetModal" class="fixed inset-0 z-50 hidden bg-forest-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-linen-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-linen-300 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-forest-950">年支目標與計算帳戶設定</h3>
+                <button type="button" onclick="closeModal('annualTargetModal')" class="p-2 rounded-xl hover:bg-linen-200 text-forest-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveAnnualTarget(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-forest-800 mb-1">年度大支出總目標</label>
+                    <input type="number" id="annualTargetInput" required min="1000" step="1000" value="157000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-forest-800 mb-1.5">指定納入計算的年支帳戶（可多選）</label>
+                    <div id="annualAccountCheckboxes" class="space-y-2 max-h-48 overflow-y-auto"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('annualTargetModal')" class="py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
                     <button type="submit" class="py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-sm font-bold">儲存設定</button>
                 </div>
             </form>
@@ -930,28 +957,6 @@
         </div>
     </div>
 
-    <!-- ==================== 彈窗 7：設定年支年度目標 ==================== -->
-    <div id="annualTargetModal" class="fixed inset-0 z-50 hidden bg-forest-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-linen-50 w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-linen-300 shadow-xl space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-lg font-bold text-forest-950">設定年支年度目標</h3>
-                <button type="button" onclick="closeModal('annualTargetModal')" class="p-2 rounded-xl hover:bg-linen-200 text-forest-800">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <form onsubmit="saveAnnualTarget(event)" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold text-forest-800 mb-1">年度大支出總目標</label>
-                    <input type="number" id="annualTargetInput" required min="1000" step="1000" value="157000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold">
-                </div>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" onclick="closeModal('annualTargetModal')" class="py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
-                    <button type="submit" class="py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-sm font-bold">儲存目標</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- ==================== 彈窗 8：超支即時 AI 討論與建議分析 ==================== -->
     <div id="aiOverBudgetModal" class="fixed inset-0 z-50 hidden bg-forest-950/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-linen-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-linen-300 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
@@ -1001,6 +1006,7 @@
             emergencyTarget: 300000,
             emergencyAccountIds: ['acc_emergency'],
             annualAccountId: 'acc_annual',
+            annualAccountIds: ['acc_annual'],
             annualTarget: 157000,
             readMonthlyReports: [],
             dismissedAlerts: [],
@@ -1615,13 +1621,24 @@
             };
             applyTransactionBalanceEffect(tx, 1);
             appData.transactions.unshift(tx);
-            if (alertKey) {
-                if (!Array.isArray(appData.dismissedAlerts)) appData.dismissedAlerts = [];
+            if (!Array.isArray(appData.dismissedAlerts)) appData.dismissedAlerts = [];
+            if (!appData.dismissedAlerts.includes(alertKey)) {
                 appData.dismissedAlerts.push(alertKey);
             }
             saveData();
             renderAll();
             showToast(`已入帳：${r.title}（${formatTWD(r.amount)}）`);
+        }
+
+        function getAnnualSelectedAccountIds() {
+            if (Array.isArray(appData.annualAccountIds) && appData.annualAccountIds.length > 0) {
+                return appData.annualAccountIds;
+            }
+            if (appData.annualAccountId) {
+                return [appData.annualAccountId];
+            }
+            const fallback = (appData.accounts || []).find(a => a.name.includes('年支'));
+            return fallback ? [fallback.id] : [];
         }
 
         function renderOverviewPage() {
@@ -1699,17 +1716,23 @@
                         const monthsLeft = Math.ceil(emgGap / monthlyEmg);
                         emgAiTipEl.textContent = `AI 建議：目前每月固定撥入 ${formatTWD(monthlyEmg)}，預計再約 ${monthsLeft} 個月即可完整達成緊急預備金目標。`;
                     } else {
-                        emgAiTipEl.textContent = `AI 建議：距離安全墊目標還差 ${formatTWD(emgGap)}，建議設定每月發薪日自動轉帳加速累積。`;
+                        emgAiTipEl.textContent = 'AI 建議：建議優先將每月固定轉帳撥入此專戶，穩健建立安全墊。';
                     }
                 }
             }
 
-            const annualAcc = (appData.accounts || []).find(a => a.id === appData.annualAccountId)
-                || (appData.accounts || []).find(a => a.name.includes('年支'));
-            const annualBal = annualAcc ? getAccountTotalTWD(annualAcc) : 0;
+            const annualIds = getAnnualSelectedAccountIds();
+            const annualAccounts = (appData.accounts || []).filter(a => annualIds.includes(a.id));
+            const annualBal = annualAccounts.reduce((sum, a) => sum + getAccountTotalTWD(a), 0);
             const annualTarget = Number(appData.annualTarget) || 157000;
             const annualPct = annualTarget > 0 ? Math.min(100, Math.max(0, Math.round((annualBal / annualTarget) * 100))) : 0;
 
+            const annualHintEl = document.getElementById('annualAccountsHint');
+            if (annualHintEl) {
+                annualHintEl.textContent = annualAccounts.length > 0
+                    ? `指定帳戶：${annualAccounts.map(a => a.name).join('、')}`
+                    : '尚未指定計算帳戶（點擊右上角目標設定）';
+            }
             document.getElementById('annualAccountBalance').textContent = formatTWD(annualBal);
             document.getElementById('annualProgressBar').style.width = `${annualPct}%`;
             document.getElementById('annualProgressLabel').textContent = `目標 ${formatTWD(annualTarget)}（${annualPct}%）`;
@@ -2283,8 +2306,9 @@
 
             const firstAccId = (appData.accounts && appData.accounts[0]) ? appData.accounts[0].id : '';
             const secondAccId = (appData.accounts && appData.accounts[1]) ? appData.accounts[1].id : firstAccId;
+            const annualIds = getAnnualSelectedAccountIds();
             const defaultAcc = presetType === 'annual'
-                ? (appData.annualAccountId || firstAccId)
+                ? (annualIds[0] || appData.annualAccountId || firstAccId)
                 : ((appData.accounts || []).some(a => a.id === 'acc_wallet') ? 'acc_wallet' : firstAccId);
             const defaultToAcc = (appData.accounts || []).some(a => a.id === 'acc_emergency') ? 'acc_emergency' : secondAccId;
 
@@ -2527,16 +2551,16 @@
                     `;
                 }
             } else if (tx.type === 'annual') {
-                const annualAcc = (appData.accounts || []).find(a => a.id === appData.annualAccountId)
-                    || (appData.accounts || []).find(a => a.name.includes('年支'));
-                const annualBal = annualAcc ? getAccountTotalTWD(annualAcc) : 0;
+                const annualIds = getAnnualSelectedAccountIds();
+                const annualAccounts = (appData.accounts || []).filter(a => annualIds.includes(a.id));
+                const annualBal = annualAccounts.reduce((sum, a) => sum + getAccountTotalTWD(a), 0);
                 if (annualBal < 0) {
                     isOver = true;
                     categoryLabel = '年支專戶可用餘額';
                     limitAmount = 0;
                     overAmount = Math.abs(annualBal);
                     adviceHTML = `
-                        <p>• <strong>超支診斷</strong>：扣除這筆「${escapeHTML(tx.title)}（${formatTWD(tx.amount)}）」後，年支專戶目前透支 <strong>${formatTWD(overAmount)}</strong>。</p>
+                        <p>• <strong>超支診斷</strong>：扣除這筆「${escapeHTML(tx.title)}（${formatTWD(tx.amount)}）」後，指定年支帳戶合計目前透支 <strong>${formatTWD(overAmount)}</strong>。</p>
                         <p>• <strong>調整建議</strong>：建議從「本月自由金」或下一筆兼職收入中先撥補 ${formatTWD(overAmount)} 回年支專戶，讓年度大筆支出維持獨立專款專用。</p>
                     `;
                 }
@@ -2902,16 +2926,33 @@
 
         function openAnnualTargetModal() {
             document.getElementById('annualTargetInput').value = Number(appData.annualTarget) || 157000;
+            const box = document.getElementById('annualAccountCheckboxes');
+            const selectedIds = new Set(getAnnualSelectedAccountIds());
+            if (box) {
+                box.innerHTML = (appData.accounts || []).map(acc => `
+                    <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-linen-100 border border-linen-300 cursor-pointer text-xs">
+                        <span class="flex items-center gap-2 font-semibold text-forest-950">
+                            <input type="checkbox" value="${acc.id}" ${selectedIds.has(acc.id) ? 'checked' : ''} class="rounded text-forest-900">
+                            <span>${escapeHTML(acc.name)}</span>
+                        </span>
+                        <span class="font-bold text-forest-800 tabular-nums">${formatTWD(getAccountTotalTWD(acc))}</span>
+                    </label>
+                `).join('');
+            }
             document.getElementById('annualTargetModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
         }
 
         function saveAnnualTarget(event) {
             event.preventDefault();
             appData.annualTarget = Number(document.getElementById('annualTargetInput').value) || 157000;
+            const checks = document.querySelectorAll('#annualAccountCheckboxes input[type="checkbox"]:checked');
+            appData.annualAccountIds = Array.from(checks).map(c => c.value);
+            appData.annualAccountId = appData.annualAccountIds[0] || '';
             saveData();
             closeModal('annualTargetModal');
             renderAll();
-            showToast(`已更新年支年度目標為 ${formatTWD(appData.annualTarget)}`);
+            showToast('已更新年支目標與計算帳戶設定');
         }
 
         // ==================== 10. 即時匯率與股價 / 基金 / 加密貨幣抓取 ====================
@@ -2949,24 +2990,41 @@
             if (h.market === 'CRYPTO') {
                 if (sym === 'USDT' || sym === 'USDC') return 1;
 
-                // 100% 純派網（Pionex）現貨單筆行情直抓（不抓全市場清單，極速回傳）
-                const pionexSpotPair = sym.includes('_') ? sym : `${sym}_USDT`;
-                const spotTickerUrl = `https://api.pionex.com/api/v1/market/tickers?symbol=${encodeURIComponent(pionexSpotPair)}`;
+                // 派網（Pionex）現貨單筆 + 全市場交易對自動比對（支援 BTC、MOVE、CRCLX 等代幣化美股與槓桿代幣）
+                const candidates = sym.includes('_') ? [sym] : [`${sym}_USDT`, `${sym.replace(/X$/, '')}X_USDT`];
+                const spotTickerUrl = `https://api.pionex.com/api/v1/market/tickers?symbol=${encodeURIComponent(candidates[0])}`;
+                const allTickersUrl = `https://api.pionex.com/api/v1/market/tickers`;
 
                 const extractSpotPrice = (json) => {
                     const list = json?.data?.tickers || [];
-                    const found = list.find(t => String(t.symbol || '').toUpperCase() === pionexSpotPair) || list[0];
-                    return found ? Number(found.close) : null;
+                    for (const pair of candidates) {
+                        const found = list.find(t => String(t.symbol || '').toUpperCase() === pair);
+                        if (found && Number(found.close) > 0) return Number(found.close);
+                    }
+                    return (list[0] && Number(list[0].close) > 0) ? Number(list[0].close) : null;
+                };
+
+                const extractFromAll = (json) => {
+                    const list = json?.data?.tickers || [];
+                    for (const pair of candidates) {
+                        const found = list.find(t => String(t.symbol || '').toUpperCase() === pair);
+                        if (found && Number(found.close) > 0) return Number(found.close);
+                    }
+                    return null;
                 };
 
                 return await raceValidPrice([
                     async () => {
-                        const res = await fetchWithTimeout(spotTickerUrl, {}, 1200);
+                        const res = await fetchWithTimeout(spotTickerUrl, {}, 3000);
                         return extractSpotPrice(await res.json());
                     },
                     async () => {
-                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(spotTickerUrl)}`, {}, 1500);
+                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(spotTickerUrl)}`, {}, 3500);
                         return extractSpotPrice(await res.json());
+                    },
+                    async () => {
+                        const res = await fetchWithTimeout(allTickersUrl, {}, 3500);
+                        return extractFromAll(await res.json());
                     }
                 ]);
             }
@@ -3059,51 +3117,60 @@
         }
 
         async function refreshAllRatesAndPrices(manual = false) {
+            const btn = document.getElementById('refreshBtn');
             const icon = document.getElementById('refreshIcon');
             const statusEl = document.getElementById('headerSyncStatus');
+            if (btn) btn.disabled = true;
             if (icon) icon.classList.add('animate-spin');
             if (statusEl) statusEl.textContent = '極速並行同步中...';
 
-            const fxPromise = (async () => {
-                try {
-                    const fxRes = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', {}, 1200);
-                    const fxData = await fxRes.json();
-                    if (fxData && fxData.rates && fxData.rates.TWD) {
-                        const usdToTwd = Number(fxData.rates.TWD);
-                        appData.rates.USD = Number(usdToTwd.toFixed(4));
-                        if (fxData.rates.JPY) appData.rates.JPY = Number((usdToTwd / Number(fxData.rates.JPY)).toFixed(4));
-                        if (fxData.rates.EUR) appData.rates.EUR = Number((usdToTwd / Number(fxData.rates.EUR)).toFixed(4));
-                        if (fxData.rates.CNY) appData.rates.CNY = Number((usdToTwd / Number(fxData.rates.CNY)).toFixed(4));
-                    }
-                } catch (e) {}
-            })();
+            try {
+                const fxPromise = (async () => {
+                    try {
+                        const fxRes = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', {}, 1200);
+                        const fxData = await fxRes.json();
+                        if (fxData && fxData.rates && fxData.rates.TWD) {
+                            const usdToTwd = Number(fxData.rates.TWD);
+                            appData.rates.USD = Number(usdToTwd.toFixed(4));
+                            if (fxData.rates.JPY) appData.rates.JPY = Number((usdToTwd / Number(fxData.rates.JPY)).toFixed(4));
+                            if (fxData.rates.EUR) appData.rates.EUR = Number((usdToTwd / Number(fxData.rates.EUR)).toFixed(4));
+                            if (fxData.rates.CNY) appData.rates.CNY = Number((usdToTwd / Number(fxData.rates.CNY)).toFixed(4));
+                        }
+                    } catch (e) {}
+                })();
 
-            const holdingTasks = [];
-            for (const acc of (appData.accounts || [])) {
-                if (acc.category === 'investment' && Array.isArray(acc.holdings)) {
-                    for (const h of acc.holdings) {
-                        holdingTasks.push((async () => {
-                            const latest = await fetchSingleHoldingPrice(h);
-                            if (latest && latest > 0) h.price = latest;
-                        })());
+                const holdingTasks = [];
+                for (const acc of (appData.accounts || [])) {
+                    if (acc.category === 'investment' && Array.isArray(acc.holdings)) {
+                        for (const h of acc.holdings) {
+                            holdingTasks.push((async () => {
+                                const latest = await fetchSingleHoldingPrice(h);
+                                if (latest && latest > 0) h.price = latest;
+                            })());
+                        }
                     }
                 }
+
+                // 總體強制 4 秒上限保底：全部快速回傳時 0.5 秒結束，網路較慢時給予足夠時間抓完
+                await Promise.race([
+                    Promise.all([fxPromise, ...holdingTasks]),
+                    new Promise(r => setTimeout(r, 4000))
+                ]);
+
+                const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+                appData.lastRateSync = `${getTodayStr()} ${nowStr}`;
+                saveData(!manual);
+                renderAll();
+
+                if (statusEl) statusEl.textContent = `USD ${appData.rates.USD.toFixed(2)}・已更新 (${nowStr})`;
+                if (manual) showToast('匯率與投資標的最新現價已極速更新！');
+            } finally {
+                // 確保在 renderAll() 重繪圖示後才停止轉圈，100% 不會卡住一直轉
+                const latestBtn = document.getElementById('refreshBtn');
+                const latestIcon = document.getElementById('refreshIcon');
+                if (latestBtn) latestBtn.disabled = false;
+                if (latestIcon) latestIcon.classList.remove('animate-spin');
             }
-
-            // 總體強制 1.5 秒上限保底：全部極速同時完成
-            await Promise.race([
-                Promise.all([fxPromise, ...holdingTasks]),
-                new Promise(r => setTimeout(r, 1500))
-            ]);
-
-            const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
-            appData.lastRateSync = `${getTodayStr()} ${nowStr}`;
-            saveData(!manual);
-            renderAll();
-
-            if (icon) icon.classList.remove('animate-spin');
-            if (statusEl) statusEl.textContent = `USD ${appData.rates.USD.toFixed(2)}・已更新 (${nowStr})`;
-            if (manual) showToast('匯率與投資標的最新現價已極速更新！');
         }
 
         window.onload = async function () {
