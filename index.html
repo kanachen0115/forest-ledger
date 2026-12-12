@@ -1177,7 +1177,7 @@
                     try { document.execCommand('copy'); } catch (e) {}
                 }
                 updateCloudSyncUI(`建立成功！Gist ID: ${data.id.slice(0, 8)}...（已自動複製）`);
-                showToast(`已建立雲端房間並複製 ID！請貼到另一台裝置綁定`);
+                showToast('已建立雲端房間並複製 ID！請貼到另一台裝置綁定');
             } catch (e) {
                 const msg = e && e.message ? e.message : '網路錯誤';
                 updateCloudSyncUI(`建立失敗（${msg}）`);
@@ -2743,7 +2743,8 @@
                 document.getElementById('holdPriceInput').value = Number(h.price) || 0;
             } else {
                 document.getElementById('holdingModalTitle').textContent = '新增投資標的';
-                document.getElementById('holdMarketInput').value = acc.currency === 'USD' ? 'US' : 'TW';
+                const isCryptoAcc = /派網|pionex|bybit|加密|幣|crypto|binance|okx|max/i.test(acc.name || '');
+                document.getElementById('holdMarketInput').value = isCryptoAcc ? 'CRYPTO' : (acc.currency === 'USD' ? 'US' : 'TW');
                 document.getElementById('holdSymbolInput').value = '';
                 document.getElementById('holdSharesInput').value = '';
                 document.getElementById('holdPriceInput').value = '0';
@@ -2756,36 +2757,17 @@
             event.preventDefault();
             const accId = document.getElementById('holdAccountId').value;
             const editId = document.getElementById('holdEditId').value;
-            const acc = (appData.accounts || []).find(a => a.id === accId);
-            if (!acc) return;
-            if (!Array.isArray(acc.holdings)) acc.holdings = [];
-
             const market = document.getElementById('holdMarketInput').value;
             const symbol = document.getElementById('holdSymbolInput').value.trim().toUpperCase();
             const shares = Number(document.getElementById('holdSharesInput').value) || 0;
-            let price = Number(document.getElementById('holdPriceInput').value) || 0;
+            const price = Number(document.getElementById('holdPriceInput').value) || 0;
 
-            const holdingObj = {
-                id: editId || ('h_' + Date.now()),
-                market,
-                symbol,
-                shares,
-                price
-            };
+            const acc = (appData.accounts || []).find(a => a.id === accId);
+            if (!acc || !symbol) return;
+            if (!Array.isArray(acc.holdings)) acc.holdings = [];
 
-            if (price <= 0) {
-                showToast(`已儲存 ${symbol}，正在背景抓取最新報價...`);
-                fetchSingleHoldingPrice(holdingObj).then(fetched => {
-                    if (fetched && fetched > 0) {
-                        holdingObj.price = fetched;
-                        saveData();
-                        renderAll();
-                        showToast(`已自動更新 ${symbol} 現價：${fetched}`);
-                    } else {
-                        showToast(`暫未抓到 ${symbol} 即時報價，目前已維持 0（可隨時手動輸入）`);
-                    }
-                }).catch(() => {});
-            }
+            const holdId = editId || ('h_' + Date.now());
+            const holdingObj = { id: holdId, market, symbol, shares, price };
 
             if (editId) {
                 const idx = acc.holdings.findIndex(item => item.id === editId);
@@ -2798,7 +2780,18 @@
             saveData();
             closeModal('holdingModal');
             renderAll();
-            if (price > 0) {
+
+            if (price <= 0) {
+                showToast(`已儲存 ${symbol}，背景自動抓取最新現價中...`);
+                fetchSingleHoldingPrice(holdingObj).then(latest => {
+                    if (latest && latest > 0) {
+                        holdingObj.price = latest;
+                        saveData();
+                        renderAll();
+                        showToast(`已取得 ${symbol} 最新現價：${latest}`);
+                    }
+                }).catch(() => {});
+            } else {
                 showToast(editId ? `已更新 ${symbol}` : `已新增 ${symbol}`);
             }
         }
@@ -2963,7 +2956,6 @@
                 .finally(() => clearTimeout(timer));
         }
 
-        // 多線路同時賽跑：只要任一線路最快回傳有效數字 (>0) 就立刻勝出，不浪費時間排隊等待
         function raceValidPrice(taskFns) {
             const wrapped = taskFns.map(fn => (async () => {
                 const val = await fn();
@@ -2983,7 +2975,7 @@
             });
         }
 
-        // 共用派網（Pionex）全市場行情快取，一次連線取得所有現貨與代幣化股票價格
+        // 共用派網（Pionex）全市場行情快取（優先直連 api.pionex.com）
         let pionexTickersCache = null;
         let pionexTickersPromise = null;
 
@@ -2993,11 +2985,10 @@
 
             const pionexAllUrl = 'https://api.pionex.com/api/v1/market/tickers';
             pionexTickersPromise = (async () => {
-                const map = await raceValidPrice([
+                await raceValidPrice([
                     async () => {
-                        const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(pionexAllUrl)}`, {}, 3500);
-                        const wrap = await res.json();
-                        const parsed = JSON.parse(wrap.contents);
+                        const res = await fetchWithTimeout(pionexAllUrl, {}, 2500);
+                        const parsed = await res.json();
                         const list = parsed?.data?.tickers || [];
                         if (list.length === 0) return null;
                         const m = {};
@@ -3010,8 +3001,9 @@
                         return Object.keys(m).length;
                     },
                     async () => {
-                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(pionexAllUrl)}`, {}, 3500);
-                        const parsed = await res.json();
+                        const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(pionexAllUrl)}`, {}, 3500);
+                        const wrap = await res.json();
+                        const parsed = JSON.parse(wrap.contents);
                         const list = parsed?.data?.tickers || [];
                         if (list.length === 0) return null;
                         const m = {};
@@ -3036,46 +3028,38 @@
             const sym = (h.symbol || '').trim().toUpperCase();
             if (!sym) return null;
 
-            // 智慧識別：即使市場類型誤選為 US/TW，只要是常見幣種或派網 xStock (如 CRCLX/MOVE/BTC/SOL/BTC3L) 也走派網查詢
-            const isCryptoLike = h.market === 'CRYPTO' || /^(BTC|ETH|SOL|USDT|USDC|DOGE|XRP|ADA|AVAX|DOT|LINK|UNI|SUI|APT|ARB|OP|PEPE|SHIB|TON|TRX|BNB|MOVE|CRCLX|NVDAX|TSLAX|AAPLX|MSTRX|COINX|HOODX|METAX|GOOGLX|AMZNX|MSFTX|QQQX|SPYX)(3L|3S|2L|2S|5L|5S)?(_USDT|USDT)?$/.test(sym);
+            const isCryptoLike = h.market === 'CRYPTO' || /^(BTC|ETH|SOL|USDT|USDC|DOGE|XRP|ADA|AVAX|DOT|LINK|UNI|SUI|APT|ARB|OP|PEPE|SHIB|TON|TRX|BNB|MOVE|CRCLX|NVDAX|TSLAX|AAPLX|MSTRX|COINX|HOODX|METAX|GOOGLX|AMZNX|MSFTX|QQQX|SPYX|TSMX|SOXLX)(3L|3S|2L|2S|5L|5S)?(_USDT|USDT)?$/.test(sym);
 
             if (isCryptoLike) {
                 if (sym === 'USDT' || sym === 'USDC') return 1;
 
                 const baseSym = sym.replace(/(_USDT|USDT)$/i, '');
-                const candidates = sym.includes('_') ? [sym] : [`${baseSym}_USDT`];
+                const pair = sym.includes('_') ? sym : `${baseSym}_USDT`;
+                const spotUrl = `https://api.pionex.com/api/v1/market/tickers?symbol=${encodeURIComponent(pair)}`;
 
-                // 1. 優先從派網全市場快取地圖一次查詢（最快且不會重複打 API）
-                const tickersMap = await getPionexTickersMap();
-                if (tickersMap) {
-                    for (const pair of candidates) {
-                        if (tickersMap[pair] && tickersMap[pair] > 0) return tickersMap[pair];
-                    }
-                }
-
-                // 2. 若快取未命中，改用單筆交易對透過 allorigins 查詢
-                const spotUrl = `https://api.pionex.com/api/v1/market/tickers?symbol=${encodeURIComponent(candidates[0])}`;
-                const singlePrice = await raceValidPrice([
+                const directSpotPrice = await raceValidPrice([
                     async () => {
-                        const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(spotUrl)}`, {}, 3000);
-                        const wrap = await res.json();
-                        const parsed = JSON.parse(wrap.contents);
+                        const res = await fetchWithTimeout(spotUrl, {}, 2500);
+                        const parsed = await res.json();
                         const item = (parsed?.data?.tickers || [])[0];
                         return item && Number(item.close) > 0 ? Number(item.close) : null;
+                    },
+                    async () => {
+                        const tickersMap = await getPionexTickersMap();
+                        return tickersMap && tickersMap[pair] > 0 ? tickersMap[pair] : null;
                     }
                 ]);
-                if (singlePrice && singlePrice > 0) return singlePrice;
+                if (directSpotPrice && directSpotPrice > 0) return directSpotPrice;
             }
 
             if (h.market === 'TW' || h.market === 'US') {
                 const cleanSym = h.market === 'US' ? sym.replace(/\./g, '-') : sym.replace(/\.(TW|TWO)$/i, '');
 
                 if (h.market === 'TW') {
-                    // 台股 / ETF 優先直連台灣證交所 / 櫃買中心官方即時行情 API（免代理、0.2 秒回傳）
                     const twseUrl = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_${encodeURIComponent(cleanSym)}.tw|otc_${encodeURIComponent(cleanSym)}.tw&json=1&delay=0&_=${Date.now()}`;
                     const twDirectPrice = await raceValidPrice([
                         async () => {
-                            const res = await fetchWithTimeout(twseUrl, {}, 1000);
+                            const res = await fetchWithTimeout(twseUrl, {}, 1200);
                             const data = await res.json();
                             const item = (data?.msgArray || []).find(m => m && (Number(m.z) > 0 || Number(m.y) > 0));
                             if (!item) return null;
@@ -3093,12 +3077,12 @@
 
                 const tasks = [
                     async () => {
-                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl1)}`, {}, 1200);
+                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl1)}`, {}, 1500);
                         const parsed = await res.json();
                         return Number(parsed?.chart?.result?.[0]?.meta?.regularMarketPrice);
                     },
                     async () => {
-                        const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl2)}`, {}, 1300);
+                        const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl2)}`, {}, 1800);
                         const wrap = await res.json();
                         const parsed = JSON.parse(wrap.contents);
                         return Number(parsed?.chart?.result?.[0]?.meta?.regularMarketPrice);
@@ -3108,7 +3092,7 @@
                 if (h.market === 'US') {
                     tasks.push(async () => {
                         const nasdaqUrl = `https://api.nasdaq.com/api/quote/${encodeURIComponent(cleanSym)}/info?assetclass=etf`;
-                        const resN = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(nasdaqUrl)}`, {}, 1200);
+                        const resN = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(nasdaqUrl)}`, {}, 1500);
                         const parsedN = await resN.json();
                         const lastSale = parsedN?.data?.primaryData?.lastSalePrice;
                         return lastSale ? Number(String(lastSale).replace(/[^0-9.]/g, '')) : null;
@@ -3133,7 +3117,7 @@
                 const fundPrice = await raceValidPrice([
                     async () => {
                         const cnyesFundUrl = `https://fund.cnyes.com/detail/${encodeURIComponent(cnyesFundCode)}`;
-                        const resCf = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(cnyesFundUrl)}`, {}, 1200);
+                        const resCf = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(cnyesFundUrl)}`, {}, 1500);
                         const htmlCf = await resCf.text();
                         const mCf = htmlCf.match(/"nav"\s*:\s*([0-9]+(?:\.[0-9]+)?)/)
                             || htmlCf.match(/最新淨值[^0-9]{0,30}([0-9]+\.[0-9]{2,4})/);
@@ -3141,7 +3125,7 @@
                     },
                     async () => {
                         const targetUrl = `https://www.fundrich.com.tw/fundCenter/fundOverview/fundContent/${encodeURIComponent(fundRichCode)}`;
-                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl)}`, {}, 1200);
+                        const res = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl)}`, {}, 1500);
                         const html = await res.text();
                         const navMatch = html.match(/最新淨值[^0-9]{0,20}([0-9]+\.[0-9]{2,4})/);
                         return navMatch && navMatch[1] ? Number(navMatch[1]) : null;
@@ -3162,13 +3146,12 @@
             if (icon) icon.classList.add('animate-spin');
             if (statusEl) statusEl.textContent = '極速並行同步中...';
 
-            // 每次同步前清空派網行情快取，確保抓到當下最新價格
             pionexTickersCache = null;
 
             try {
                 const fxPromise = (async () => {
                     try {
-                        const fxRes = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', {}, 1200);
+                        const fxRes = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', {}, 1500);
                         const fxData = await fxRes.json();
                         if (fxData && fxData.rates && fxData.rates.TWD) {
                             const usdToTwd = Number(fxData.rates.TWD);
@@ -3192,7 +3175,6 @@
                     }
                 }
 
-                // 總體強制 4 秒上限保底：全部快速回傳時 0.5 秒結束，網路較慢時給予足夠時間抓完
                 await Promise.race([
                     Promise.all([fxPromise, ...holdingTasks]),
                     new Promise(r => setTimeout(r, 4000))
@@ -3206,7 +3188,6 @@
                 if (statusEl) statusEl.textContent = `USD ${appData.rates.USD.toFixed(2)}・已更新 (${nowStr})`;
                 if (manual) showToast('匯率與投資標的最新現價已極速更新！');
             } finally {
-                // 確保在 renderAll() 重繪圖示後才停止轉圈，100% 不會卡住一直轉
                 const latestBtn = document.getElementById('refreshBtn');
                 const latestIcon = document.getElementById('refreshIcon');
                 if (latestBtn) latestBtn.disabled = false;
