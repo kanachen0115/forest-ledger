@@ -694,6 +694,33 @@
                 </div>
             </div>
 
+            <!-- 理財分身 AI 真人級討論連線（綁定另一組 Google 帳號免費 API Key） -->
+            <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-bold text-forest-950 flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
+                            <span>理財分身 AI 對話連線（選填・可綁定另一組 Google 帳號）</span>
+                        </h2>
+                        <p class="text-xs text-forest-700/85 mt-1 leading-relaxed">貼上免費的 Gemini API Key 後，記帳討論框就會直接連上真正的 Gemini，看得懂你完整的帳戶餘額與前後文，像朋友一樣一來一往真心商量。金鑰僅儲存在你的瀏覽器本機，不會上傳公開。</p>
+                    </div>
+                </div>
+                <div class="bg-linen-50 rounded-xl p-3 border border-linen-200 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-forest-800 font-medium">目前 AI 連線狀態：</span>
+                        <span id="geminiKeyStatusBadge" class="font-bold text-forest-700">本機智慧算數模式（未綁定 API Key）</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label class="text-[11px] font-semibold text-forest-800">Gemini API Key（AIza... 開頭）</label>
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-amber-600 underline hover:text-amber-500">前往 Google AI Studio 免費取得 Key →</a>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="password" id="geminiApiKeyInput" onchange="saveGeminiApiKeyInput()" placeholder="貼上你的 Gemini API Key（AIzaSy...）" class="flex-1 px-3 py-2 rounded-xl bg-linen-100 border border-linen-300 text-xs font-mono text-forest-950 focus:outline-none focus:border-forest-800">
+                        <button type="button" onclick="saveGeminiApiKeyInput(true)" class="px-3.5 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-xs font-bold shrink-0 transition">儲存連線</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- 備份與匯出匯入 -->
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
                 <h2 class="text-base font-bold text-forest-950">本機檔案備份與還原（JSON）</h2>
@@ -1182,6 +1209,12 @@
                         <span id="aiInterrogateBimonthlyText">一鍵將此項目改為「雙月扣款」並直接入帳</span>
                     </button>
                 </div>
+                <div id="aiInterrogateAnnualSwitchWrapper" class="hidden">
+                    <button type="button" id="aiInterrogateAnnualSwitchBtn" onclick="convertDraftToAnnualAndSave()" class="w-full py-2.5 px-3 rounded-xl bg-forest-800 hover:bg-forest-900 text-linen-50 text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="plane" class="w-3.5 h-3.5 text-amber-400"></i>
+                        <span id="aiInterrogateAnnualSwitchText">一鍵改記「年支出（從年支專戶扣款）」並入帳</span>
+                    </button>
+                </div>
             </div>
 
             <button type="button" onclick="closeInterrogateAndReturn()" class="w-full py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-950 text-xs font-bold shrink-0 transition">討論完畢，回到記帳畫面</button>
@@ -1226,6 +1259,40 @@
         const STORAGE_KEY = 'forest_ledger_v3_data';
         const CLOUD_SYNC_ID_KEY = 'forest_ledger_cloud_sync_id';
         const CLOUD_GH_TOKEN_KEY = 'forest_ledger_gh_token';
+        const GEMINI_API_KEY_STORAGE = 'forest_ledger_gemini_api_key';
+
+        function getGeminiApiKey() {
+            return (localStorage.getItem(GEMINI_API_KEY_STORAGE) || '').trim();
+        }
+
+        function saveGeminiApiKeyInput(showFeedback = false) {
+            const input = document.getElementById('geminiApiKeyInput');
+            if (!input) return;
+            const val = input.value.trim();
+            if (val) localStorage.setItem(GEMINI_API_KEY_STORAGE, val);
+            else localStorage.removeItem(GEMINI_API_KEY_STORAGE);
+            updateGeminiKeyUI();
+            if (showFeedback) {
+                showToast(val ? '已儲存 Gemini API Key！理財分身已升級為真人級 AI 討論' : '已清除 Gemini API Key，切換回本機算數模式');
+            }
+        }
+
+        function updateGeminiKeyUI() {
+            const key = getGeminiApiKey();
+            const input = document.getElementById('geminiApiKeyInput');
+            const badge = document.getElementById('geminiKeyStatusBadge');
+            if (input && document.activeElement !== input) {
+                input.value = key;
+            }
+            if (!badge) return;
+            if (key) {
+                badge.textContent = `已連線 Gemini AI（${key.slice(0, 6)}...）`;
+                badge.className = 'font-bold text-forest-700';
+            } else {
+                badge.textContent = '本機智慧算數模式（貼上 Key 可啟用完整對話）';
+                badge.className = 'font-bold text-amber-600';
+            }
+        }
 
         const defaultData = {
             updatedAt: 0,
@@ -1905,7 +1972,10 @@
             });
             if (tabId === 'allocation') renderAllocationPage();
             if (tabId === 'transactions') renderTransactionsPage();
-            if (tabId === 'settings') updateCloudSyncUI();
+            if (tabId === 'settings') {
+                updateCloudSyncUI();
+                updateGeminiKeyUI();
+            }
             if (window.lucide) lucide.createIcons();
         }
 
@@ -3212,6 +3282,7 @@
                 ? `上次更新時間：${appData.lastRateSync}`
                 : '使用預設基準匯率';
             updateCloudSyncUI();
+            updateGeminiKeyUI();
         }
 
         function exportBackupJSON() {
@@ -3645,11 +3716,26 @@
         // ==================== 超支即時 AI 分析與討論 ====================
         let interrogationSession = null;
 
-        async function callGeminiInterrogateAI(userPrompt, systemPrompt) {
-            const apiKey = "";
+        async function callGeminiInterrogateAI(userPrompt, systemPrompt, historyList = []) {
+            const apiKey = getGeminiApiKey();
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            // 組合多輪對話內容，讓 Gemini 真正記得前面聊過的所有上下文
+            const contents = [];
+            if (Array.isArray(historyList) && historyList.length > 0) {
+                historyList.forEach(item => {
+                    contents.push({
+                        role: item.role === 'user' ? 'user' : 'model',
+                        parts: [{ text: item.text }]
+                    });
+                });
+            }
+            if (contents.length === 0 || contents[contents.length - 1].role !== 'user') {
+                contents.push({ role: 'user', parts: [{ text: userPrompt }] });
+            }
+
             const payload = {
-                contents: [{ parts: [{ text: userPrompt }] }],
+                contents,
                 systemInstruction: { parts: [{ text: systemPrompt }] }
             };
             const delays = [1000, 2000, 4000];
@@ -3866,6 +3952,34 @@
                 : `已理解為雙月週期帳單，並完成入帳！`);
         }
 
+        function convertDraftToAnnualAndSave() {
+            if (!interrogationSession || !interrogationSession.tx) return;
+            const { tx } = interrogationSession;
+            const annualIds = getAnnualSelectedAccountIds();
+            const targetAnnualAccId = annualIds[0] || appData.annualAccountId || tx.accountId;
+
+            const finalTx = {
+                ...tx,
+                id: 'tx_' + Date.now(),
+                ruleId: '',
+                type: 'annual',
+                accountId: targetAnnualAccId,
+                toAccountId: '',
+                title: tx.title || '旅遊／年度大支出'
+            };
+            applyTransactionBalanceEffect(finalTx, 1);
+            appData.transactions.unshift(finalTx);
+
+            window._interrogatedTxSignature = '';
+            interrogationSession = null;
+            saveData();
+            closeModal('aiSpendInterrogationModal');
+            closeModal('quickTxModal');
+            renderAll();
+            const accObj = (appData.accounts || []).find(a => a.id === targetAnnualAccId);
+            showToast(`已改記為「年支出」並從${accObj ? accObj.name : '年支專戶'}扣款！`);
+        }
+
         function closeInterrogateAndReturn() {
             closeModal('aiSpendInterrogationModal');
             const quickModal = document.getElementById('quickTxModal');
@@ -3985,7 +4099,14 @@
             const splitWrap = document.getElementById('aiInterrogateAutoSplitWrapper');
             const splitTextEl = document.getElementById('aiInterrogateAutoSplitText');
             const bimonthlyWrap = document.getElementById('aiInterrogateBimonthlyWrapper');
+            const annualSwitchWrap = document.getElementById('aiInterrogateAnnualSwitchWrapper');
             if (bimonthlyWrap) bimonthlyWrap.classList.add('hidden');
+            if (annualSwitchWrap) annualSwitchWrap.classList.add('hidden');
+
+            const isTravelOrBigPlan = /機票|旅遊|出國|旅行|飯店|民宿|住宿|行程|高鐵|護照|簽證|年費|保費|學費|稅/.test(`${tx.title || ''}`);
+            if (isTravelOrBigPlan && tx.type !== 'annual' && annualSwitchWrap) {
+                annualSwitchWrap.classList.remove('hidden');
+            }
 
             const hasSplit = evalRes.splitPlan && evalRes.splitPlan.baseAmount > 0 && evalRes.splitPlan.overAmount > 0;
             if (splitWrap && splitTextEl) {
@@ -3998,7 +4119,7 @@
                 }
             }
             if (actionWrap) {
-                actionWrap.classList.toggle('hidden', !hasSplit);
+                actionWrap.classList.toggle('hidden', !hasSplit && !(isTravelOrBigPlan && tx.type !== 'annual'));
             }
 
             document.getElementById('aiSpendInterrogationModal').classList.remove('hidden');
@@ -4041,23 +4162,15 @@
 
             const { tx, evalRes } = interrogationSession;
             const isBimonthlyMentioned = /2個月|兩個月|雙月|單月|單數月|雙數月|上個月沒|上月沒|隔月|每兩月|一季|季繳|半年/.test(userMsg);
+            const isTravelMentioned = /機票|旅遊|出國|旅行|飯店|民宿|住宿|行程|渡假|度假|自由金|年支/.test(`${userMsg} ${tx.title || ''}`);
             const matchedRule = (appData.rules || []).find(r =>
                 r.type === tx.type && (r.id === tx.ruleId || (tx.title && r.title === tx.title))
             );
 
-            // 若用戶提到雙月／隔月扣款，立即顯示「一鍵改為雙月扣款並入帳」快捷按鈕
-            if (isBimonthlyMentioned && tx.type === 'fixed') {
+            if (isTravelMentioned && tx.type !== 'annual') {
                 const actionWrap = document.getElementById('aiInterrogateActionWrapper');
-                const bimonthlyWrap = document.getElementById('aiInterrogateBimonthlyWrapper');
-                const bimonthlyText = document.getElementById('aiInterrogateBimonthlyText');
-                const txMonth = Number((tx.date || getTodayStr()).split('-')[1]) || (new Date().getMonth() + 1);
-                const cycleName = (txMonth % 2 === 0) ? '雙數月一次' : '單數月一次';
-                if (bimonthlyText) {
-                    bimonthlyText.textContent = matchedRule
-                        ? `方法二：將「${matchedRule.title}」改為${cycleName}並直接入帳`
-                        : `方法二：確認為${cycleName}帳單並直接入帳`;
-                }
-                if (bimonthlyWrap) bimonthlyWrap.classList.remove('hidden');
+                const annualSwitchWrap = document.getElementById('aiInterrogateAnnualSwitchWrapper');
+                if (annualSwitchWrap) annualSwitchWrap.classList.remove('hidden');
                 if (actionWrap) actionWrap.classList.remove('hidden');
                 if (window.lucide) lucide.createIcons();
             }
@@ -4065,46 +4178,64 @@
             if (sendBtn) sendBtn.disabled = true;
             const aiBubble = appendInterrogateBubble('ai', '', true);
 
-            const convoContext = interrogationSession.history
-                .map(m => `${m.role === 'user' ? '我' : '分身'}：${m.text}`)
-                .join('\n');
+            const annualIds = getAnnualSelectedAccountIds();
+            const annualAccObj = (appData.accounts || []).find(a => annualIds.includes(a.id));
+            const annualAccName = annualAccObj ? annualAccObj.name : '年支專戶';
+            const emgIds = Array.isArray(appData.emergencyAccountIds) ? appData.emergencyAccountIds : [];
+            const emgBal = (appData.accounts || []).filter(a => emgIds.includes(a.id)).reduce((s, a) => s + getAccountTotalTWD(a), 0);
 
-            const systemPrompt = `你是用戶本人的「理財討論夥伴」，負責先聽懂用戶的真實情境，再一起商量最合適的帳務做法（用「你/我們」，絕不用「您」）。
-【最重要原則】：
-1. 絕對不要把花費貼上「衝動消費」的標籤！每一筆花費都有用戶自己的考量，你要先真正理解用戶說的原因並給予肯定。
-2. 緊扣用戶剛才說的具體細節（例如：雙月扣款、幫人代墊、家庭必要採買、一次買多天份量、單純想犒賞自己等）來回應，絕對不能答非所問。
-3. 每次回覆先一句話回應你的理解，接著給出「2 個具體可選擇的帳務處理方式」讓用戶決定，字數控制在 90 字以內。`;
+            const systemPrompt = `你是用戶本人的「理財討論夥伴」，說話自然、真誠、像熟識且懂理財的好朋友在一對一聊天（一律用「你/我們」，絕不用「您」）。
+【核心原則】：
+1. 絕對不要用說教、審問或「衝動消費」的語氣，也不要用僵硬的「①、②」制式模板背稿。
+2. 認真聽懂用戶每一句話的真實脈絡，並直接拿用戶帳本裡的真實數字幫他做加減法試算（例如扣掉這筆之後年支專戶還剩多少、後面還有沒有保費或學費要留、或者怎麼跟自由金搭配）。
+3. 像真人聊天一樣自然接話、提出一個具體且貼心的建議並問用戶的想法，字數控制在 110 字以內。`;
 
-            const userPrompt = `花費：${tx.title || '支出'}（${formatTWD(tx.amount)}），系統原本提醒：${evalRes.reasons.join('；')}。週生活費剩 ${formatTWD(evalRes.wk.remaining)}，累計自由金剩 ${formatTWD(evalRes.cumFree.remaining)}。
-對話紀錄：
-${convoContext}
-請先正面理解我最後這句話的理由，再拿出 2 個具體處理選項跟我討論：`;
+            const contextPrompt = `【帳本即時現況】
+- 本筆待記帳：${tx.title || '未填說明'}（${formatTWD(tx.amount)}），目前所選分類：${tx.type}
+- 本週生活費剩餘：${formatTWD(evalRes.wk.remaining)}（上限 ${formatTWD(evalRes.wk.budget)}，本週還剩 ${evalRes.wk.daysLeft} 天）
+- ${annualAccName}餘額：${formatTWD(evalRes.annualBal)}（年度目標 ${formatTWD(appData.annualTarget || 157000)}）
+- 累計自由金池餘額：${formatTWD(evalRes.cumFree.remaining)}
+- 緊急預備金餘額：${formatTWD(emgBal)}
 
-            const aiReply = await callGeminiInterrogateAI(userPrompt, systemPrompt);
+我剛剛說：「${userMsg}」
+請自然接話並幫我一起算算怎麼處理最順：`;
+
+            const aiReply = await callGeminiInterrogateAI(contextPrompt, systemPrompt, interrogationSession.history);
             let finalText = aiReply;
             if (!finalText) {
                 const dailyCap = Math.max(0, Math.floor(Math.max(0, evalRes.wk.remaining) / Math.max(1, evalRes.wk.daysLeft)));
                 const overDiff = matchedRule ? Math.max(0, Number(tx.amount) - Number(matchedRule.amount)) : 0;
                 const txMonth = Number((tx.date || getTodayStr()).split('-')[1]) || (new Date().getMonth() + 1);
                 const cycleName = (txMonth % 2 === 0) ? '雙數月' : '單數月';
+                const afterAnnual = evalRes.annualBal - Number(tx.amount);
+                const afterFree = evalRes.cumFree.remaining - Number(tx.amount);
 
-                if (isBimonthlyMentioned) {
-                    const twoMonthBudget = matchedRule ? Number(matchedRule.amount) * 2 : Number(tx.amount);
-                    finalText = `完全理解！原來是兩個月扣一次、上個月沒扣，這樣兩個月額度合併（${formatTWD(twoMonthBudget)}）其實非常合理。\n我們有兩種記法可選：\n① 點下方藍色按鈕，直接把這條規則改成「${cycleName}一次」並入帳；\n② 若想維持每月存一半，點上方黃色按鈕拆成兩筆入帳。你比較喜歡哪種？`;
-                } else if (/拆|兩筆|分開|怎麼打|怎麼記|怎麼做|那我/.test(userMsg)) {
-                    if (matchedRule && overDiff > 0) {
-                        finalText = `我們可以用這兩種方式處理：\n① 點下方黃色按鈕「一鍵拆兩筆」：固定支出打 ${formatTWD(matchedRule.amount)} ＋ 自由金補差額 ${formatTWD(overDiff)}；\n② 若以後每月都變這個金額，直接按儲存再去「預算分配」把額度調高。你看哪個比較順？`;
+                if (isTravelMentioned) {
+                    if (afterAnnual >= 0) {
+                        finalText = `對，${formatTWD(tx.amount)} 的機票旅遊費本來就是年度規劃，不能算在每週生活費裡！我剛幫你算了一下，${annualAccName}現在有 ${formatTWD(evalRes.annualBal)}，整筆從年支扣掉還剩 ${formatTWD(afterAnnual)}。後面今年還有保費或學費要付嗎？如果夠用，可以直接點下方深綠按鈕改記「年支出」；怕年支太緊的話，也可以分一半給累計自由金（目前還有 ${formatTWD(evalRes.cumFree.remaining)}），你覺得哪種比較安心？`;
                     } else {
-                        finalText = `我們可以這樣分工記帳：\n① 預算內的部分照原類別入帳，維持本週／本月額度乾淨；\n② 多出來的差額改用「自由金支出」記一筆，這樣就不會打亂日常節奏。`;
+                        finalText = `了解是旅遊機票費！不過我幫你算了一下，${annualAccName}目前只有 ${formatTWD(evalRes.annualBal)}，如果整筆 ${formatTWD(tx.amount)} 全扣會透支 ${formatTWD(Math.abs(afterAnnual))}。要不要把年支夠扣的部分記年支，剩下的差額改從累計自由金（目前還有 ${formatTWD(evalRes.cumFree.remaining)}）分攤，這樣兩個專戶都不會變負數，你覺得呢？`;
+                    }
+                } else if (isBimonthlyMentioned) {
+                    const bimonthlyWrap = document.getElementById('aiInterrogateBimonthlyWrapper');
+                    const actionWrap = document.getElementById('aiInterrogateActionWrapper');
+                    if (bimonthlyWrap) bimonthlyWrap.classList.remove('hidden');
+                    if (actionWrap) actionWrap.classList.remove('hidden');
+                    if (window.lucide) lucide.createIcons();
+                    if (matchedRule) {
+                        const doubleBudget = Number(matchedRule.amount) * 2;
+                        finalText = `原來是兩個月才扣一次、上個月沒扣！這樣等於有兩個月額度（${formatTWD(doubleBudget)}），這次繳 ${formatTWD(tx.amount)} 其實很正常。你可以直接點下方藍色按鈕，我幫你把「${matchedRule.title}」順便改成${cycleName}一次並入帳；如果這次真的比兩倍還多出 ${formatTWD(overDiff)}，我們再把多出來的零頭拆去自由金就好。`;
+                    } else {
+                        finalText = `原來是兩個月扣一次的週期帳單、上月沒扣！那把兩個月額度合併看就完全沒超支，直接回記帳畫面按「儲存」照原金額入帳就可以了，需要我順便提醒你每逢${cycleName}留意這筆嗎？`;
                     }
                 } else if (/代墊|拿回來|報帳/.test(userMsg)) {
-                    finalText = `了解，是代墊款就不算你自己的真實花費！建議這樣處理：\n① 項目說明註記「代墊」，直接回記帳畫面按儲存；\n② 等對方還錢時，再記一筆同金額的「收入」入回原帳戶，帳面就會自動沖平囉。`;
+                    finalText = `了解，幫人代墊的錢不算你自己的花費！項目說明註記一下「代墊」就可以直接儲存了，等對方轉帳還你的時候，再記一筆同金額的「收入」回到原帳戶，帳面就會自動沖平囉。`;
                 } else if (/非花不可|醫|病|看診|必要|小孩|女兒|學費|漲價|買菜|採買|多天/.test(userMsg)) {
-                    finalText = `明白，這是生活上實實在在的必要支出！我們可以這樣安排：\n① 若不想影響這幾天的生活費額度，可把超出部分拆到「自由金支出」分攤；\n② 若覺得本週生活費上限原本就抓太緊，也可以一起討論調高週預算。`;
+                    finalText = `明白，這是生活上實實在在的必要支出！如果這筆直接算進生活費會讓你接下來幾天太緊繃，我建議把超出預算的部分拆記成「自由金支出」（目前累計自由金還有 ${formatTWD(evalRes.cumFree.remaining)}），這樣既不會委屈日常開銷，週預算也還能維持綠燈，你覺得這樣配好嗎？`;
                 } else if (/超出預期|怎麼補|補救|調整/.test(userMsg)) {
-                    finalText = `沒問題，偶爾有預算外的花費很正常，我們一起微調就好：\n① 接下來 ${evalRes.wk.daysLeft} 天生活費抓每天 ${formatTWD(dailyCap)} 內，就能自然把洞補平；\n② 或者直接把超出的差額改記「自由金支出」，用年度累積的自由金來吸收。你想選哪個？`;
+                    finalText = `偶爾有計畫外的花費很正常，我們一起算一下怎麼補最輕鬆：接下來 ${evalRes.wk.daysLeft} 天如果每天生活費抓在 ${formatTWD(dailyCap)} 以內，這週就能自然打平；或者直接把超支差額轉由累計自由金（目前剩 ${formatTWD(evalRes.cumFree.remaining)}，扣完剩 ${formatTWD(afterFree)}）來吸收，你想選哪邊？`;
                 } else {
-                    finalText = `聽懂你的考量了！針對這筆 ${formatTWD(tx.amount)}，我們有兩個方向可以選：\n① 照原分類直接回記帳畫面按「儲存」，後面幾天稍作留意即可；\n② 若希望本週／本月預算表保持在綠燈區，可以把超出的差額改記成「自由金支出」。你覺得哪種方式比較符合你的習慣？`;
+                    finalText = `聽懂你的想法了！針對這筆 ${formatTWD(tx.amount)}，如果你希望它照原本選的分類紀錄，直接回記帳畫面按「儲存」完全沒問題；若是怕影響這週或這個月的預算進度，也可以把多出來的部分改記到「自由金支出」（目前累計可用 ${formatTWD(evalRes.cumFree.remaining)}）。你比較傾向哪一種記法？`;
                 }
             }
 
