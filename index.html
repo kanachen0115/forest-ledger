@@ -2978,7 +2978,7 @@
                     : `依當月預計總收入 ${formatTWD(planInc)} 計算實際佔比`;
             }
 
-            const matchedCount = planPcts.filter((p, idx) => Math.abs(p - actualPcts[idx]) <= 1).length;
+            const matchedCount = planPcts.filter((p, idx) => p === actualPcts[idx]).length;
             const matchSummaryEl = document.getElementById('txActualMatchSummary');
             if (matchSummaryEl) {
                 matchSummaryEl.textContent = `${matchedCount} / 6 項與預計比例一致`;
@@ -2995,9 +2995,9 @@
                 const labels = ['1. 固定支出', '2. 生活支出', '3. 固定投資', '4. 年支預提', '5. 儲蓄專戶', '6. 本月自由金預提'];
                 const actualBarColors = actualPcts.map((actP, i) => {
                     const diff = actP - planPcts[i];
-                    if ((i === 0 || i === 1) && diff > 1) return '#EF4444';
-                    if (Math.abs(diff) <= 1) return '#10B981';
-                    if (diff < -1) return '#34D399';
+                    if ((i === 0 || i === 1) && diff > 0) return '#EF4444';
+                    if (diff === 0) return '#10B981';
+                    if (diff < 0) return '#34D399';
                     return '#EAB340';
                 });
 
@@ -3083,9 +3083,9 @@
 
                 compListEl.innerHTML = items.map(it => {
                     const diffP = it.actP - it.planP;
-                    const isSame = Math.abs(diffP) <= 1;
-                    const isLess = diffP < -1;
-                    const isOverSpend = it.isSpend && diffP > 1;
+                    const isSame = diffP === 0;
+                    const isLess = diffP < 0;
+                    const isOverSpend = it.isSpend && diffP > 0;
 
                     let badgeText = '';
                     let badgeCls = '';
