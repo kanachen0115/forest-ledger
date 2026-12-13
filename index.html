@@ -794,8 +794,8 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-forest-800 mb-1">項目說明</label>
-                    <input type="text" id="txTitleInput" required placeholder="例如：午餐便當、悠遊定期票、女兒學費" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm text-forest-950">
+                    <label class="block text-xs font-semibold text-forest-800 mb-1">項目說明（選填）</label>
+                    <input type="text" id="txTitleInput" placeholder="選填：例如午餐便當、悠遊定期票、女兒學費" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm text-forest-950">
                 </div>
                 <div>
                     <label id="txAccountLabel" class="block text-xs font-semibold text-forest-800 mb-1">扣款 / 入帳帳戶</label>
@@ -2272,7 +2272,7 @@
                     annualListEl.innerHTML = filteredAnnualTxs.map(tx => `
                         <div class="bg-linen-50 rounded-xl p-2.5 border border-linen-200 flex items-center justify-between gap-2 text-xs">
                             <div class="min-w-0">
-                                <p class="font-semibold text-forest-950 truncate">${escapeHTML(tx.title)}</p>
+                                <p class="font-semibold text-forest-950 truncate">${escapeHTML(tx.title || '年支出')}</p>
                                 <p class="text-[11px] text-forest-700/75">${escapeHTML(tx.date)}</p>
                             </div>
                             <span class="font-bold text-terracotta-600 tabular-nums whitespace-nowrap">-${formatTWD(tx.amount)}</span>
@@ -2327,7 +2327,7 @@
                     freeListEl.innerHTML = filteredFreeTxs.map(tx => `
                         <div class="bg-linen-50 rounded-xl p-2.5 border border-linen-200 flex items-center justify-between gap-2 text-xs">
                             <div class="min-w-0">
-                                <p class="font-semibold text-forest-950 truncate">${escapeHTML(tx.title)}</p>
+                                <p class="font-semibold text-forest-950 truncate">${escapeHTML(tx.title || '自由金支出')}</p>
                                 <p class="text-[11px] text-forest-700/75">${escapeHTML(tx.date)}</p>
                             </div>
                             <span class="font-bold text-terracotta-600 tabular-nums whitespace-nowrap">-${formatTWD(tx.amount)}</span>
@@ -3137,32 +3137,41 @@
             }
 
             const typeLabels = {
-                living: { text: '生活', cls: 'bg-amber-100 text-amber-600' },
-                fixed: { text: '固定', cls: 'bg-terracotta-500/15 text-terracotta-600' },
-                annual: { text: '年支', cls: 'bg-forest-700/15 text-forest-800' },
-                other: { text: '自由金', cls: 'bg-sky-100 text-sky-700' },
-                income: { text: '收入', cls: 'bg-emerald-100 text-emerald-700' },
-                transfer: { text: '轉帳', cls: 'bg-linen-200 text-forest-900' }
+                living: { text: '生活', fullName: '生活支出', cls: 'bg-amber-100 text-amber-600' },
+                fixed: { text: '固定', fullName: '固定支出', cls: 'bg-terracotta-500/15 text-terracotta-600' },
+                annual: { text: '年支', fullName: '年支出', cls: 'bg-forest-700/15 text-forest-800' },
+                other: { text: '自由金', fullName: '自由金支出', cls: 'bg-sky-100 text-sky-700' },
+                income: { text: '收入', fullName: '收入', cls: 'bg-emerald-100 text-emerald-700' },
+                transfer: { text: '轉帳', fullName: '內部轉帳', cls: 'bg-linen-200 text-forest-900' }
             };
 
             listEl.innerHTML = filtered.map(tx => {
                 const badge = typeLabels[tx.type] || typeLabels.living;
                 const acc = (appData.accounts || []).find(a => a.id === tx.accountId);
+                const toAcc = (appData.accounts || []).find(a => a.id === tx.toAccountId);
                 const sign = tx.type === 'income' ? '+' : (tx.type === 'transfer' ? '' : '-');
                 const amtColor = tx.type === 'income' ? 'text-forest-700' : (tx.type === 'transfer' ? 'text-forest-900' : 'text-terracotta-600');
+                const cleanTitle = (tx.title || '').trim();
+                const accText = acc
+                    ? (tx.type === 'transfer' && toAcc ? `${escapeHTML(acc.name)} → ${escapeHTML(toAcc.name)}` : escapeHTML(acc.name))
+                    : '未指定帳戶';
                 return `
                     <div class="bg-linen-50 rounded-2xl p-3 border border-linen-200 flex items-center justify-between gap-2 text-xs">
-                        <div class="min-w-0">
+                        <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-1.5">
                                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badge.cls} shrink-0">${badge.text}</span>
-                                <span class="font-bold text-sm text-forest-950 truncate">${escapeHTML(tx.title)}</span>
+                                <span class="font-bold text-sm text-forest-950 truncate">${escapeHTML(badge.fullName)}</span>
                             </div>
                             <p class="text-[11px] text-forest-700/75 mt-1 truncate">
-                                ${escapeHTML(tx.date)}・${acc ? escapeHTML(acc.name) : '未指定帳戶'}${tx.cryptoUsedNote ? `（${escapeHTML(tx.cryptoUsedNote)}）` : ''}
+                                ${escapeHTML(tx.date)}・${accText}${tx.cryptoUsedNote ? `（${escapeHTML(tx.cryptoUsedNote)}）` : ''}
                             </p>
+                            ${cleanTitle ? `<p class="text-xs font-semibold text-forest-900 mt-1 break-words leading-snug">${escapeHTML(cleanTitle)}</p>` : ''}
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
+                        <div class="flex items-center gap-1 shrink-0">
                             <span class="font-bold text-sm ${amtColor} tabular-nums whitespace-nowrap mr-1">${sign}${formatTWD(tx.amount)}</span>
+                            <button type="button" onclick="openEditTxModal('${tx.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-800" title="編輯紀錄">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
                             <button type="button" onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-terracotta-600" title="刪除並還原餘額">
                                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             </button>
@@ -3378,6 +3387,7 @@
         }
 
         function openQuickTxModal(presetType = 'living') {
+            document.getElementById('quickTxModalTitle').textContent = '記一筆帳務';
             document.getElementById('txEditId').value = '';
             document.getElementById('txRuleIdInput').value = '';
             document.getElementById('txTypeInput').value = presetType;
@@ -3407,6 +3417,34 @@
 
             onTxTypeChange();
             populateTxCryptoOptions();
+            document.getElementById('quickTxModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function openEditTxModal(txId) {
+            const tx = (appData.transactions || []).find(t => t.id === txId);
+            if (!tx) return;
+
+            document.getElementById('quickTxModalTitle').textContent = '編輯帳務紀錄';
+            document.getElementById('txEditId').value = tx.id;
+            document.getElementById('txRuleIdInput').value = tx.ruleId || '';
+            document.getElementById('txTypeInput').value = tx.type || 'living';
+            document.getElementById('txAmountInput').value = Number(tx.amount) || '';
+            document.getElementById('txDateInput').value = tx.date || getTodayStr();
+            document.getElementById('txTitleInput').value = tx.title || '';
+
+            const firstAccId = (appData.accounts && appData.accounts[0]) ? appData.accounts[0].id : '';
+            populateAccountSelect('txAccountInput', tx.accountId || firstAccId);
+            populateAccountSelect('txToAccountInput', tx.toAccountId || firstAccId);
+            document.getElementById('txAccountInput').onchange = () => populateTxCryptoOptions();
+            document.getElementById('txAmountInput').oninput = () => updateCryptoDeductionPreview();
+
+            const calcPanel = document.getElementById('quickCalcPanel');
+            if (calcPanel) calcPanel.classList.add('hidden');
+            calcClear();
+
+            onTxTypeChange();
+            populateTxCryptoOptions(tx.cryptoHoldingId || '');
             document.getElementById('quickTxModal').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
@@ -3503,6 +3541,7 @@
 
         function saveTransaction(event) {
             event.preventDefault();
+            const editId = document.getElementById('txEditId').value;
             const type = document.getElementById('txTypeInput').value;
             const amount = Number(document.getElementById('txAmountInput').value) || 0;
             const date = document.getElementById('txDateInput').value || getTodayStr();
@@ -3512,10 +3551,19 @@
             const cryptoHoldingId = document.getElementById('txCryptoHoldingInput').value || '';
             const ruleId = document.getElementById('txRuleIdInput').value || '';
 
-            if (amount <= 0 || !title) return;
+            if (amount <= 0) return;
+
+            const typeDefaultLabel = {
+                living: '生活支出',
+                fixed: '固定支出',
+                annual: '年支出',
+                other: '自由金支出',
+                income: '收入',
+                transfer: '轉帳'
+            }[type] || '帳務';
 
             const tx = {
-                id: 'tx_' + Date.now(),
+                id: editId || ('tx_' + Date.now()),
                 ruleId,
                 type,
                 amount,
@@ -3526,25 +3574,40 @@
                 cryptoHoldingId
             };
 
-            const draftSignature = `${type}|${amount}|${title}|${date}|${accountId}`;
+            const draftSignature = `${editId}|${type}|${amount}|${title}|${date}|${accountId}`;
             const alreadyDiscussed = window._interrogatedTxSignature === draftSignature;
 
-            if (!alreadyDiscussed) {
-                const evalRes = evaluateSpendingReasonableness(tx);
-                if (evalRes.shouldQuestion) {
-                    window._pendingTxEval = evalRes;
-                    checkOverBudgetAndTriggerAI(tx, draftSignature);
-                    return;
-                }
+            const evalRes = evaluateSpendingReasonableness(tx);
+            if (!editId && !alreadyDiscussed && evalRes.shouldQuestion) {
+                window._pendingTxEval = evalRes;
+                checkOverBudgetAndTriggerAI(tx, draftSignature);
+                return;
             }
 
             window._interrogatedTxSignature = '';
-            applyTransactionBalanceEffect(tx, 1);
-            appData.transactions.unshift(tx);
+
+            if (editId) {
+                const idx = (appData.transactions || []).findIndex(t => t.id === editId);
+                if (idx !== -1) {
+                    const oldTx = appData.transactions[idx];
+                    applyTransactionBalanceEffect(oldTx, -1);
+                    applyTransactionBalanceEffect(tx, 1);
+                    appData.transactions[idx] = tx;
+                }
+            } else {
+                applyTransactionBalanceEffect(tx, 1);
+                appData.transactions.unshift(tx);
+            }
+
             saveData();
             closeModal('quickTxModal');
             renderAll();
-            showToast(`已儲存：${title}（${formatTWD(amount)}）`);
+            const displayLabel = title || typeDefaultLabel;
+            if (!editId && evalRes.friendlyReminder) {
+                showToast(evalRes.friendlyReminder);
+            } else {
+                showToast(editId ? `已更新：${displayLabel}（${formatTWD(amount)}）` : `已儲存：${displayLabel}（${formatTWD(amount)}）`);
+            }
         }
 
         function deleteTransaction(txId) {
@@ -3590,6 +3653,7 @@
         }
 
         function evaluateSpendingReasonableness(tx) {
+            // 1. 收入、內部轉帳一律視為合理，靜默不打擾
             if (!tx || tx.type === 'income' || tx.type === 'transfer') {
                 return { shouldQuestion: false };
             }
@@ -3604,9 +3668,11 @@
                 .reduce((sum, a) => sum + getAccountTotalTWD(a), 0);
 
             const reasons = [];
-            let severity = 'question';
+            let severity = 'question'; // 'over' | 'question'
             let splitPlan = null;
+            let friendlyReminder = '';
 
+            // 檢查固定支出是否與原訂固定規則金額不符或超出預算
             if (tx.type === 'fixed') {
                 const matchedRule = (appData.rules || []).find(r =>
                     r.type === 'fixed' && (r.id === tx.ruleId || r.title === tx.title)
@@ -3621,7 +3687,9 @@
                             splitPlan = { baseAmount: budgetAmt, overAmount: diff };
                         }
                     } else if (amt < budgetAmt) {
-                        reasons.push(`這筆固定支出原訂是 ${formatTWD(budgetAmt)}，這次只打 ${formatTWD(amt)}（少了 ${formatTWD(budgetAmt - amt)}），先確認有沒有打錯`);
+                        const savedDiff = budgetAmt - amt;
+                        friendlyReminder = `已入帳：${title || '固定支出'} ${formatTWD(amt)}（比原訂預算 ${formatTWD(budgetAmt)} 省下 ${formatTWD(savedDiff)} 👍）`;
+                        return { shouldQuestion: false, friendlyReminder };
                     } else {
                         return { shouldQuestion: false };
                     }
@@ -3640,13 +3708,14 @@
                             splitPlan = { baseAmount: withinBudget, overAmount: diff };
                         }
                     } else if (amt >= 3000) {
-                        reasons.push(`這筆「${title}（${formatTWD(amt)}）」不在每月預設固定支出清單內，先確認是不是臨時多出來的帳單`);
+                        reasons.push(`這筆「${title || '固定支出'}（${formatTWD(amt)}）」不在每月預設固定支出清單內，先確認是不是臨時多出來的帳單`);
                     } else {
                         return { shouldQuestion: false };
                     }
                 }
             }
 
+            // 檢查超支狀況（生活費、自由金、年支均尚未扣款前預判）
             if (tx.type === 'living') {
                 const afterRemaining = wk.remaining - amt;
                 if (afterRemaining < 0) {
@@ -3676,6 +3745,7 @@
                 reasons.push(`年支專戶目前剩 ${formatTWD(annualBal)}，扣完這筆會變負數（透支 ${formatTWD(Math.abs(annualBal - amt))}）`);
             }
 
+            // 檢查單筆金額過高或疑似衝動消費關鍵字
             const impulseRegex = /手搖|飲料|星巴克|外送|ubereats|foodpanda|蝦皮|momo|網購|衣服|鞋子|包包|百貨|聚餐|燒肉|火鍋|宵夜|扭蛋|公仔|遊戲|課金|按摩|美甲|美容/;
             const essentialRegex = /學費|保險|保費|掛號|看病|醫療|藥|牙醫|房租|水電|瓦斯|網路|電話費|定期票|捷運|加油|稅/;
 
@@ -3690,7 +3760,7 @@
             }
 
             if (reasons.length === 0) {
-                return { shouldQuestion: false };
+                return { shouldQuestion: false, friendlyReminder };
             }
 
             return {
@@ -3698,6 +3768,7 @@
                 severity,
                 reasons,
                 splitPlan,
+                friendlyReminder,
                 wk,
                 cumFree,
                 annualBal
@@ -3827,13 +3898,14 @@
 
             const typeMap = { living: '生活支出', fixed: '固定支出', annual: '年支出', other: '自由金支出' };
             const typeName = typeMap[tx.type] || '支出';
+            const displayTitle = tx.title || typeName;
 
             document.getElementById('aiInterrogateSubtitle').textContent =
-                evalRes.severity === 'over' ? `⚠️ 爆預算了！「${tx.title}」先算清楚` : `🤔 確認一下「${tx.title}」合不合理`;
+                evalRes.severity === 'over' ? `⚠️ 爆預算了！「${displayTitle}」先算清楚` : `🤔 確認一下「${displayTitle}」合不合理`;
 
             document.getElementById('aiInterrogateSummaryBar').innerHTML = `
                 <div class="flex items-center justify-between">
-                    <span class="font-semibold text-forest-900">${typeName}・${escapeHTML(tx.title)}</span>
+                    <span class="font-semibold text-forest-900">${typeName}${tx.title ? `・${escapeHTML(tx.title)}` : ''}</span>
                     <span class="font-bold text-sm text-terracotta-600 tabular-nums">-${formatTWD(tx.amount)}</span>
                 </div>
                 <p class="text-[11px] text-forest-800/90 mt-1">${escapeHTML(evalRes.reasons.join('；'))}</p>
@@ -3871,7 +3943,7 @@
 底線數據：週生活費上限 ${formatTWD(evalRes.wk.budget)}、累計自由金剩 ${formatTWD(evalRes.cumFree.remaining)}。
 請用「1～2 句話（45 字以內）」直接點出問題並問原因，不要長篇大論！`;
 
-            const userPrompt = `花費：${typeName}「${tx.title}」${formatTWD(tx.amount)}。問題：${evalRes.reasons.join('；')}。週生活費剩 ${formatTWD(evalRes.wk.remaining)}（剩 ${evalRes.wk.daysLeft} 天），累計自由金剩 ${formatTWD(evalRes.cumFree.remaining)}。用極簡短口氣直接質疑我。`;
+            const userPrompt = `花費：${typeName}「${tx.title}」${formatTWD(tx.amount)}。問題：${evalRes.reasons.join('；')}。週生活費剩 ${formatTWD(evalRes.wk.remaining)}（剩 ${formatTWD(evalRes.wk.daysLeft)} 天），累計自由金剩 ${formatTWD(evalRes.cumFree.remaining)}。用極簡短口氣直接質疑我。`;
 
             const aiReply = await callGeminiInterrogateAI(userPrompt, systemPrompt);
             const finalOpening = aiReply || fallbackMsg;
@@ -3912,7 +3984,7 @@
 不要每次開頭都機械式重複「合不合理」，直接順著上一句的對話脈絡回答用戶的問題！
 若用戶問「怎麼記帳、要不要拆兩筆」，直接明確告訴他具體步驟（例如：對，拆兩筆！一筆固定支出 14,000，另一筆自由金支出 1,000；若之後每月都會變貴，再去預算分配把固定支出調高）。整段控制在「60 字以內」，嚴禁廢話！`;
 
-            const userPrompt = `花費：${tx.title}（${formatTWD(tx.amount)}），問題：${evalRes.reasons.join('；')}。週生活費剩 ${formatTWD(evalRes.wk.remaining)}（剩 ${evalRes.wk.daysLeft} 天），自由金剩 ${formatTWD(evalRes.cumFree.remaining)}。
+            const userPrompt = `花費：${tx.title}（${formatTWD(tx.amount)}），問題：${evalRes.reasons.join('；')}。週生活費剩 ${formatTWD(evalRes.wk.remaining)}（剩 ${formatTWD(evalRes.wk.daysLeft)} 天），自由金剩 ${formatTWD(evalRes.cumFree.remaining)}。
 對話紀錄：
 ${convoContext}
 請直接針對用戶最後這句話給出明確做法或解答（不要重複跳針「合不合理」）：`;
