@@ -1317,6 +1317,7 @@
         let annualFilterMode = 'year';
         let isFreeCashDropdownOpen = false;
         let freeCashFilterMode = 'month';
+        let expandedInvestmentAccountIds = new Set();
         let activeInterrogateSession = null;
         let isCloudSyncing = false;
         let cloudPushDebounceTimer = null;
@@ -1403,7 +1404,7 @@
                 const manifestObj = {
                     name: 'Kの記帳',
                     short_name: 'Kの記帳',
-                    description: 'Kの記帳・多幣別個人理財與預算分配',
+                    description: 'Kの記帳・專屬個人理財與預算紀錄',
                     start_url: window.location.href.split('#')[0],
                     display: 'standalone',
                     background_color: '#0F2A1D',
@@ -1537,8 +1538,7 @@
                 }
             }
             if (headerStatus && syncId && token) {
-                const ratePart = appData.rates.updatedAt ? `・匯率 ${appData.rates.updatedAt}` : '';
-                headerStatus.textContent = statusText ? `雲端同步・${statusText}` : `雲端即時同步中${ratePart}`;
+                headerStatus.textContent = statusText ? `雲端同步・${statusText}` : '個人理財・雲端即時同步中';
             }
         }
 
@@ -1782,10 +1782,10 @@
             lucide.createIcons();
         }
 
-        // ==================== 2. 即時匯率與投資價格更新（附 5 秒強制逾時保護） ====================
-        async function fetchWithTimeout(url, ms = 5000) {
+        // ==================== 2. 即時匯率與投資價格更新 ====================
+        async function fetchWithTimeout(url, timeoutMs = 5000) {
             const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), ms);
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
                 const res = await fetch(url, { signal: controller.signal });
                 return res;
@@ -1796,11 +1796,11 @@
 
         async function refreshAllRatesAndPrices(showNotification = false) {
             const btn = document.getElementById('refreshBtn');
-            const icon = document.getElementById('refreshIcon');
+            const getIcon = () => document.getElementById('refreshIcon');
             if (btn) btn.disabled = true;
-            if (icon) icon.classList.add('animate-spin');
+            if (getIcon()) getIcon().classList.add('animate-spin');
 
-            let updatedSuccess = false;
+            let updatedAny = false;
             try {
                 const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/TWD', 5000);
                 if (res && res.ok) {
@@ -1810,17 +1810,10 @@
                         if (data.rates.JPY) appData.rates.JPY = Number((1 / data.rates.JPY).toFixed(4));
                         if (data.rates.EUR) appData.rates.EUR = Number((1 / data.rates.EUR).toFixed(4));
                         if (data.rates.CNY) appData.rates.CNY = Number((1 / data.rates.CNY).toFixed(4));
-                        appData.rates.updatedAt = new Date().toLocaleString('zh-TW', {
-                            year: 'numeric',
-                            month: '2-digit',
-                            day: '2-digit',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            hour12: false
-                        });
-                        updatedSuccess = true;
+                        updatedAny = true;
                     }
                 }
+
                 const cryptoMap = { BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', USDT: 'tether', USDC: 'usd-coin' };
                 const neededCoins = new Set();
                 appData.accounts.forEach(acc => {
@@ -1842,22 +1835,31 @@
                                 }
                             });
                         });
+                        updatedAny = true;
                     }
                 }
-                saveData();
+
+                if (updatedAny) {
+                    const now = new Date();
+                    const yyyy = now.getFullYear();
+                    const mm = String(now.getMonth() + 1).padStart(2, '0');
+                    const dd = String(now.getDate()).padStart(2, '0');
+                    const hh = String(now.getHours()).padStart(2, '0');
+                    const min = String(now.getMinutes()).padStart(2, '0');
+                    appData.rates.updatedAt = `${yyyy}/${mm}/${dd} ${hh}:${min}`;
+                    saveData();
+                }
+
+                renderAll();
                 if (showNotification) {
-                    showToast(updatedSuccess
-                        ? `已同步最新匯率與行情（${appData.rates.updatedAt}）`
-                        : '目前使用離線快取匯率與價格');
+                    showToast(updatedAny ? `匯率與行情已更新（${appData.rates.updatedAt}）` : '目前已是最新報價');
                 }
             } catch (e) {
-                if (showNotification) showToast('連線逾時，目前使用離線快取匯率與價格');
-            } finally {
-                if (btn) btn.disabled = false;
-                if (icon) icon.classList.remove('animate-spin');
                 renderAll();
-                const latestIcon = document.getElementById('refreshIcon');
-                if (latestIcon) latestIcon.classList.remove('animate-spin');
+                if (showNotification) showToast('連線逾時，目前使用快取匯率與價格');
+            } finally {
+                if (getIcon()) getIcon().classList.remove('animate-spin');
+                if (btn) btn.disabled = false;
             }
         }
 
@@ -2163,7 +2165,7 @@
                 alerts.push({
                     text: `${prevYM} 收支月結 AI 分析報告已產生，點擊前往查看上月結算建議`,
                     actionLabel: '查看月報',
-                    onclick: `viewAndMarkMonthlyReportRead()`
+                    onclick: `viewAndAcknowledgeMonthlyReport()`
                 });
             }
 
@@ -2266,21 +2268,21 @@
             if (notify) showToast('已重新核算上月收支月結報告');
         }
 
-        function markMonthlyReportAsRead() {
-            appData.lastReviewedReportMonth = getPrevYearMonthStr();
-            saveData();
-            renderOverview();
-            lucide.createIcons();
-            showToast('已標記為已讀並收起上方提醒');
-        }
-
-        function viewAndMarkMonthlyReportRead() {
+        function viewAndAcknowledgeMonthlyReport() {
             appData.lastReviewedReportMonth = getPrevYearMonthStr();
             saveData();
             renderOverview();
             lucide.createIcons();
             const sec = document.getElementById('monthlyReviewSection');
             if (sec) sec.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function markMonthlyReportAsRead() {
+            appData.lastReviewedReportMonth = getPrevYearMonthStr();
+            saveData();
+            renderOverview();
+            lucide.createIcons();
+            showToast('已標記為已讀並收起上方提醒');
         }
 
         // ==================== 6. 資產與帳戶分頁 ====================
@@ -2293,7 +2295,6 @@
             ];
 
             const container = document.getElementById('accountsSectionsContainer');
-            if (!container) return;
             container.innerHTML = groups.map(g => {
                 const list = appData.accounts.filter(a => a.category === g.key);
                 const subtotal = list.reduce((s, a) => s + getAccountTWDValue(a), 0);
@@ -2306,12 +2307,13 @@
                             </h3>
                             <span class="text-sm font-bold ${g.key === 'liability' ? 'text-terracotta-600' : 'text-forest-950'} tabular-nums">${g.key === 'liability' ? '-' : ''}${formatTWD(subtotal)}</span>
                         </div>
-                        <div class="space-y-2.5">
+                        <div class="space-y-2.5 account-sortable-list" data-category="${g.key}">
                             ${list.length === 0 ? '<p class="text-xs text-forest-700 py-2">尚無此分類帳戶</p>' : list.map(acc => renderAccountCard(acc)).join('')}
                         </div>
                     </div>
                 `;
             }).join('');
+            initAccountDragAndTouchSort();
             lucide.createIcons();
         }
 
@@ -2319,12 +2321,14 @@
             const twdVal = getAccountTWDValue(acc);
             const isForeign = acc.currency !== 'TWD';
             const logoHtml = acc.logoUrl
-                ? `<img src="${acc.logoUrl}" alt="${acc.name}" class="w-10 h-10 rounded-xl object-cover border border-linen-300 shrink-0">`
-                : `<div class="w-10 h-10 rounded-xl bg-forest-950 text-amber-400 font-serif font-bold text-sm flex items-center justify-center shrink-0">${acc.name.slice(0, 1)}</div>`;
+                ? `<img src="${acc.logoUrl}" alt="${acc.name}" class="w-10 h-10 rounded-xl object-cover border border-linen-300 shrink-0 pointer-events-none">`
+                : `<div class="w-10 h-10 rounded-xl bg-forest-950 text-amber-400 font-serif font-bold text-sm flex items-center justify-center shrink-0 pointer-events-none">${acc.name.slice(0, 1)}</div>`;
 
             let holdingsHtml = '';
             if (acc.category === 'investment') {
-                const rows = (acc.holdings || []).map(h => {
+                const holdingsList = acc.holdings || [];
+                const isExpanded = expandedInvestmentAccountIds.has(acc.id);
+                const rows = holdingsList.map(h => {
                     const hCurr = (h.market === 'US' || h.market === 'CRYPTO') ? 'USD' : 'TWD';
                     const hTwd = (Number(h.shares) || 0) * (Number(h.price) || 0) * (Number(appData.rates[hCurr]) || 1);
                     return `
@@ -2342,38 +2346,188 @@
                     `;
                 }).join('');
                 holdingsHtml = `
-                    <div class="mt-2.5 pt-2.5 border-t border-linen-200 space-y-1.5">
-                        ${rows}
-                        <button type="button" onclick="openHoldingModal('${acc.id}')" class="w-full py-1.5 rounded-xl bg-linen-100 hover:bg-linen-200 border border-dashed border-linen-300 text-xs font-semibold text-forest-800 flex items-center justify-center gap-1">
-                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                            <span>新增持股 / 基金 / 加密貨幣</span>
+                    <div class="mt-2.5 pt-2 border-t border-linen-200">
+                        <button type="button" onclick="toggleInvestmentHoldings('${acc.id}')" class="w-full py-1 px-1 flex items-center justify-between gap-1.5 text-[11px] sm:text-xs font-medium text-forest-900 hover:bg-linen-200/70 rounded-xl transition text-left">
+                            <span class="flex items-center gap-1.5 min-w-0">
+                                <i data-lucide="layers" class="w-3.5 h-3.5 text-forest-700 shrink-0"></i>
+                                <span class="truncate">投資標的明細（${holdingsList.length} 檔）</span>
+                            </span>
+                            <span class="flex items-center gap-0.5 text-[11px] text-forest-700 font-semibold shrink-0">
+                                <span>${isExpanded ? '收合' : '展開'}</span>
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}"></i>
+                            </span>
                         </button>
+                        <div class="${isExpanded ? '' : 'hidden'} mt-2 space-y-1.5">
+                            ${rows.length ? rows : '<p class="text-[11px] text-forest-700 text-center py-1">尚未新增投資標的</p>'}
+                            <button type="button" onclick="openHoldingModal('${acc.id}')" class="w-full py-1.5 rounded-xl bg-linen-100 hover:bg-linen-200 border border-dashed border-linen-300 text-xs font-semibold text-forest-800 flex items-center justify-center gap-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>新增持股 / 基金 / 加密貨幣</span>
+                            </button>
+                        </div>
                     </div>
                 `;
             }
 
             return `
-                <div class="bg-linen-50 rounded-2xl p-3.5 border border-linen-200">
-                    <div class="flex items-center justify-between gap-2.5">
-                        <div class="flex items-center gap-2.5 min-w-0">
+                <div class="account-draggable-card bg-linen-50 rounded-2xl p-3.5 border border-linen-200 transition-transform duration-150 select-none" draggable="true" data-acc-id="${acc.id}" data-category="${acc.category}">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="acc-drag-handle p-1 -ml-1 text-forest-600/60 hover:text-forest-950 cursor-grab active:cursor-grabbing touch-none shrink-0" title="按住上下拖曳排序">
+                                <i data-lucide="grip-vertical" class="w-4 h-4 pointer-events-none"></i>
+                            </div>
                             ${logoHtml}
                             <div class="min-w-0">
                                 <p class="font-bold text-sm text-forest-950 truncate">${acc.name}</p>
                                 <p class="text-[11px] text-forest-700 truncate">${acc.note || (isForeign ? `原幣現金 ${acc.currency} ${acc.balance}` : '台幣帳戶')}</p>
                             </div>
                         </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <div class="text-right">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="text-right mr-0.5">
                                 <p class="font-bold text-sm sm:text-base text-forest-950 tabular-nums">${formatTWD(twdVal)}</p>
                                 ${isForeign ? `<p class="text-[10px] text-forest-700 tabular-nums">${acc.currency} ${Number(acc.balance).toLocaleString()}</p>` : ''}
                             </div>
-                            <button type="button" onclick="openAccountModal('${acc.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                            <button type="button" onclick="deleteAccount('${acc.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-terracotta-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" onclick="openAccountModal('${acc.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-700" title="編輯"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" onclick="deleteAccount('${acc.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-terracotta-600" title="刪除"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                         </div>
                     </div>
                     ${holdingsHtml}
                 </div>
             `;
+        }
+
+        function reorderAccountBeforeOrAfter(draggedId, targetId, insertAfter) {
+            if (!draggedId || !targetId || draggedId === targetId) return;
+            const fromIdx = appData.accounts.findIndex(a => a.id === draggedId);
+            const toIdx = appData.accounts.findIndex(a => a.id === targetId);
+            if (fromIdx === -1 || toIdx === -1) return;
+            if (appData.accounts[fromIdx].category !== appData.accounts[toIdx].category) return;
+
+            const [moved] = appData.accounts.splice(fromIdx, 1);
+            const newTargetIdx = appData.accounts.findIndex(a => a.id === targetId);
+            appData.accounts.splice(insertAfter ? newTargetIdx + 1 : newTargetIdx, 0, moved);
+            saveData();
+            renderAll();
+            showToast('已更新帳戶順序');
+        }
+
+        function initAccountDragAndTouchSort() {
+            const cards = document.querySelectorAll('.account-draggable-card');
+            let draggedId = null;
+
+            // 1. 電腦版滑鼠拖曳支援
+            cards.forEach(card => {
+                card.addEventListener('dragstart', e => {
+                    draggedId = card.dataset.accId;
+                    card.classList.add('opacity-50', 'scale-[0.98]', 'border-amber-500');
+                    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+                });
+
+                card.addEventListener('dragend', () => {
+                    card.classList.remove('opacity-50', 'scale-[0.98]', 'border-amber-500', 'border-t-2', 'border-b-2');
+                    draggedId = null;
+                });
+
+                card.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    if (!draggedId || draggedId === card.dataset.accId) return;
+                    const rect = card.getBoundingClientRect();
+                    const isAfter = (e.clientY - rect.top) > rect.height / 2;
+                    card.classList.toggle('border-b-2', isAfter);
+                    card.classList.toggle('border-t-2', !isAfter);
+                    card.classList.add('border-amber-500');
+                });
+
+                card.addEventListener('dragleave', () => {
+                    card.classList.remove('border-t-2', 'border-b-2', 'border-amber-500');
+                });
+
+                card.addEventListener('drop', e => {
+                    e.preventDefault();
+                    card.classList.remove('border-t-2', 'border-b-2', 'border-amber-500');
+                    const rect = card.getBoundingClientRect();
+                    const isAfter = (e.clientY - rect.top) > rect.height / 2;
+                    reorderAccountBeforeOrAfter(draggedId, card.dataset.accId, isAfter);
+                });
+
+                // 2. 手機觸控長按（或按住左側握把）直接拖曳支援
+                let pressTimer = null;
+                let isTouchDragging = false;
+                let touchStartY = 0;
+                let currentHoverCard = null;
+                let currentInsertAfter = false;
+
+                const startTouchDrag = (touchY) => {
+                    isTouchDragging = true;
+                    draggedId = card.dataset.accId;
+                    touchStartY = touchY;
+                    card.classList.add('scale-[1.02]', 'shadow-lg', 'border-amber-500', 'bg-amber-100/40', 'z-10', 'relative');
+                    if (navigator.vibrate) navigator.vibrate(25);
+                };
+
+                card.addEventListener('touchstart', e => {
+                    if (e.target.closest('button')) return;
+                    const touch = e.touches[0];
+                    if (e.target.closest('.acc-drag-handle')) {
+                        startTouchDrag(touch.clientY);
+                    } else {
+                        pressTimer = setTimeout(() => startTouchDrag(touch.clientY), 260);
+                    }
+                }, { passive: true });
+
+                card.addEventListener('touchmove', e => {
+                    if (!isTouchDragging) {
+                        clearTimeout(pressTimer);
+                        return;
+                    }
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const dy = touch.clientY - touchStartY;
+                    card.style.transform = `translateY(${dy}px) scale(1.02)`;
+
+                    cards.forEach(c => {
+                        if (c !== card) c.classList.remove('border-t-2', 'border-b-2', 'border-amber-500');
+                    });
+
+                    const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+                    const targetCard = elemBelow ? elemBelow.closest('.account-draggable-card') : null;
+                    if (targetCard && targetCard !== card && targetCard.dataset.category === card.dataset.category) {
+                        const rect = targetCard.getBoundingClientRect();
+                        currentInsertAfter = (touch.clientY - rect.top) > rect.height / 2;
+                        currentHoverCard = targetCard;
+                        targetCard.classList.add('border-amber-500');
+                        targetCard.classList.toggle('border-b-2', currentInsertAfter);
+                        targetCard.classList.toggle('border-t-2', !currentInsertAfter);
+                    } else {
+                        currentHoverCard = null;
+                    }
+                }, { passive: false });
+
+                const endTouchDrag = () => {
+                    clearTimeout(pressTimer);
+                    if (!isTouchDragging) return;
+                    isTouchDragging = false;
+                    card.style.transform = '';
+                    card.classList.remove('scale-[1.02]', 'shadow-lg', 'border-amber-500', 'bg-amber-100/40', 'z-10', 'relative');
+                    cards.forEach(c => c.classList.remove('border-t-2', 'border-b-2', 'border-amber-500'));
+                    if (currentHoverCard) {
+                        reorderAccountBeforeOrAfter(draggedId, currentHoverCard.dataset.accId, currentInsertAfter);
+                    }
+                    draggedId = null;
+                    currentHoverCard = null;
+                };
+
+                card.addEventListener('touchend', endTouchDrag);
+                card.addEventListener('touchcancel', endTouchDrag);
+            });
+        }
+
+        function toggleInvestmentHoldings(accId) {
+            if (expandedInvestmentAccountIds.has(accId)) {
+                expandedInvestmentAccountIds.delete(accId);
+            } else {
+                expandedInvestmentAccountIds.add(accId);
+            }
+            renderAccountsPage();
         }
 
         // ==================== 7. 預算分配分頁 ====================
@@ -3088,6 +3242,7 @@
             } else {
                 acc.holdings.push({ id: 'h-' + Date.now(), market, symbol, shares, price });
             }
+            expandedInvestmentAccountIds.add(accId);
             saveData();
             closeModal('holdingModal');
             renderAll();
