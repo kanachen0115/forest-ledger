@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>森活帳本 </title>
+    <title>森活帳本</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -164,24 +164,24 @@
                 <div id="netWorthBreakdown" class="grid grid-cols-4 gap-1.5 sm:gap-2.5 pt-3 border-t border-forest-800/90 text-xs">
                     <div class="bg-forest-900/80 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-forest-800 min-w-0">
                         <span class="text-[10px] sm:text-xs text-linen-300/75 block truncate">流動資產</span>
-                        <p id="bdLiquidCash" class="font-bold text-[11px] sm:text-sm text-linen-50 mt-0.5 tabular-nums truncate">NT$ 0</p>
+                        <p id="bdLiquidCash" class="font-bold text-[11px] sm:text-sm text-linen-50 mt-0.5 tabular-nums truncate">0</p>
                     </div>
                     <div class="bg-forest-900/80 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-forest-800 min-w-0">
                         <span class="text-[10px] sm:text-xs text-linen-300/75 block truncate">儲蓄資產</span>
-                        <p id="bdSavings" class="font-bold text-[11px] sm:text-sm text-amber-400 mt-0.5 tabular-nums truncate">NT$ 0</p>
+                        <p id="bdSavings" class="font-bold text-[11px] sm:text-sm text-amber-400 mt-0.5 tabular-nums truncate">0</p>
                     </div>
                     <div class="bg-forest-900/80 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-forest-800 min-w-0">
                         <span class="text-[10px] sm:text-xs text-linen-300/75 block truncate">投資帳戶</span>
-                        <p id="bdInvestments" class="font-bold text-[11px] sm:text-sm text-sky-300 mt-0.5 tabular-nums truncate">NT$ 0</p>
+                        <p id="bdInvestments" class="font-bold text-[11px] sm:text-sm text-sky-300 mt-0.5 tabular-nums truncate">0</p>
                     </div>
                     <div class="bg-forest-900/80 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-forest-800 min-w-0">
                         <span class="text-[10px] sm:text-xs text-linen-300/75 block truncate">負債帳戶</span>
-                        <p id="bdLiabilities" class="font-bold text-[11px] sm:text-sm text-terracotta-500 mt-0.5 tabular-nums truncate">-NT$ 0</p>
+                        <p id="bdLiabilities" class="font-bold text-[11px] sm:text-sm text-terracotta-500 mt-0.5 tabular-nums truncate">-0</p>
                     </div>
                 </div>
             </div>
 
-            <!-- 雙欄核心卡片：生活費預算 & 年支預算與紀錄 -->
+            <!-- 雙欄核心卡片：生活費預算 & 累計自由金池 -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
                 <!-- 卡片 A：生活費預算（本週） -->
@@ -218,63 +218,123 @@
                     </div>
                 </div>
 
-                <!-- 卡片 B：年支預算與紀錄 -->
+                <!-- 卡片 F：累計自由金池 -->
                 <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-xs flex flex-col justify-between space-y-3.5">
                     <div class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                             <h2 class="text-[15px] sm:text-base font-bold text-forest-950 flex items-center gap-1.5 whitespace-nowrap">
-                                <i data-lucide="calendar-check" class="w-4 h-4 text-forest-700 shrink-0"></i>
-                                <span>年支預算與紀錄</span>
+                                <i data-lucide="sparkles" class="w-4 h-4 text-sky-600 shrink-0"></i>
+                                <span>累計自由金池</span>
                             </h2>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="openAnnualTargetModal()" class="p-2 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 transition shrink-0 cursor-pointer" title="設定年支年度目標">
-                                    <i data-lucide="target" class="w-4 h-4 pointer-events-none"></i>
+                                <button type="button" onclick="openFreeCashSettingModal()" class="p-2 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 transition shrink-0 cursor-pointer" title="設定累計起算月份與指定帳戶">
+                                    <i data-lucide="sliders-horizontal" class="w-4 h-4 pointer-events-none"></i>
                                 </button>
-                                <button type="button" onclick="openQuickTxModal('annual')" class="p-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 transition shrink-0 cursor-pointer" title="新增年支紀錄">
+                                <button type="button" onclick="openQuickTxModal('other')" class="p-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 transition shrink-0 cursor-pointer" title="記一筆自由金支出">
                                     <i data-lucide="plus" class="w-4 h-4 pointer-events-none"></i>
                                 </button>
                             </div>
                         </div>
-                        <p class="text-xs text-forest-700/80 leading-relaxed">追蹤學費、保險等年度大筆支出。</p>
+                        <p class="text-xs text-forest-700/80 leading-relaxed">每月未花完自由金自動滾存累積，放心犒賞與彈性運用。</p>
                     </div>
 
-                    <!-- 年支專戶餘額與進度條 -->
+                    <!-- 累計自由金餘額與進度條 -->
                     <div class="bg-linen-50 rounded-2xl p-3.5 border border-linen-300/80 space-y-2">
-                        <p id="annualAccountsHint" class="text-[11px] text-forest-700/80 truncate">指定帳戶：富邦年支專戶</p>
+                        <p id="freeCashAccountsHint" class="text-[11px] text-forest-700/80 truncate">計算模式：每月預算自動滾存</p>
                         <div class="flex items-baseline justify-between gap-2">
-                            <span class="text-xs font-medium text-forest-700">年支指定帳戶總餘額</span>
-                            <span id="annualAccountBalance" class="text-lg sm:text-xl font-bold text-forest-950 tabular-nums whitespace-nowrap">NT$ 0</span>
+                            <span class="text-xs font-medium text-forest-700">目前累計可用自由金</span>
+                            <span id="overviewCumFreeCash" class="text-lg sm:text-xl font-bold text-sky-700 tabular-nums whitespace-nowrap">NT$ 0</span>
                         </div>
                         <div class="w-full h-2.5 bg-linen-200 rounded-full overflow-hidden">
-                            <div id="annualProgressBar" class="h-full bg-forest-700 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            <div id="freeCashProgressBar" class="h-full bg-sky-600 rounded-full transition-all duration-300" style="width: 100%"></div>
                         </div>
                         <div class="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
-                            <span id="annualProgressLabel" class="text-forest-700 whitespace-nowrap">目標 NT$ 157,000（0%）</span>
+                            <span id="freeCashSubStats" class="text-forest-700 whitespace-nowrap">累計撥入 NT$ 0・累計已花 NT$ 0</span>
                         </div>
                     </div>
 
-                    <!-- 年支明細列表 -->
+                    <!-- 自由金消費明細下拉列表 -->
                     <div class="pt-1 border-t border-linen-200">
-                        <button type="button" onclick="toggleAnnualExpensesDropdown()" class="w-full py-1.5 px-1 flex items-center justify-between gap-1.5 text-[11px] sm:text-xs font-medium text-forest-800 hover:bg-linen-200/70 rounded-xl transition text-left">
+                        <button type="button" onclick="toggleFreeCashExpensesDropdown()" class="w-full py-1.5 px-1 flex items-center justify-between gap-1.5 text-[11px] sm:text-xs font-medium text-forest-800 hover:bg-linen-200/70 rounded-xl transition text-left">
                             <span class="flex items-center gap-1 min-w-0 flex-1">
-                                <i data-lucide="list-filter" class="w-3.5 h-3.5 text-forest-700 shrink-0"></i>
-                                <span id="annualExpenseSummaryLabel" class="truncate whitespace-nowrap">2026年支（0筆・NT$ 0）</span>
+                                <i data-lucide="list-filter" class="w-3.5 h-3.5 text-sky-600 shrink-0"></i>
+                                <span id="freeCashExpenseSummaryLabel" class="truncate whitespace-nowrap">自由金明細（0筆・NT$ 0）</span>
                             </span>
                             <span class="flex items-center gap-0.5 text-[11px] text-forest-700 font-semibold shrink-0 whitespace-nowrap">
-                                <span id="annualDropdownHintText">展開</span>
-                                <i id="annualDropdownChevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
+                                <span id="freeCashDropdownHintText">展開</span>
+                                <i id="freeCashDropdownChevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
                             </span>
                         </button>
-                        <div id="annualDropdownWrapper" class="hidden mt-2 space-y-2">
+                        <div id="freeCashDropdownWrapper" class="hidden mt-2 space-y-2">
                             <div class="flex items-center justify-between bg-linen-200/80 p-1 rounded-xl border border-linen-300/70">
-                                <span id="annualPeriodTitle" class="text-[11px] font-medium text-forest-700 pl-2">顯示範圍</span>
+                                <span class="text-[11px] font-medium text-forest-700 pl-2">顯示範圍</span>
                                 <div class="flex items-center gap-1">
-                                    <button type="button" id="btnAnnualFilterYear" onclick="setAnnualFilterMode('year')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-900 text-linen-50 shadow-2xs transition">當年</button>
-                                    <button type="button" id="btnAnnualFilterMonth" onclick="setAnnualFilterMode('month')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition">當月</button>
+                                    <button type="button" id="btnFreeCashFilterMonth" onclick="setFreeCashFilterMode('month')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-900 text-linen-50 shadow-2xs transition">當月</button>
+                                    <button type="button" id="btnFreeCashFilterAll" onclick="setFreeCashFilterMode('all')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition">全部</button>
                                 </div>
                             </div>
-                            <div id="annualExpensesList" class="space-y-2 max-h-64 overflow-y-auto pr-0.5"></div>
+                            <div id="freeCashExpensesList" class="space-y-2 max-h-64 overflow-y-auto pr-0.5"></div>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 卡片 B：年支預算與紀錄 -->
+            <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-xs flex flex-col justify-between space-y-3.5">
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-[15px] sm:text-base font-bold text-forest-950 flex items-center gap-1.5 whitespace-nowrap">
+                            <i data-lucide="calendar-check" class="w-4 h-4 text-forest-700 shrink-0"></i>
+                            <span>年支預算與紀錄</span>
+                        </h2>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="openAnnualTargetModal()" class="p-2 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 transition shrink-0 cursor-pointer" title="設定年支年度目標">
+                                <i data-lucide="target" class="w-4 h-4 pointer-events-none"></i>
+                            </button>
+                            <button type="button" onclick="openQuickTxModal('annual')" class="p-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 transition shrink-0 cursor-pointer" title="新增年支紀錄">
+                                <i data-lucide="plus" class="w-4 h-4 pointer-events-none"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-xs text-forest-700/80 leading-relaxed">追蹤學費、保險等年度大筆支出。</p>
+                </div>
+
+                <!-- 年支專戶餘額與進度條 -->
+                <div class="bg-linen-50 rounded-2xl p-3.5 border border-linen-300/80 space-y-2">
+                    <p id="annualAccountsHint" class="text-[11px] text-forest-700/80 truncate">指定帳戶：富邦年支專戶</p>
+                    <div class="flex items-baseline justify-between gap-2">
+                        <span class="text-xs font-medium text-forest-700">年支指定帳戶總餘額</span>
+                        <span id="annualAccountBalance" class="text-lg sm:text-xl font-bold text-forest-950 tabular-nums whitespace-nowrap">NT$ 0</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-linen-200 rounded-full overflow-hidden">
+                        <div id="annualProgressBar" class="h-full bg-forest-700 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+                        <span id="annualProgressLabel" class="text-forest-700 whitespace-nowrap">目標 NT$ 157,000（0%）</span>
+                    </div>
+                </div>
+
+                <!-- 年支明細列表 -->
+                <div class="pt-1 border-t border-linen-200">
+                    <button type="button" onclick="toggleAnnualExpensesDropdown()" class="w-full py-1.5 px-1 flex items-center justify-between gap-1.5 text-[11px] sm:text-xs font-medium text-forest-800 hover:bg-linen-200/70 rounded-xl transition text-left">
+                        <span class="flex items-center gap-1 min-w-0 flex-1">
+                            <i data-lucide="list-filter" class="w-3.5 h-3.5 text-forest-700 shrink-0"></i>
+                            <span id="annualExpenseSummaryLabel" class="truncate whitespace-nowrap">2026年支（0筆・NT$ 0）</span>
+                        </span>
+                        <span class="flex items-center gap-0.5 text-[11px] text-forest-700 font-semibold shrink-0 whitespace-nowrap">
+                            <span id="annualDropdownHintText">展開</span>
+                            <i id="annualDropdownChevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
+                        </span>
+                    </button>
+                    <div id="annualDropdownWrapper" class="hidden mt-2 space-y-2">
+                        <div class="flex items-center justify-between bg-linen-200/80 p-1 rounded-xl border border-linen-300/70">
+                            <span id="annualPeriodTitle" class="text-[11px] font-medium text-forest-700 pl-2">顯示範圍</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" id="btnAnnualFilterYear" onclick="setAnnualFilterMode('year')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-900 text-linen-50 shadow-2xs transition">當年</button>
+                                <button type="button" id="btnAnnualFilterMonth" onclick="setAnnualFilterMode('month')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition">當月</button>
+                            </div>
+                        </div>
+                        <div id="annualExpensesList" class="space-y-2 max-h-64 overflow-y-auto pr-0.5"></div>
                     </div>
                 </div>
             </div>
@@ -311,29 +371,6 @@
                         <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5"></i>
                         <span id="emergencyAiTip">AI 建議：建議優先將每月固定轉帳撥入此專戶，穩健建立安全墊。</span>
                     </div>
-                </div>
-            </div>
-
-            <!-- 卡片 D：AI 智能理財顧問建議 -->
-            <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-xs space-y-3.5">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <div class="w-8 h-8 rounded-xl bg-forest-900 text-amber-400 flex items-center justify-center shrink-0 shadow-2xs">
-                            <i data-lucide="sparkles" class="w-4 h-4"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <h2 class="text-[15px] sm:text-base font-bold text-forest-950 truncate">AI 理財體質診斷與建議</h2>
-                            <p class="text-[11px] text-forest-700/80 truncate">綜合淨值、預備金、生活費與自由金即時分析</p>
-                        </div>
-                    </div>
-                    <button type="button" onclick="generateAiFinancialAdvice()" id="btnGenerateAiAdvice" class="px-3 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 active:scale-95 text-linen-50 text-xs font-semibold flex items-center gap-1.5 shrink-0 shadow-2xs transition cursor-pointer">
-                        <i data-lucide="wand-2" id="aiAdviceIcon" class="w-3.5 h-3.5 text-amber-400 pointer-events-none"></i>
-                        <span id="aiAdviceBtnText">分析建議</span>
-                    </button>
-                </div>
-
-                <div id="aiAdviceBox" class="bg-linen-50 rounded-2xl p-3.5 sm:p-4 border border-linen-300/80 text-xs sm:text-sm text-forest-900 leading-relaxed space-y-2">
-                    <p class="text-forest-700/85">點擊右上角「分析建議」，AI 將根據您目前的資產配置、緊急預備金進度與本週生活費餘額，提供個人化理財健檢與下一步行動提醒。</p>
                 </div>
             </div>
 
@@ -392,47 +429,27 @@
         <!-- ==================== 分頁 3：預算分配 ==================== -->
         <section id="view-allocation" class="hidden space-y-4 sm:space-y-5">
             <div class="bg-forest-950 text-linen-50 rounded-3xl p-5 sm:p-6 shadow-md border border-forest-800 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <p class="text-xs text-linen-300/85">每月扣掉固定支出、生活費與固定投資後</p>
-                        <h2 class="text-base sm:text-lg font-bold mt-0.5">每月可自由運用「自由金」</h2>
+                <div>
+                    <h2 id="allocCurrentMonthTitle" class="text-base sm:text-lg font-bold text-linen-50">12 月當月收入 100% 結構分配</h2>
+                    <div class="flex items-center justify-between text-xs text-linen-300 mt-1.5">
+                        <span id="allocIncomeSummary">12月固定總收入：NT$ 0（100%）</span>
+                        <span class="text-amber-300/90 font-semibold">五項合計 100%</span>
                     </div>
-                    <div id="allocFreeCashDisplay" class="text-2xl sm:text-4xl font-bold text-amber-400 tabular-nums whitespace-nowrap">NT$ 0</div>
                 </div>
 
-                <div class="space-y-1.5">
-                    <div class="w-full h-3 bg-linen-200/25 rounded-full overflow-hidden flex">
-                        <div id="barFixedExp" class="bg-terracotta-500 h-full transition-all duration-300" style="width: 0%"></div>
-                        <div id="barLivingExp" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
-                        <div id="barInvestExp" class="bg-sky-400 h-full transition-all duration-300" style="width: 0%"></div>
+                <!-- 五大分類 100% 視覺大餅圖與比例明細 -->
+                <div class="pt-3 border-t border-forest-800/80">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                        <div class="sm:col-span-5 relative h-44 sm:h-48 flex items-center justify-center">
+                            <canvas id="allocationPieChart"></canvas>
+                            <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                                <span class="text-[10px] text-linen-300/75">當月總收入</span>
+                                <span id="allocPieCenterTotal" class="text-xs sm:text-sm font-bold text-amber-400 tabular-nums mt-0.5">NT$ 0</span>
+                            </div>
+                        </div>
+                        <!-- 五大分類金額與百分比明細圖例 -->
+                        <div id="allocFiveBucketsLegend" class="sm:col-span-7 grid grid-cols-1 gap-1.5 text-xs"></div>
                     </div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-linen-300">
-                        <span id="allocIncomeSummary">每月固定總收入：NT$ 0</span>
-                        <span id="allocRateSummary">已規劃比例：0%</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-                <div class="bg-linen-100 rounded-2xl p-3 sm:p-3.5 border border-linen-300 min-w-0">
-                    <p class="text-[11px] sm:text-xs font-semibold text-forest-700 truncate">1. 固定收入</p>
-                    <p id="cardBucketIncome" class="text-sm sm:text-lg font-bold text-forest-950 mt-1 tabular-nums whitespace-nowrap">NT$ 0</p>
-                    <p class="hidden sm:block text-[11px] text-forest-700/75 mt-1">薪資與固定入帳</p>
-                </div>
-                <div class="bg-linen-100 rounded-2xl p-3 sm:p-3.5 border border-linen-300 min-w-0">
-                    <p class="text-[11px] sm:text-xs font-semibold text-terracotta-600 truncate">2. 固定支出</p>
-                    <p id="cardBucketFixed" class="text-sm sm:text-lg font-bold text-forest-950 mt-1 tabular-nums whitespace-nowrap">NT$ 0</p>
-                    <p class="hidden sm:block text-[11px] text-forest-700/75 mt-1">睜開眼就要付的錢</p>
-                </div>
-                <div class="bg-linen-100 rounded-2xl p-3 sm:p-3.5 border border-linen-300 min-w-0">
-                    <p class="text-[11px] sm:text-xs font-semibold text-amber-600 truncate">3. 生活支出</p>
-                    <p id="cardBucketLiving" class="text-sm sm:text-lg font-bold text-forest-950 mt-1 tabular-nums whitespace-nowrap">NT$ 15,000</p>
-                    <p id="cardBucketLivingSub" class="hidden sm:block text-[11px] text-forest-700/75 mt-1">每星期 3,000</p>
-                </div>
-                <div class="bg-linen-100 rounded-2xl p-3 sm:p-3.5 border border-linen-300 min-w-0">
-                    <p class="text-[11px] sm:text-xs font-semibold text-sky-600 truncate">4. 固定投資</p>
-                    <p id="cardBucketInvest" class="text-sm sm:text-lg font-bold text-forest-950 mt-1 tabular-nums whitespace-nowrap">NT$ 0</p>
-                    <p id="cardBucketInvestSub" class="hidden sm:block text-[11px] text-forest-700/75 mt-1">定期定額與儲蓄轉帳</p>
                 </div>
             </div>
 
@@ -456,7 +473,7 @@
                             <span>新增支出</span>
                         </button>
                     </div>
-                    <p class="text-xs text-forest-700/80">睜開眼就要付的錢 </p>
+                    <p class="text-xs text-forest-700/80">睜開眼就要付的錢</p>
                 </div>
                 <div id="fixedExpenseList" class="space-y-2"></div>
             </div>
@@ -747,7 +764,13 @@
                     <label class="block text-xs font-semibold text-forest-800 mb-1">轉入目標帳戶</label>
                     <select id="txToAccountInput" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-medium text-forest-950"></select>
                 </div>
-                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <div class="pt-1">
+                    <button type="button" onclick="openManualInterrogateFromForm()" class="w-full py-2 px-3 rounded-xl bg-amber-100/80 hover:bg-amber-100 border border-amber-500/40 text-forest-950 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="message-circle-question" class="w-3.5 h-3.5 text-amber-600"></i>
+                        <span>先討論這筆合不合理（隨時開啟對話）</span>
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
                     <button type="button" onclick="closeModal('quickTxModal')" class="py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
                     <button type="submit" class="py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-sm font-bold">儲存紀錄</button>
                 </div>
@@ -1030,6 +1053,87 @@
         </div>
     </div>
 
+    <!-- ==================== 彈窗 8B：花費即時靈魂拷問與討論框 ==================== -->
+    <div id="aiSpendInterrogationModal" class="fixed inset-0 z-50 hidden bg-forest-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-linen-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-linen-300 shadow-2xl space-y-3.5 max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-2xl bg-terracotta-600 text-linen-50 flex items-center justify-center shrink-0 shadow-xs">
+                        <i data-lucide="message-square-warning" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-forest-950">喂！這筆花費先停下來算清楚</h3>
+                        <p id="aiInterrogateSubtitle" class="text-[11px] text-terracotta-600 font-bold">系統偵測到超支或可疑支出，來討論一下</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('aiSpendInterrogationModal')" class="p-2 rounded-xl hover:bg-linen-200 text-forest-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- 金額與現況快覽條 -->
+            <div id="aiInterrogateSummaryBar" class="bg-terracotta-500/10 border border-terracotta-500/35 rounded-2xl p-3 text-xs space-y-1 shrink-0"></div>
+
+            <!-- 對話紀錄區 -->
+            <div id="aiInterrogateChatHistory" class="flex-1 overflow-y-auto space-y-2.5 pr-1 min-h-[160px] max-h-[42vh]"></div>
+
+            <!-- 快速回覆標籤 -->
+            <div class="flex flex-wrap gap-1.5 shrink-0">
+                <button type="button" onclick="sendQuickInterrogateReply('非花不可，有正當理由')" class="px-2.5 py-1 rounded-lg bg-linen-200 hover:bg-linen-300 text-[11px] font-semibold text-forest-900 transition">非花不可</button>
+                <button type="button" onclick="sendQuickInterrogateReply('有點衝動，怎麼補救？')" class="px-2.5 py-1 rounded-lg bg-linen-200 hover:bg-linen-300 text-[11px] font-semibold text-forest-900 transition">有點衝動，怎麼補？</button>
+                <button type="button" onclick="sendQuickInterrogateReply('這是代墊，之後會拿回來')" class="px-2.5 py-1 rounded-lg bg-linen-200 hover:bg-linen-300 text-[11px] font-semibold text-forest-900 transition">代墊會拿回來</button>
+            </div>
+
+            <!-- 對話輸入框 -->
+            <form onsubmit="submitInterrogateChat(event)" class="flex gap-1.5 shrink-0 pt-1">
+                <input type="text" id="aiInterrogateInput" placeholder="直接講重點或想問的..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-xs sm:text-sm text-forest-950 focus:outline-none focus:border-forest-900">
+                <button type="submit" id="aiInterrogateSendBtn" class="px-4 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-xs font-bold shrink-0 transition">送出</button>
+            </form>
+
+            <div id="aiInterrogateAutoSplitWrapper" class="hidden shrink-0">
+                <button type="button" id="aiInterrogateAutoSplitBtn" onclick="executeAutoSplitFromInterrogate()" class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-forest-950 text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="split" class="w-3.5 h-3.5"></i>
+                    <span id="aiInterrogateAutoSplitText">一鍵自動拆分入帳</span>
+                </button>
+            </div>
+
+            <button type="button" onclick="closeInterrogateAndReturn()" class="w-full py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-950 text-xs font-bold shrink-0 transition">討論完畢，回到記帳畫面</button>
+        </div>
+    </div>
+
+    <!-- ==================== 彈窗 9：累計自由金起始與指定帳戶設定 ==================== -->
+    <div id="freeCashSettingModal" class="fixed inset-0 z-50 hidden bg-forest-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-linen-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-linen-300 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-forest-950">累計自由金設定與指定帳戶</h3>
+                <button type="button" onclick="closeModal('freeCashSettingModal')" class="p-2 rounded-xl hover:bg-linen-200 text-forest-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveFreeCashSettings(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-forest-800 mb-1.5">指定納入計算的自由金專戶（可多選，未勾選則依每月預算自動滾存）</label>
+                    <div id="freeCashAccountCheckboxes" class="space-y-2 max-h-44 overflow-y-auto"></div>
+                    <p class="text-[11px] text-forest-700/75 mt-1">勾選專戶後，自由金餘額將直接顯示該指定帳戶總額，且記「自由金支出」會自動預設從此帳戶扣款</p>
+                </div>
+                <div id="freeCashRolloverFieldsWrapper" class="space-y-3 pt-2 border-t border-linen-200">
+                    <div>
+                        <label class="block text-xs font-semibold text-forest-800 mb-1">開始累計月份（未指定專戶時使用）</label>
+                        <input type="month" id="freeCashStartMonthInput" required class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold text-forest-950">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-forest-800 mb-1">起算前既有結餘（選填）</label>
+                        <input type="number" id="freeCashInitialBalanceInput" step="any" value="0" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold text-forest-950">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('freeCashSettingModal')" class="py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
+                    <button type="submit" class="py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-sm font-bold">儲存設定</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         // ==================== 1. 狀態與預設資料結構 ====================
         const STORAGE_KEY = 'forest_ledger_v3_data';
@@ -1046,6 +1150,9 @@
             annualAccountId: 'acc_annual',
             annualAccountIds: ['acc_annual'],
             annualTarget: 157000,
+            freeCashAccountIds: [],
+            freeCashStartMonth: '',
+            freeCashInitialBalance: 0,
             readMonthlyReports: [],
             dismissedAlerts: [],
             accounts: [
@@ -1092,8 +1199,11 @@
         let isNetWorthExpanded = true;
         let isAnnualDropdownOpen = false;
         let annualFilterMode = 'year';
+        let isFreeCashDropdownOpen = false;
+        let freeCashFilterMode = 'month';
         let expandedInvestAccounts = {};
         let expenseChartInstance = null;
+        let allocationChartInstance = null;
         let currentOverBudgetContext = null;
 
         function saveData(skipCloud = false) {
@@ -1471,11 +1581,12 @@
             return { budget, spent, remaining, pct, rangeText, daysLeft };
         }
 
-        function getMonthlyAllocationStats() {
-            const curMonth = new Date().getMonth() + 1;
+        function getMonthlyAllocationStats(targetMonthNum = null) {
+            const curMonth = targetMonthNum || (new Date().getMonth() + 1);
             let income = 0;
             let fixed = 0;
-            let transfer = 0;
+            let investOnly = 0;
+            let savingsOnly = 0;
 
             (appData.rules || []).forEach(r => {
                 const cycle = r.cycle || 'monthly';
@@ -1488,14 +1599,109 @@
                 const amt = Number(r.amount) || 0;
                 if (r.type === 'income') income += amt;
                 else if (r.type === 'fixed') fixed += amt;
-                else if (r.type === 'transfer') transfer += amt;
+                else if (r.type === 'transfer') {
+                    const toAcc = (appData.accounts || []).find(a => a.id === r.toAccountId);
+                    if (toAcc && toAcc.category === 'investment') {
+                        investOnly += amt;
+                    } else {
+                        savingsOnly += amt;
+                    }
+                }
             });
 
+            const transfer = investOnly + savingsOnly;
             const livingMonthly = (Number(appData.weeklyLivingBudget) || 3000) * 5;
             const freeCash = income - fixed - livingMonthly - transfer;
             const plannedPct = income > 0 ? Math.round(((fixed + livingMonthly + transfer) / income) * 100) : 0;
 
-            return { income, fixed, livingMonthly, transfer, freeCash, plannedPct };
+            return { income, fixed, livingMonthly, investOnly, savingsOnly, transfer, freeCash, plannedPct };
+        }
+
+        function getFreeCashSelectedAccountIds() {
+            return Array.isArray(appData.freeCashAccountIds) ? appData.freeCashAccountIds : [];
+        }
+
+        function getCumulativeFreeCashStats() {
+            const now = new Date();
+            const curYear = now.getFullYear();
+            const curMonth = now.getMonth() + 1;
+            const curMonthKey = `${curYear}-${String(curMonth).padStart(2, '0')}`;
+
+            if (!appData.freeCashStartMonth) {
+                appData.freeCashStartMonth = curMonthKey;
+            }
+            const startMonthKey = appData.freeCashStartMonth;
+            const initialBal = Number(appData.freeCashInitialBalance) || 0;
+            const selectedIds = getFreeCashSelectedAccountIds();
+            const selectedAccounts = (appData.accounts || []).filter(a => selectedIds.includes(a.id));
+            const isAccountMode = selectedAccounts.length > 0;
+
+            const allFreeTxs = (appData.transactions || []).filter(tx =>
+                tx.type === 'other' && (isAccountMode || !startMonthKey || (tx.date || '') >= `${startMonthKey}-01`)
+            );
+            const totalSpent = allFreeTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            const monthSpent = allFreeTxs
+                .filter(t => (t.date || '').startsWith(curMonthKey))
+                .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+            const monthlyAllowance = getMonthlyAllocationStats(curMonth).freeCash;
+
+            if (isAccountMode) {
+                const accountBal = selectedAccounts.reduce((sum, a) => sum + getAccountTotalTWD(a), 0);
+                const pct = (accountBal + monthSpent) > 0
+                    ? Math.max(0, Math.min(100, (accountBal / (accountBal + monthSpent)) * 100))
+                    : (accountBal > 0 ? 100 : 0);
+                return {
+                    isAccountMode: true,
+                    selectedAccounts,
+                    startMonthKey,
+                    initialBal,
+                    monthlyAllowance,
+                    totalAllocated: accountBal + totalSpent,
+                    totalSpent,
+                    monthSpent,
+                    remaining: accountBal,
+                    pct,
+                    curMonthKey
+                };
+            }
+
+            let totalAllocated = initialBal;
+            const [sY, sM] = startMonthKey.split('-').map(Number);
+            if (sY && sM) {
+                let y = sY;
+                let m = sM;
+                let guard = 0;
+                while ((y < curYear || (y === curYear && m <= curMonth)) && guard < 120) {
+                    const mStats = getMonthlyAllocationStats(m);
+                    totalAllocated += Math.max(0, mStats.freeCash);
+                    m += 1;
+                    if (m > 12) {
+                        m = 1;
+                        y += 1;
+                    }
+                    guard += 1;
+                }
+            } else {
+                totalAllocated += Math.max(0, getMonthlyAllocationStats(curMonth).freeCash);
+            }
+
+            const remaining = totalAllocated - totalSpent;
+            const pct = totalAllocated > 0 ? Math.max(0, Math.min(100, (remaining / totalAllocated) * 100)) : 0;
+
+            return {
+                isAccountMode: false,
+                selectedAccounts: [],
+                startMonthKey,
+                initialBal,
+                monthlyAllowance,
+                totalAllocated,
+                totalSpent,
+                monthSpent,
+                remaining,
+                pct,
+                curMonthKey
+            };
         }
 
         // ==================== 3. 總渲染與分頁切換 ====================
@@ -1511,6 +1717,7 @@
                         : 'tab-inactive py-2.5 sm:py-2 px-1 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition';
                 }
             });
+            if (tabId === 'allocation') renderAllocationPage();
             if (tabId === 'transactions') renderTransactionsPage();
             if (tabId === 'settings') updateCloudSyncUI();
             if (window.lucide) lucide.createIcons();
@@ -1557,6 +1764,66 @@
                     : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition';
             }
             renderOverviewPage();
+        }
+
+        function toggleFreeCashExpensesDropdown() {
+            isFreeCashDropdownOpen = !isFreeCashDropdownOpen;
+            const wrap = document.getElementById('freeCashDropdownWrapper');
+            const chev = document.getElementById('freeCashDropdownChevron');
+            const hint = document.getElementById('freeCashDropdownHintText');
+            if (wrap) wrap.classList.toggle('hidden', !isFreeCashDropdownOpen);
+            if (chev) chev.style.transform = isFreeCashDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+            if (hint) hint.textContent = isFreeCashDropdownOpen ? '收合' : '展開';
+        }
+
+        function setFreeCashFilterMode(mode) {
+            freeCashFilterMode = mode;
+            const btnM = document.getElementById('btnFreeCashFilterMonth');
+            const btnA = document.getElementById('btnFreeCashFilterAll');
+            if (btnM && btnA) {
+                btnM.className = mode === 'month'
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-900 text-linen-50 shadow-2xs transition'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition';
+                btnA.className = mode === 'all'
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-900 text-linen-50 shadow-2xs transition'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition';
+            }
+            renderOverviewPage();
+        }
+
+        function openFreeCashSettingModal() {
+            const cum = getCumulativeFreeCashStats();
+            document.getElementById('freeCashStartMonthInput').value = cum.startMonthKey;
+            document.getElementById('freeCashInitialBalanceInput').value = cum.initialBal;
+
+            const box = document.getElementById('freeCashAccountCheckboxes');
+            const selectedIds = new Set(getFreeCashSelectedAccountIds());
+            if (box) {
+                box.innerHTML = (appData.accounts || []).map(acc => `
+                    <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-linen-100 border border-linen-300 cursor-pointer text-xs">
+                        <span class="flex items-center gap-2 font-semibold text-forest-950">
+                            <input type="checkbox" value="${acc.id}" ${selectedIds.has(acc.id) ? 'checked' : ''} class="rounded text-forest-900">
+                            <span>${escapeHTML(acc.name)}</span>
+                        </span>
+                        <span class="font-bold text-forest-800 tabular-nums">${formatTWD(getAccountTotalTWD(acc))}</span>
+                    </label>
+                `).join('');
+            }
+
+            document.getElementById('freeCashSettingModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function saveFreeCashSettings(event) {
+            event.preventDefault();
+            const checks = document.querySelectorAll('#freeCashAccountCheckboxes input[type="checkbox"]:checked');
+            appData.freeCashAccountIds = Array.from(checks).map(c => c.value);
+            appData.freeCashStartMonth = document.getElementById('freeCashStartMonthInput').value || getTodayStr().slice(0, 7);
+            appData.freeCashInitialBalance = Number(document.getElementById('freeCashInitialBalanceInput').value) || 0;
+            saveData();
+            closeModal('freeCashSettingModal');
+            renderAll();
+            showToast('已更新累計自由金與指定帳戶設定');
         }
 
         function renderTopAlerts() {
@@ -1803,6 +2070,61 @@
                 }
             }
 
+            // 渲染首頁累計自由金卡片
+            const cumFree = getCumulativeFreeCashStats();
+            const freeAccHintEl = document.getElementById('freeCashAccountsHint');
+            if (freeAccHintEl) {
+                freeAccHintEl.textContent = cumFree.isAccountMode
+                    ? `指定帳戶：${cumFree.selectedAccounts.map(a => a.name).join('、')}`
+                    : `起算 ${cumFree.startMonthKey}・每月自動撥入 ${formatTWD(cumFree.monthlyAllowance)}`;
+            }
+            const cumFreeEl = document.getElementById('overviewCumFreeCash');
+            if (cumFreeEl) {
+                cumFreeEl.textContent = formatTWD(cumFree.remaining);
+                cumFreeEl.className = cumFree.remaining < 0
+                    ? 'text-lg sm:text-xl font-bold text-terracotta-600 tabular-nums whitespace-nowrap'
+                    : 'text-lg sm:text-xl font-bold text-sky-700 tabular-nums whitespace-nowrap';
+            }
+            const freeBarEl = document.getElementById('freeCashProgressBar');
+            if (freeBarEl) {
+                freeBarEl.style.width = `${cumFree.pct}%`;
+                freeBarEl.className = cumFree.remaining < 0
+                    ? 'h-full bg-terracotta-500 rounded-full transition-all duration-300'
+                    : 'h-full bg-sky-600 rounded-full transition-all duration-300';
+            }
+            const freeSubEl = document.getElementById('freeCashSubStats');
+            if (freeSubEl) {
+                freeSubEl.textContent = cumFree.isAccountMode
+                    ? `本月已花 ${formatTWD(cumFree.monthSpent)}・累計已花 ${formatTWD(cumFree.totalSpent)}`
+                    : `累計撥入 ${formatTWD(cumFree.totalAllocated)}・累計已花 ${formatTWD(cumFree.totalSpent)}`;
+            }
+
+            const allFreeTxs = (appData.transactions || []).filter(tx => tx.type === 'other');
+            const filteredFreeTxs = allFreeTxs.filter(tx =>
+                freeCashFilterMode === 'month' ? (tx.date || '').startsWith(curMonthStr) : true
+            );
+            const filteredFreeSum = filteredFreeTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            const freeSummaryLabelEl = document.getElementById('freeCashExpenseSummaryLabel');
+            if (freeSummaryLabelEl) {
+                freeSummaryLabelEl.textContent = `${freeCashFilterMode === 'month' ? '本月' : '全部'}自由金明細（${filteredFreeTxs.length}筆・${formatTWD(filteredFreeSum)}）`;
+            }
+            const freeListEl = document.getElementById('freeCashExpensesList');
+            if (freeListEl) {
+                if (filteredFreeTxs.length === 0) {
+                    freeListEl.innerHTML = `<p class="text-xs text-forest-700/70 py-3 text-center">尚無自由金消費紀錄</p>`;
+                } else {
+                    freeListEl.innerHTML = filteredFreeTxs.map(tx => `
+                        <div class="bg-linen-50 rounded-xl p-2.5 border border-linen-200 flex items-center justify-between gap-2 text-xs">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-forest-950 truncate">${escapeHTML(tx.title)}</p>
+                                <p class="text-[11px] text-forest-700/75">${escapeHTML(tx.date)}</p>
+                            </div>
+                            <span class="font-bold text-terracotta-600 tabular-nums whitespace-nowrap">-${formatTWD(tx.amount)}</span>
+                        </div>
+                    `).join('');
+                }
+            }
+
             refreshMonthlyReviewReport(false);
         }
 
@@ -1910,35 +2232,6 @@
             }
 
             if (manual) showToast(`已重新整理 ${prev.label} AI 建議報告`);
-        }
-
-        function generateAiFinancialAdvice() {
-            const box = document.getElementById('aiAdviceBox');
-            const btnText = document.getElementById('aiAdviceBtnText');
-            if (!box) return;
-            if (btnText) btnText.textContent = '分析中...';
-
-            setTimeout(() => {
-                const wk = getWeeklyLivingStats();
-                const alloc = getMonthlyAllocationStats();
-                const emgIds = Array.isArray(appData.emergencyAccountIds) ? appData.emergencyAccountIds : [];
-                const emgCurrent = (appData.accounts || []).filter(a => emgIds.includes(a.id)).reduce((s, a) => s + getAccountTotalTWD(a), 0);
-                const emgTarget = Number(appData.emergencyTarget) || 300000;
-                const emgPct = emgTarget > 0 ? Math.round((emgCurrent / emgTarget) * 100) : 0;
-
-                const tips = [];
-                tips.push(`• <strong>緊急預備金健檢</strong>：目前達成率為 <strong>${emgPct}%</strong>（${formatTWD(emgCurrent)} / ${formatTWD(emgTarget)}），${emgPct >= 100 ? '安全墊非常穩固！' : `尚差 ${formatTWD(emgTarget - emgCurrent)}，建議發薪日優先保留專款。`}`);
-                tips.push(`• <strong>本週現金流節奏</strong>：本週生活費剩餘 <strong>${formatTWD(wk.remaining)}</strong>，平均每日可支配約 <strong>${formatTWD(Math.max(0, Math.floor(wk.remaining / wk.daysLeft)))}</strong>。`);
-                if (alloc.income > 0) {
-                    tips.push(`• <strong>每月自由金配置</strong>：扣除固定支出、生活費與定期轉帳後，每月可彈性運用自由金為 <strong>${formatTWD(alloc.freeCash)}</strong>（已規劃比例 ${alloc.plannedPct}%）。`);
-                } else {
-                    tips.push(`• <strong>預算規劃建議</strong>：尚未在「預算分配」設定每月固定薪資收入，填寫後可精準算出每月自由金上限。`);
-                }
-
-                box.innerHTML = tips.map(line => `<p>${line}</p>`).join('');
-                if (btnText) btnText.textContent = '重新分析';
-                showToast('AI 理財體質診斷已完成！');
-            }, 350);
         }
 
         // ==================== 5. 資產與帳戶頁面渲染 ====================
@@ -2067,35 +2360,94 @@
         // ==================== 6. 預算分配頁面渲染 ====================
         function renderAllocationPage() {
             const alloc = getMonthlyAllocationStats();
-            const freeEl = document.getElementById('allocFreeCashDisplay');
-            if (freeEl) {
-                freeEl.textContent = formatTWD(alloc.freeCash);
-                freeEl.className = alloc.freeCash < 0
-                    ? 'text-2xl sm:text-4xl font-bold text-terracotta-500 tabular-nums whitespace-nowrap'
-                    : 'text-2xl sm:text-4xl font-bold text-amber-400 tabular-nums whitespace-nowrap';
+            const curMonthNum = new Date().getMonth() + 1;
+
+            const monthTitleEl = document.getElementById('allocCurrentMonthTitle');
+            if (monthTitleEl) {
+                monthTitleEl.textContent = `${curMonthNum} 月當月收入 100% 結構分配`;
             }
 
-            if (alloc.income > 0) {
-                const fixedPct = Math.min(100, Math.round((alloc.fixed / alloc.income) * 100));
-                const livingPct = Math.min(100 - fixedPct, Math.round((alloc.livingMonthly / alloc.income) * 100));
-                const investPct = Math.min(100 - fixedPct - livingPct, Math.round((alloc.transfer / alloc.income) * 100));
-                document.getElementById('barFixedExp').style.width = `${fixedPct}%`;
-                document.getElementById('barLivingExp').style.width = `${livingPct}%`;
-                document.getElementById('barInvestExp').style.width = `${investPct}%`;
-            } else {
-                document.getElementById('barFixedExp').style.width = '0%';
-                document.getElementById('barLivingExp').style.width = '0%';
-                document.getElementById('barInvestExp').style.width = '0%';
+            const inc = alloc.income;
+            const freePositive = Math.max(0, alloc.freeCash);
+            const pctFixed = inc > 0 ? Math.round((alloc.fixed / inc) * 100) : 0;
+            const pctLiving = inc > 0 ? Math.round((alloc.livingMonthly / inc) * 100) : 0;
+            const pctInvest = inc > 0 ? Math.round((alloc.investOnly / inc) * 100) : 0;
+            const pctSavings = inc > 0 ? Math.round((alloc.savingsOnly / inc) * 100) : 0;
+            const pctFree = inc > 0 ? Math.max(0, 100 - pctFixed - pctLiving - pctInvest - pctSavings) : 0;
+
+            document.getElementById('allocIncomeSummary').textContent = `${curMonthNum}月固定總收入：${formatTWD(inc)}（100%）`;
+            const centerTotalEl = document.getElementById('allocPieCenterTotal');
+            if (centerTotalEl) centerTotalEl.textContent = formatTWD(inc);
+
+            const allocView = document.getElementById('view-allocation');
+            const allocCtx = document.getElementById('allocationPieChart');
+            if (allocCtx && window.Chart && allocView && !allocView.classList.contains('hidden')) {
+                if (allocationChartInstance) {
+                    allocationChartInstance.destroy();
+                    allocationChartInstance = null;
+                }
+                const hasIncome = inc > 0;
+                const chartValues = hasIncome
+                    ? [alloc.fixed, alloc.livingMonthly, alloc.investOnly, alloc.savingsOnly, freePositive]
+                    : [1];
+                const chartPcts = [pctFixed, pctLiving, pctInvest, pctSavings, pctFree];
+                allocationChartInstance = new Chart(allocCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: hasIncome ? ['固定支出', '生活支出', '固定投資', '儲蓄專戶', '本月自由金'] : ['尚未設定收入'],
+                        datasets: [{
+                            data: chartValues,
+                            backgroundColor: hasIncome
+                                ? ['#C85A32', '#D99B26', '#38BDF8', '#34D399', '#F7F3EA']
+                                : ['#1F4E37'],
+                            borderColor: '#0C2418',
+                            borderWidth: hasIncome ? 2 : 0,
+                            hoverOffset: hasIncome ? 6 : 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '62%',
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                enabled: hasIncome,
+                                callbacks: {
+                                    label: function (context) {
+                                        const val = Number(context.raw) || 0;
+                                        const p = chartPcts[context.dataIndex] ?? 0;
+                                        return ` ${context.label}：${formatTWD(val)}（${p}%）`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
             }
 
-            document.getElementById('allocIncomeSummary').textContent = `每月固定總收入：${formatTWD(alloc.income)}`;
-            document.getElementById('allocRateSummary').textContent = `已規劃比例：${alloc.plannedPct}%`;
-
-            document.getElementById('cardBucketIncome').textContent = formatTWD(alloc.income);
-            document.getElementById('cardBucketFixed').textContent = formatTWD(alloc.fixed);
-            document.getElementById('cardBucketLiving').textContent = formatTWD(alloc.livingMonthly);
-            document.getElementById('cardBucketLivingSub').textContent = `每星期 ${(Number(appData.weeklyLivingBudget) || 3000).toLocaleString('en-US')}`;
-            document.getElementById('cardBucketInvest').textContent = formatTWD(alloc.transfer);
+            const legendEl = document.getElementById('allocFiveBucketsLegend');
+            if (legendEl) {
+                const items = [
+                    { label: '1. 固定支出', dotColor: '#C85A32', pct: pctFixed, amt: alloc.fixed },
+                    { label: '2. 生活支出', dotColor: '#D99B26', pct: pctLiving, amt: alloc.livingMonthly },
+                    { label: '3. 固定投資', dotColor: '#38BDF8', pct: pctInvest, amt: alloc.investOnly },
+                    { label: '4. 儲蓄專戶', dotColor: '#34D399', pct: pctSavings, amt: alloc.savingsOnly },
+                    { label: '5. 本月自由金', dotColor: '#F7F3EA', pct: pctFree, amt: freePositive }
+                ];
+                legendEl.innerHTML = items.map(it => `
+                    <div class="bg-forest-900/90 border border-forest-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${it.dotColor};"></span>
+                            <span class="text-linen-100 font-medium truncate">${it.label}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="font-bold text-linen-50 tabular-nums">${Math.round(Number(it.amt) || 0).toLocaleString('en-US')}</span>
+                            <span class="px-2 py-0.5 rounded-md bg-forest-950 text-amber-400 font-bold text-[11px] min-w-[40px] text-center">${it.pct}%</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
 
             renderRuleList('income', 'fixedIncomeList');
             renderRuleList('fixed', 'fixedExpenseList');
@@ -2493,9 +2845,12 @@
             const firstAccId = (appData.accounts && appData.accounts[0]) ? appData.accounts[0].id : '';
             const secondAccId = (appData.accounts && appData.accounts[1]) ? appData.accounts[1].id : firstAccId;
             const annualIds = getAnnualSelectedAccountIds();
+            const freeCashIds = getFreeCashSelectedAccountIds();
             const defaultAcc = presetType === 'annual'
                 ? (annualIds[0] || appData.annualAccountId || firstAccId)
-                : ((appData.accounts || []).some(a => a.id === 'acc_wallet') ? 'acc_wallet' : firstAccId);
+                : (presetType === 'other' && freeCashIds.length > 0
+                    ? freeCashIds[0]
+                    : ((appData.accounts || []).some(a => a.id === 'acc_wallet') ? 'acc_wallet' : firstAccId));
             const defaultToAcc = (appData.accounts || []).some(a => a.id === 'acc_emergency') ? 'acc_emergency' : secondAccId;
 
             populateAccountSelect('txAccountInput', defaultAcc);
@@ -2628,14 +2983,25 @@
                 cryptoHoldingId
             };
 
+            const draftSignature = `${type}|${amount}|${title}|${date}|${accountId}`;
+            const alreadyDiscussed = window._interrogatedTxSignature === draftSignature;
+
+            if (!alreadyDiscussed) {
+                const evalRes = evaluateSpendingReasonableness(tx);
+                if (evalRes.shouldQuestion) {
+                    window._pendingTxEval = evalRes;
+                    checkOverBudgetAndTriggerAI(tx, draftSignature);
+                    return;
+                }
+            }
+
+            window._interrogatedTxSignature = '';
             applyTransactionBalanceEffect(tx, 1);
             appData.transactions.unshift(tx);
             saveData();
             closeModal('quickTxModal');
             renderAll();
             showToast(`已儲存：${title}（${formatTWD(amount)}）`);
-
-            checkOverBudgetAndTriggerAI(tx);
         }
 
         function deleteTransaction(txId) {
@@ -2650,115 +3016,398 @@
         }
 
         // ==================== 超支即時 AI 分析與討論 ====================
-        function checkOverBudgetAndTriggerAI(tx) {
-            if (!tx || tx.type === 'income' || tx.type === 'transfer' || tx.type === 'fixed') return;
+        let interrogationSession = null;
 
-            let isOver = false;
-            let categoryLabel = '';
-            let limitAmount = 0;
-            let overAmount = 0;
-            let adviceHTML = '';
-
-            if (tx.type === 'living') {
-                const wk = getWeeklyLivingStats();
-                if (wk.remaining < 0) {
-                    isOver = true;
-                    categoryLabel = '每週生活費預算';
-                    limitAmount = wk.budget;
-                    overAmount = Math.abs(wk.remaining);
-                    adviceHTML = `
-                        <p>• <strong>超支診斷</strong>：本週生活費上限為 <strong>${formatTWD(wk.budget)}</strong>，加上這筆「${escapeHTML(tx.title)}」後，本週已累計花費 <strong>${formatTWD(wk.spent)}</strong>（超支 <strong>${formatTWD(overAmount)}</strong>）。</p>
-                        <p>• <strong>不焦慮補救建議</strong>：這筆超支不會動到您的「年存專戶」與「TISA 定期定額」。建議從「本月自由金」撥補這 ${formatTWD(overAmount)}，或接下來 ${wk.daysLeft} 天改在家自煮/減少外送，下週一額度就會重新歸零計算。</p>
-                    `;
-                }
-            } else if (tx.type === 'other') {
-                const alloc = getMonthlyAllocationStats();
-                const freeLimit = Math.max(0, alloc.freeCash);
-                const monthKey = (tx.date || getTodayStr()).slice(0, 7);
-                const monthFreeSpent = (appData.transactions || [])
-                    .filter(t => t.type === 'other' && (t.date || '').startsWith(monthKey))
-                    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
-
-                if (monthFreeSpent > freeLimit) {
-                    isOver = true;
-                    categoryLabel = '本月自由金預算';
-                    limitAmount = freeLimit;
-                    overAmount = monthFreeSpent - freeLimit;
-                    adviceHTML = `
-                        <p>• <strong>超支診斷</strong>：本月可自由運用的自由金上限約為 <strong>${formatTWD(freeLimit)}</strong>，累計自由金支出已達 <strong>${formatTWD(monthFreeSpent)}</strong>（超出 <strong>${formatTWD(overAmount)}</strong>）。</p>
-                        <p>• <strong>調整建議</strong>：若這筆「${escapeHTML(tx.title)}」屬於醫療、臨時必要開銷，請完全放心，優先照顧生活與健康！建議本月若有兼職入帳時先優先補平這 ${formatTWD(overAmount)}，再存入緊急預備金即可。</p>
-                    `;
-                }
-            } else if (tx.type === 'annual') {
-                const annualIds = getAnnualSelectedAccountIds();
-                const annualAccounts = (appData.accounts || []).filter(a => annualIds.includes(a.id));
-                const annualBal = annualAccounts.reduce((sum, a) => sum + getAccountTotalTWD(a), 0);
-                if (annualBal < 0) {
-                    isOver = true;
-                    categoryLabel = '年支專戶可用餘額';
-                    limitAmount = 0;
-                    overAmount = Math.abs(annualBal);
-                    adviceHTML = `
-                        <p>• <strong>超支診斷</strong>：扣除這筆「${escapeHTML(tx.title)}（${formatTWD(tx.amount)}）」後，指定年支帳戶合計目前透支 <strong>${formatTWD(overAmount)}</strong>。</p>
-                        <p>• <strong>調整建議</strong>：建議從「本月自由金」或下一筆兼職收入中先撥補 ${formatTWD(overAmount)} 回年支專戶，讓年度大筆支出維持獨立專款專用。</p>
-                    `;
-                }
-            }
-
-            if (!isOver) return;
-
-            currentOverBudgetContext = {
-                tx,
-                categoryLabel,
-                limitAmount,
-                overAmount
+        async function callGeminiInterrogateAI(userPrompt, systemPrompt) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
             };
-
-            document.getElementById('aiOverBudgetSubtitle').textContent = `「${tx.title}」已超出${categoryLabel}`;
-            document.getElementById('aiOverBudgetSummaryCard').innerHTML = `
-                <div class="flex items-center justify-between">
-                    <span class="font-semibold text-forest-900">本次記帳金額</span>
-                    <span class="font-bold text-sm text-forest-950">${formatTWD(tx.amount)}</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="font-semibold text-terracotta-600">超出預定額度</span>
-                    <span class="font-bold text-sm text-terracotta-600">+${formatTWD(overAmount)}</span>
-                </div>
-            `;
-            document.getElementById('aiOverBudgetAdviceBody').innerHTML = adviceHTML;
-            document.getElementById('aiOverBudgetChatInput').value = '';
-            const replyBox = document.getElementById('aiOverBudgetChatReply');
-            if (replyBox) {
-                replyBox.classList.add('hidden');
-                replyBox.innerHTML = '';
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error(`HTTP_${res.status}`);
+                    const data = await res.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text && text.trim()) return text.trim();
+                    throw new Error('EMPTY_TEXT');
+                } catch (err) {
+                    if (attempt === delays.length) return null;
+                    await new Promise(r => setTimeout(r, delays[attempt]));
+                }
             }
-
-            document.getElementById('aiOverBudgetModal').classList.remove('hidden');
-            if (window.lucide) lucide.createIcons();
+            return null;
         }
 
-        function replyAiOverBudgetChat() {
-            const input = document.getElementById('aiOverBudgetChatInput');
-            const replyBox = document.getElementById('aiOverBudgetChatReply');
-            if (!input || !replyBox) return;
-            const msg = input.value.trim();
-            if (!msg) return;
-
-            const ctx = currentOverBudgetContext;
-            const overStr = ctx ? formatTWD(ctx.overAmount) : '這筆差額';
-            let responseText = '';
-
-            if (/醫|病|看診|藥|緊急|必要|不得不/.test(msg)) {
-                responseText = `健康與緊急必要支出永遠排第一順位！既然這筆是非花不可的開銷，就不要責怪自己超支，我們只要在月底發薪或兼職入帳時，從自由金撥出 ${overStr} 補平即可，完全不影響長期理財節奏。`;
-            } else if (/補|怎麼辦|調整|省|存/.test(msg)) {
-                responseText = `幫你算好了最輕鬆的補救法：把 ${overStr} 拆成未來兩週分攤（每週少花 ${formatTWD(Math.ceil((ctx ? ctx.overAmount : 500) / 2))}），只要少喝兩杯手搖飲或少叫一次外送就能無痛補回來！`;
-            } else {
-                responseText = `收到你的想法！記帳的目的是幫我們看清金錢流向而不是限制生活，只要確保「緊急預備金」與「每月固定投資」有穩穩留下來，這 ${overStr} 的波動都在健康可控範圍內喔！`;
+        function evaluateSpendingReasonableness(tx) {
+            // 1. 收入、內部轉帳一律視為合理，靜默不打擾
+            if (!tx || tx.type === 'income' || tx.type === 'transfer') {
+                return { shouldQuestion: false };
             }
 
-            replyBox.innerHTML = `<strong>AI 回覆：</strong>${responseText}`;
-            replyBox.classList.remove('hidden');
+            const amt = Number(tx.amount) || 0;
+            const title = String(tx.title || '');
+            const wk = getWeeklyLivingStats();
+            const cumFree = getCumulativeFreeCashStats();
+            const annualIds = getAnnualSelectedAccountIds();
+            const annualBal = (appData.accounts || [])
+                .filter(a => annualIds.includes(a.id))
+                .reduce((sum, a) => sum + getAccountTotalTWD(a), 0);
+
+            const reasons = [];
+            let severity = 'question'; // 'over' | 'question'
+            let splitPlan = null;
+
+            // 檢查固定支出是否與原訂固定規則金額不符或超出預算
+            if (tx.type === 'fixed') {
+                const matchedRule = (appData.rules || []).find(r =>
+                    r.type === 'fixed' && (r.id === tx.ruleId || r.title === tx.title)
+                );
+                if (matchedRule) {
+                    const budgetAmt = Number(matchedRule.amount) || 0;
+                    if (amt > budgetAmt) {
+                        severity = 'over';
+                        const diff = amt - budgetAmt;
+                        reasons.push(`這筆固定支出原訂預算只有 ${formatTWD(budgetAmt)}，現在卻要付 ${formatTWD(amt)}（超支 ${formatTWD(diff)}）`);
+                        if (budgetAmt > 0 && diff > 0) {
+                            splitPlan = { baseAmount: budgetAmt, overAmount: diff };
+                        }
+                    } else if (amt < budgetAmt) {
+                        reasons.push(`這筆固定支出原訂是 ${formatTWD(budgetAmt)}，這次只打 ${formatTWD(amt)}（少了 ${formatTWD(budgetAmt - amt)}），先確認有沒有打錯`);
+                    } else {
+                        return { shouldQuestion: false };
+                    }
+                } else {
+                    const alloc = getMonthlyAllocationStats();
+                    const totalFixedBudget = alloc.fixed || 0;
+                    const monthFixedSpent = (appData.transactions || [])
+                        .filter(t => t.type === 'fixed' && (t.date || '').startsWith((tx.date || getTodayStr()).slice(0, 7)))
+                        .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+                    if (totalFixedBudget > 0 && monthFixedSpent + amt > totalFixedBudget) {
+                        severity = 'over';
+                        const diff = monthFixedSpent + amt - totalFixedBudget;
+                        const withinBudget = Math.max(0, totalFixedBudget - monthFixedSpent);
+                        reasons.push(`本月固定支出總預算只有 ${formatTWD(totalFixedBudget)}，加上這筆會直接超出預算 ${formatTWD(diff)}`);
+                        if (withinBudget > 0 && diff > 0) {
+                            splitPlan = { baseAmount: withinBudget, overAmount: diff };
+                        }
+                    } else if (amt >= 3000) {
+                        reasons.push(`這筆「${title}（${formatTWD(amt)}）」不在每月預設固定支出清單內，先確認是不是臨時多出來的帳單`);
+                    } else {
+                        return { shouldQuestion: false };
+                    }
+                }
+            }
+
+            // 檢查超支狀況（生活費、自由金、年支均尚未扣款前預判）
+            if (tx.type === 'living') {
+                const afterRemaining = wk.remaining - amt;
+                if (afterRemaining < 0) {
+                    severity = 'over';
+                    const overAmt = Math.abs(afterRemaining);
+                    reasons.push(`本週生活費上限 ${formatTWD(wk.budget)}，這筆記下去會直接超支 ${formatTWD(overAmt)}`);
+                    if (wk.remaining > 0 && overAmt > 0) {
+                        splitPlan = { baseAmount: wk.remaining, overAmount: overAmt };
+                    }
+                } else if (wk.budget > 0 && (afterRemaining / wk.budget) < 0.2 && amt >= wk.budget * 0.25) {
+                    reasons.push(`這筆就吃掉本週生活費 ${Math.round((amt / wk.budget) * 100)}%，本週還剩 ${wk.daysLeft} 天只剩 ${formatTWD(afterRemaining)} 能撐`);
+                }
+            }
+
+            if (tx.type === 'other') {
+                const afterFreeRemaining = cumFree.remaining - amt;
+                if (afterFreeRemaining < 0) {
+                    severity = 'over';
+                    reasons.push(`累計自由金目前剩 ${formatTWD(cumFree.remaining)}，這筆下去會直接透支 ${formatTWD(Math.abs(afterFreeRemaining))}`);
+                } else if (amt >= 2000 && afterFreeRemaining < amt * 0.5) {
+                    reasons.push(`一次動用 ${formatTWD(amt)} 自由金，幾乎把庫存見底`);
+                }
+            }
+
+            if (tx.type === 'annual' && (annualBal - amt) < 0) {
+                severity = 'over';
+                reasons.push(`年支專戶目前剩 ${formatTWD(annualBal)}，扣完這筆會變負數（透支 ${formatTWD(Math.abs(annualBal - amt))}）`);
+            }
+
+            // 檢查單筆金額過高或疑似衝動消費關鍵字
+            const impulseRegex = /手搖|飲料|星巴克|外送|ubereats|foodpanda|蝦皮|momo|網購|衣服|鞋子|包包|百貨|聚餐|燒肉|火鍋|宵夜|扭蛋|公仔|遊戲|課金|按摩|美甲|美容/;
+            const essentialRegex = /學費|保險|保費|掛號|看病|醫療|藥|牙醫|房租|水電|瓦斯|網路|電話費|定期票|捷運|加油|稅/;
+
+            if (tx.type !== 'fixed' && !essentialRegex.test(title)) {
+                if (tx.type === 'living' && amt >= 500) {
+                    reasons.push(`一筆生活費就花 ${formatTWD(amt)}（佔週預算 ${Math.round((amt / wk.budget) * 100)}%）`);
+                } else if (tx.type === 'other' && amt >= 1500) {
+                    reasons.push(`自由金單筆支出高達 ${formatTWD(amt)}`);
+                } else if (impulseRegex.test(title) && amt >= 250) {
+                    reasons.push(`「${title}」看起來偏享受／非必要消費`);
+                }
+            }
+
+            if (reasons.length === 0) {
+                return { shouldQuestion: false };
+            }
+
+            return {
+                shouldQuestion: true,
+                severity,
+                reasons,
+                splitPlan,
+                wk,
+                cumFree,
+                annualBal
+            };
+        }
+
+        function executeAutoSplitFromInterrogate() {
+            if (!interrogationSession || !interrogationSession.evalRes || !interrogationSession.evalRes.splitPlan) return;
+            const { tx, evalRes } = interrogationSession;
+            const { baseAmount, overAmount } = evalRes.splitPlan;
+            const typeMap = { living: '生活支出', fixed: '固定支出', annual: '年支出', other: '自由金支出' };
+            const baseTypeName = typeMap[tx.type] || '原類別';
+
+            const baseTx = {
+                ...tx,
+                id: 'tx_' + Date.now(),
+                amount: baseAmount
+            };
+            const overTx = {
+                ...tx,
+                id: 'tx_' + (Date.now() + 1),
+                ruleId: '',
+                type: 'other',
+                amount: overAmount,
+                title: `${tx.title}（超支補差額）`
+            };
+
+            applyTransactionBalanceEffect(baseTx, 1);
+            applyTransactionBalanceEffect(overTx, 1);
+            appData.transactions.unshift(overTx);
+            appData.transactions.unshift(baseTx);
+
+            window._interrogatedTxSignature = '';
+            interrogationSession = null;
+            saveData();
+            closeModal('aiSpendInterrogationModal');
+            closeModal('quickTxModal');
+            renderAll();
+            showToast(`已自動拆成兩筆：${baseTypeName} ${formatTWD(baseAmount)} ＋ 自由金 ${formatTWD(overAmount)}`);
+        }
+
+        function closeInterrogateAndReturn() {
+            closeModal('aiSpendInterrogationModal');
+            const quickModal = document.getElementById('quickTxModal');
+            if (quickModal) {
+                quickModal.classList.remove('hidden');
+            }
+            showToast('已回到記帳畫面（想再聊可點上方討論鈕，確認就按儲存）');
+        }
+
+        function openManualInterrogateFromForm() {
+            const type = document.getElementById('txTypeInput').value;
+            const amount = Number(document.getElementById('txAmountInput').value) || 0;
+            const date = document.getElementById('txDateInput').value || getTodayStr();
+            const title = document.getElementById('txTitleInput').value.trim() || '這筆花費';
+            const accountId = document.getElementById('txAccountInput').value;
+
+            if (amount <= 0) {
+                showToast('先輸入金額再來討論喔！');
+                document.getElementById('txAmountInput').focus();
+                return;
+            }
+
+            const tx = { id: 'draft', type, amount, date, title, accountId };
+            const draftSignature = `${type}|${amount}|${title}|${date}|${accountId}`;
+
+            // 若同一筆剛才已經聊過，直接恢復原本對話視窗不洗掉紀錄
+            if (interrogationSession && window._interrogatedTxSignature === draftSignature) {
+                document.getElementById('aiSpendInterrogationModal').classList.remove('hidden');
+                if (window.lucide) lucide.createIcons();
+                return;
+            }
+
+            let evalRes = evaluateSpendingReasonableness(tx);
+            if (!evalRes.shouldQuestion) {
+                const wk = getWeeklyLivingStats();
+                const cumFree = getCumulativeFreeCashStats();
+                const annualIds = getAnnualSelectedAccountIds();
+                const annualBal = (appData.accounts || [])
+                    .filter(a => annualIds.includes(a.id))
+                    .reduce((sum, a) => sum + getAccountTotalTWD(a), 0);
+                evalRes = {
+                    shouldQuestion: true,
+                    severity: 'question',
+                    reasons: [`你主動叫我幫你把關這筆「${title}（${formatTWD(amount)}）」`],
+                    wk,
+                    cumFree,
+                    annualBal
+                };
+            }
+            window._pendingTxEval = evalRes;
+            checkOverBudgetAndTriggerAI(tx, draftSignature);
+        }
+
+        function appendInterrogateBubble(role, text, isLoading = false) {
+            const box = document.getElementById('aiInterrogateChatHistory');
+            if (!box) return null;
+            const div = document.createElement('div');
+            if (role === 'ai') {
+                div.className = 'bg-linen-100 border border-linen-300 rounded-2xl rounded-tl-sm p-3 text-xs sm:text-sm text-forest-950 leading-relaxed shadow-2xs';
+                div.innerHTML = `<div class="text-[10px] font-bold text-terracotta-600 mb-1 flex items-center gap-1"><i data-lucide="flame" class="w-3 h-3"></i><span>你的理財分身</span></div><div class="msg-content">${isLoading ? '<span class="animate-pulse text-forest-700">算帳中...</span>' : escapeHTML(text).replace(/\n/g, '<br>')}</div>`;
+            } else {
+                div.className = 'bg-forest-900 text-linen-50 rounded-2xl rounded-tr-sm p-3 text-xs sm:text-sm leading-relaxed ml-6';
+                div.innerHTML = `<div class="text-[10px] font-bold text-amber-400 mb-0.5">你</div><div>${escapeHTML(text).replace(/\n/g, '<br>')}</div>`;
+            }
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+            if (window.lucide) lucide.createIcons();
+            return div;
+        }
+
+        function buildLocalCandidOpening(tx, evalRes) {
+            const amtStr = formatTWD(tx.amount);
+            const reasonStr = evalRes.reasons.join('，');
+            if (evalRes.severity === 'over') {
+                return `喂，「${tx.title}（${amtStr}）」爆預算了！${reasonStr}。\n非花不可嗎？講理由，我們來看怎麼補這洞。`;
+            }
+            return `「${tx.title}（${amtStr}）」先停一下：${reasonStr}。\n這筆真的必要？說說看，我幫你算划算嗎。`;
+        }
+
+        async function checkOverBudgetAndTriggerAI(tx, draftSignature = '') {
+            const evalRes = window._pendingTxEval || evaluateSpendingReasonableness(tx);
+            if (!evalRes.shouldQuestion) return;
+
+            if (draftSignature) {
+                window._interrogatedTxSignature = draftSignature;
+            }
+
+            const typeMap = { living: '生活支出', fixed: '固定支出', annual: '年支出', other: '自由金支出' };
+            const typeName = typeMap[tx.type] || '支出';
+
+            document.getElementById('aiInterrogateSubtitle').textContent =
+                evalRes.severity === 'over' ? `⚠️ 爆預算了！「${tx.title}」先算清楚` : `🤔 確認一下「${tx.title}」合不合理`;
+
+            document.getElementById('aiInterrogateSummaryBar').innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span class="font-semibold text-forest-900">${typeName}・${escapeHTML(tx.title)}</span>
+                    <span class="font-bold text-sm text-terracotta-600 tabular-nums">-${formatTWD(tx.amount)}</span>
+                </div>
+                <p class="text-[11px] text-forest-800/90 mt-1">${escapeHTML(evalRes.reasons.join('；'))}</p>
+            `;
+
+            const chatHistoryEl = document.getElementById('aiInterrogateChatHistory');
+            chatHistoryEl.innerHTML = '';
+            document.getElementById('aiInterrogateInput').value = '';
+
+            interrogationSession = {
+                tx,
+                evalRes,
+                history: []
+            };
+
+            const splitWrap = document.getElementById('aiInterrogateAutoSplitWrapper');
+            const splitTextEl = document.getElementById('aiInterrogateAutoSplitText');
+            if (splitWrap && splitTextEl) {
+                if (evalRes.splitPlan && evalRes.splitPlan.baseAmount > 0 && evalRes.splitPlan.overAmount > 0) {
+                    const baseLabel = typeName.replace('支出', '');
+                    splitTextEl.textContent = `一鍵自動拆兩筆（${baseLabel} ${formatTWD(evalRes.splitPlan.baseAmount)} ＋ 自由金 ${formatTWD(evalRes.splitPlan.overAmount)}）`;
+                    splitWrap.classList.remove('hidden');
+                } else {
+                    splitWrap.classList.add('hidden');
+                }
+            }
+
+            document.getElementById('aiSpendInterrogationModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+
+            const fallbackMsg = buildLocalCandidOpening(tx, evalRes);
+            const bubble = appendInterrogateBubble('ai', '', true);
+
+            const systemPrompt = `你是用戶本人的「理財分身」。說話口氣像用戶自己算帳：超級簡短、直接、不講廢話、不說教（用「你/我們」，絕不用「您」）。
+底線數據：週生活費上限 ${formatTWD(evalRes.wk.budget)}、累計自由金剩 ${formatTWD(evalRes.cumFree.remaining)}。
+請用「1～2 句話（45 字以內）」直接點出問題並問原因，不要長篇大論！`;
+
+            const userPrompt = `花費：${typeName}「${tx.title}」${formatTWD(tx.amount)}。問題：${evalRes.reasons.join('；')}。週生活費剩 ${formatTWD(evalRes.wk.remaining)}（剩 ${evalRes.wk.daysLeft} 天），累計自由金剩 ${formatTWD(evalRes.cumFree.remaining)}。用極簡短口氣直接質疑我。`;
+
+            const aiReply = await callGeminiInterrogateAI(userPrompt, systemPrompt);
+            const finalOpening = aiReply || fallbackMsg;
+            if (bubble) {
+                bubble.querySelector('.msg-content').innerHTML = escapeHTML(finalOpening).replace(/\n/g, '<br>');
+            }
+            interrogationSession.history.push({ role: 'ai', text: finalOpening });
+        }
+
+        function sendQuickInterrogateReply(presetText) {
+            const input = document.getElementById('aiInterrogateInput');
+            if (!input) return;
+            input.value = presetText;
+            submitInterrogateChat(new Event('submit'));
+        }
+
+        async function submitInterrogateChat(event) {
+            if (event) event.preventDefault();
+            const input = document.getElementById('aiInterrogateInput');
+            const sendBtn = document.getElementById('aiInterrogateSendBtn');
+            if (!input || !interrogationSession) return;
+            const userMsg = input.value.trim();
+            if (!userMsg) return;
+
             input.value = '';
+            appendInterrogateBubble('user', userMsg, false);
+            interrogationSession.history.push({ role: 'user', text: userMsg });
+
+            if (sendBtn) sendBtn.disabled = true;
+            const aiBubble = appendInterrogateBubble('ai', '', true);
+
+            const { tx, evalRes } = interrogationSession;
+            const convoContext = interrogationSession.history
+                .map(m => `${m.role === 'user' ? '我' : '分身'}：${m.text}`)
+                .join('\n');
+
+            const systemPrompt = `你是用戶本人的「理財分身」。口氣像自己算帳：極簡短、直白、零廢話（用「你/我們」，絕不用「您」）。
+不要每次開頭都機械式重複「合不合理」，直接順著上一句的對話脈絡回答用戶的問題！
+若用戶問「怎麼記帳、要不要拆兩筆」，直接明確告訴他具體步驟（例如：對，拆兩筆！一筆固定支出 14,000，另一筆自由金支出 1,000；若之後每月都會變貴，再去預算分配把固定支出調高）。整段控制在「60 字以內」，嚴禁廢話！`;
+
+            const userPrompt = `花費：${tx.title}（${formatTWD(tx.amount)}），問題：${evalRes.reasons.join('；')}。週生活費剩 ${formatTWD(evalRes.wk.remaining)}（剩 ${evalRes.wk.daysLeft} 天），自由金剩 ${formatTWD(evalRes.cumFree.remaining)}。
+對話紀錄：
+${convoContext}
+請直接針對用戶最後這句話給出明確做法或解答（不要重複跳針「合不合理」）：`;
+
+            const aiReply = await callGeminiInterrogateAI(userPrompt, systemPrompt);
+            let finalText = aiReply;
+            if (!finalText) {
+                const dailyCap = Math.max(0, Math.floor(Math.max(0, evalRes.wk.remaining) / Math.max(1, evalRes.wk.daysLeft)));
+                const matchedRule = (appData.rules || []).find(r =>
+                    r.type === 'fixed' && (r.id === tx.ruleId || r.title === tx.title)
+                );
+                const overDiff = matchedRule ? Math.max(0, Number(tx.amount) - Number(matchedRule.amount)) : 0;
+
+                if (/拆|兩筆|分開|怎麼打|怎麼記|怎麼做|那我/.test(userMsg)) {
+                    if (matchedRule && overDiff > 0) {
+                        finalText = `對，拆兩筆最乾淨！第一筆「固定支出」打 ${formatTWD(matchedRule.amount)}，第二筆「自由金支出」打 ${formatTWD(overDiff)} 補差額就好。`;
+                    } else {
+                        finalText = `拆兩筆記！預算內的照原類別打，多出來的差額改選「自由金支出」記一筆，這樣帳面最清楚。`;
+                    }
+                } else if (/代墊|拿回來|報帳/.test(userMsg)) {
+                    finalText = `代墊沒問題！項目備註寫「代墊」，等錢拿回來時記一筆「收入」補回原帳戶就好。`;
+                } else if (/非花不可|醫|病|看診|必要|小孩|女兒|學費|漲價/.test(userMsg)) {
+                    finalText = `必要開銷就放行！多出來的差額從自由金扣；如果是固定帳單永久漲價，記得去「預算分配」把額度調高。`;
+                } else {
+                    finalText = `這次算偏衝動了！未來 ${evalRes.wk.daysLeft} 天生活費壓在每天 ${formatTWD(dailyCap)} 內，把多花的洞補回來。`;
+                }
+            }
+
+            if (aiBubble) {
+                aiBubble.querySelector('.msg-content').innerHTML = escapeHTML(finalText).replace(/\n/g, '<br>');
+            }
+            interrogationSession.history.push({ role: 'ai', text: finalText });
+            if (sendBtn) sendBtn.disabled = false;
         }
 
         // ==================== 彈窗 2：緊急預備金設定 ====================
