@@ -1769,7 +1769,9 @@
             let investOnly = 0;
             let savingsOnly = 0;
             let annualProvision = 0;
+            let internalLiquidTrf = 0;
             const annualIds = new Set(getAnnualSelectedAccountIds());
+            const emgIds = new Set(appData.emergencyAccountIds || []);
 
             (appData.rules || []).forEach(r => {
                 const cycle = r.cycle || 'monthly';
@@ -1785,12 +1787,15 @@
                 else if (r.type === 'transfer') {
                     const toAcc = (appData.accounts || []).find(a => a.id === r.toAccountId);
                     const isAnnualAcc = annualIds.has(r.toAccountId) || (toAcc && /年支/.test(toAcc.name || '')) || /年支/.test(r.title || '');
+                    const isSavingsAcc = (toAcc && toAcc.category === 'savings') || emgIds.has(r.toAccountId) || /預備金|儲蓄|定存/.test(r.title || '');
                     if (isAnnualAcc) {
                         annualProvision += amt;
                     } else if (toAcc && toAcc.category === 'investment') {
                         investOnly += amt;
-                    } else {
+                    } else if (isSavingsAcc) {
                         savingsOnly += amt;
+                    } else {
+                        internalLiquidTrf += amt;
                     }
                 }
             });
@@ -1800,7 +1805,7 @@
             const freeCash = income - fixed - livingMonthly - transfer;
             const plannedPct = income > 0 ? Math.round(((fixed + livingMonthly + transfer) / income) * 100) : 0;
 
-            return { income, fixed, livingMonthly, investOnly, savingsOnly, annualProvision, transfer, freeCash, plannedPct };
+            return { income, fixed, livingMonthly, investOnly, savingsOnly, annualProvision, internalLiquidTrf, transfer, freeCash, plannedPct };
         }
 
         function getFreeCashSelectedAccountIds() {
@@ -2909,8 +2914,10 @@
             let actualAnnualTrfSum = 0;
             let actualSavingsTrfSum = 0;
             let actualFreeTrfSum = 0;
+            let actualInternalTrfSum = 0;
             const annualIds = new Set(getAnnualSelectedAccountIds());
             const freeCashIds = new Set(getFreeCashSelectedAccountIds());
+            const emgIds = new Set(appData.emergencyAccountIds || []);
 
             monthTxs.forEach(tx => {
                 const amt = Number(tx.amount) || 0;
@@ -2923,10 +2930,12 @@
                     const toAcc = (appData.accounts || []).find(a => a.id === tx.toAccountId);
                     const isAnnualAcc = annualIds.has(tx.toAccountId) || (toAcc && /年支/.test(toAcc.name || '')) || /年支/.test(tx.title || '');
                     const isFreeAcc = freeCashIds.has(tx.toAccountId) || (toAcc && /自由/.test(toAcc.name || '')) || /自由/.test(tx.title || '');
+                    const isSavingsAcc = (toAcc && toAcc.category === 'savings') || emgIds.has(tx.toAccountId) || /預備金|儲蓄|定存/.test(tx.title || '');
                     if (isAnnualAcc) actualAnnualTrfSum += amt;
                     else if (isFreeAcc) actualFreeTrfSum += amt;
                     else if (toAcc && toAcc.category === 'investment') actualInvestTrfSum += amt;
-                    else actualSavingsTrfSum += amt;
+                    else if (isSavingsAcc) actualSavingsTrfSum += amt;
+                    else actualInternalTrfSum += amt;
                 }
             });
 
@@ -2951,8 +2960,6 @@
                 )) : 0
             ];
 
-            // 年支預提與自由金皆依照實際撥款金額計算（未指定撥入專戶時則以扣除各項撥出後之當月自由結餘計算）
-            const actualAllocatedOut = fixedSum + livingSum + actualInvestTrfSum + actualAnnualTrfSum + actualSavingsTrfSum + actualFreeTrfSum;
             // 年支預提與自由金皆依照實際撥款金額計算（有多少撥多少）
             const actualFreeAllocated = actualFreeTrfSum;
 
