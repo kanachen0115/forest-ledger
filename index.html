@@ -235,7 +235,7 @@
                                 </button>
                             </div>
                         </div>
-                        <p class="text-xs text-forest-700/80 leading-relaxed">每月未花完自由金自動滾存累積，放心犒賞與彈性運用。</p>
+                        <p class="text-xs text-forest-700/80 leading-relaxed">當年度每月未花完自由金自動滾存累積，每年底 12/31 結算歸零重新計算。</p>
                     </div>
 
                     <!-- 累計自由金餘額與進度條 -->
@@ -1137,7 +1137,7 @@
                 </div>
                 <div id="freeCashRolloverFieldsWrapper" class="space-y-3 pt-2 border-t border-linen-200">
                     <div>
-                        <label class="block text-xs font-semibold text-forest-800 mb-1">開始累計月份（未指定專戶時使用）</label>
+                        <label class="block text-xs font-semibold text-forest-800 mb-1">當年度開始累計月份（未指定專戶時使用，每年 1 月自動歸零重算）</label>
                         <input type="month" id="freeCashStartMonthInput" required class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold text-forest-950">
                     </div>
                     <div>
@@ -1644,10 +1644,14 @@
             const now = new Date();
             const curYear = now.getFullYear();
             const curMonth = now.getMonth() + 1;
+            const curYearStr = String(curYear);
             const curMonthKey = `${curYear}-${String(curMonth).padStart(2, '0')}`;
+            const janOfCurYearKey = `${curYear}-01`;
 
-            if (!appData.freeCashStartMonth) {
-                appData.freeCashStartMonth = curMonthKey;
+            // 每年結束自動歸零：若設定的起算月份早於今年 1 月，今年自動從今年 1 月（01）重新起算
+            if (!appData.freeCashStartMonth || appData.freeCashStartMonth < janOfCurYearKey) {
+                appData.freeCashStartMonth = janOfCurYearKey;
+                appData.freeCashInitialBalance = 0;
             }
             const startMonthKey = appData.freeCashStartMonth;
             const initialBal = Number(appData.freeCashInitialBalance) || 0;
@@ -1655,8 +1659,11 @@
             const selectedAccounts = (appData.accounts || []).filter(a => selectedIds.includes(a.id));
             const isAccountMode = selectedAccounts.length > 0;
 
+            // 只統計「當年度」起算月份後的自由金支出（跨年自動歸零）
             const allFreeTxs = (appData.transactions || []).filter(tx =>
-                tx.type === 'other' && (isAccountMode || !startMonthKey || (tx.date || '') >= `${startMonthKey}-01`)
+                tx.type === 'other' &&
+                (tx.date || '').startsWith(curYearStr) &&
+                (isAccountMode || !startMonthKey || (tx.date || '') >= `${startMonthKey}-01`)
             );
             const totalSpent = allFreeTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
             const monthSpent = allFreeTxs
@@ -1687,22 +1694,10 @@
 
             let totalAllocated = initialBal;
             const [sY, sM] = startMonthKey.split('-').map(Number);
-            if (sY && sM) {
-                let y = sY;
-                let m = sM;
-                let guard = 0;
-                while ((y < curYear || (y === curYear && m <= curMonth)) && guard < 120) {
-                    const mStats = getMonthlyAllocationStats(m);
-                    totalAllocated += Math.max(0, mStats.freeCash);
-                    m += 1;
-                    if (m > 12) {
-                        m = 1;
-                        y += 1;
-                    }
-                    guard += 1;
-                }
-            } else {
-                totalAllocated += Math.max(0, getMonthlyAllocationStats(curMonth).freeCash);
+            const effectiveStartM = (sY === curYear && sM >= 1 && sM <= curMonth) ? sM : 1;
+            for (let m = effectiveStartM; m <= curMonth; m++) {
+                const mStats = getMonthlyAllocationStats(m);
+                totalAllocated += Math.max(0, mStats.freeCash);
             }
 
             const remaining = totalAllocated - totalSpent;
@@ -2094,8 +2089,8 @@
             const freeAccHintEl = document.getElementById('freeCashAccountsHint');
             if (freeAccHintEl) {
                 freeAccHintEl.textContent = cumFree.isAccountMode
-                    ? `指定帳戶：${cumFree.selectedAccounts.map(a => a.name).join('、')}`
-                    : `起算 ${cumFree.startMonthKey}・每月自動撥入 ${formatTWD(cumFree.monthlyAllowance)}`;
+                    ? `指定帳戶：${cumFree.selectedAccounts.map(a => a.name).join('、')}（年底歸零）`
+                    : `${curYearStr}年度累計（${cumFree.startMonthKey}起・年底自動歸零）`;
             }
             const cumFreeEl = document.getElementById('overviewCumFreeCash');
             if (cumFreeEl) {
@@ -2254,10 +2249,121 @@
         }
 
         // ==================== 5. 資產與帳戶頁面渲染 ====================
+        let draggedAccountId = null;
+        let draggedAccountCategory = null;
+        let touchDragTimer = null;
+        let touchDraggedEl = null;
+
         function toggleInvestAccountExpand(accId) {
             expandedInvestAccounts[accId] = !expandedInvestAccounts[accId];
             renderAccountsPage();
             if (window.lucide) lucide.createIcons();
+        }
+
+        function handleAccountDragStart(event, accId, category) {
+            draggedAccountId = accId;
+            draggedAccountCategory = category;
+            if (event.dataTransfer) {
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', accId);
+            }
+            if (event.currentTarget) {
+                event.currentTarget.classList.add('opacity-50');
+            }
+        }
+
+        function handleAccountDragEnd(event) {
+            draggedAccountId = null;
+            draggedAccountCategory = null;
+            if (event.currentTarget) {
+                event.currentTarget.classList.remove('opacity-50');
+            }
+        }
+
+        function handleAccountDragOver(event, category) {
+            if (!draggedAccountId || draggedAccountCategory !== category) return;
+            event.preventDefault();
+            if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleAccountDrop(event, targetAccId, category) {
+            event.preventDefault();
+            if (!draggedAccountId || draggedAccountId === targetAccId || draggedAccountCategory !== category) return;
+            const fromIdx = (appData.accounts || []).findIndex(a => a.id === draggedAccountId);
+            const toIdx = (appData.accounts || []).findIndex(a => a.id === targetAccId);
+            if (fromIdx === -1 || toIdx === -1) return;
+
+            const [moved] = appData.accounts.splice(fromIdx, 1);
+            appData.accounts.splice(toIdx, 0, moved);
+            draggedAccountId = null;
+            draggedAccountCategory = null;
+            saveData();
+            renderAll();
+            showToast('已調整帳戶排序');
+        }
+
+        function handleAccountTouchStart(event, accId, category) {
+            if (event.target && event.target.closest('button')) return;
+            const cardEl = event.currentTarget;
+            if (touchDragTimer) clearTimeout(touchDragTimer);
+            touchDragTimer = setTimeout(() => {
+                draggedAccountId = accId;
+                draggedAccountCategory = category;
+                touchDraggedEl = cardEl;
+                if (cardEl) {
+                    cardEl.classList.add('ring-2', 'ring-amber-500', 'bg-amber-100/60', 'scale-[1.01]');
+                }
+                if (navigator.vibrate) navigator.vibrate(25);
+            }, 220);
+        }
+
+        function handleAccountTouchMove(event) {
+            if (!draggedAccountId) {
+                if (touchDragTimer) {
+                    clearTimeout(touchDragTimer);
+                    touchDragTimer = null;
+                }
+                return;
+            }
+            event.preventDefault();
+            const touch = event.touches && event.touches[0];
+            if (!touch) return;
+            const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+            const targetCard = elUnder ? elUnder.closest('[data-acc-id]') : null;
+            if (targetCard) {
+                const targetId = targetCard.getAttribute('data-acc-id');
+                const targetCat = targetCard.getAttribute('data-acc-cat');
+                if (targetId && targetId !== draggedAccountId && targetCat === draggedAccountCategory) {
+                    const fromIdx = (appData.accounts || []).findIndex(a => a.id === draggedAccountId);
+                    const toIdx = (appData.accounts || []).findIndex(a => a.id === targetId);
+                    if (fromIdx !== -1 && toIdx !== -1) {
+                        const [moved] = appData.accounts.splice(fromIdx, 1);
+                        appData.accounts.splice(toIdx, 0, moved);
+                        renderAccountsPage();
+                        if (window.lucide) lucide.createIcons();
+                        const newActiveEl = document.querySelector(`[data-acc-id="${draggedAccountId}"]`);
+                        if (newActiveEl) {
+                            touchDraggedEl = newActiveEl;
+                            newActiveEl.classList.add('ring-2', 'ring-amber-500', 'bg-amber-100/60', 'scale-[1.01]');
+                        }
+                    }
+                }
+            }
+        }
+
+        function handleAccountTouchEnd() {
+            if (touchDragTimer) {
+                clearTimeout(touchDragTimer);
+                touchDragTimer = null;
+            }
+            if (draggedAccountId) {
+                draggedAccountId = null;
+                draggedAccountCategory = null;
+                touchDraggedEl = null;
+                saveData();
+                renderAll();
+                showToast('已調整帳戶排序');
+            }
         }
 
         function renderAccountsPage() {
@@ -2320,7 +2426,17 @@
                         ` : '';
 
                         return `
-                            <div class="bg-linen-50 rounded-2xl p-3.5 sm:p-4 border border-linen-200 shadow-2xs">
+                            <div draggable="true"
+                                 data-acc-id="${acc.id}"
+                                 data-acc-cat="${acc.category}"
+                                 ondragstart="handleAccountDragStart(event, '${acc.id}', '${acc.category}')"
+                                 ondragend="handleAccountDragEnd(event)"
+                                 ondragover="handleAccountDragOver(event, '${acc.category}')"
+                                 ondrop="handleAccountDrop(event, '${acc.id}', '${acc.category}')"
+                                 ontouchstart="handleAccountTouchStart(event, '${acc.id}', '${acc.category}')"
+                                 ontouchmove="handleAccountTouchMove(event)"
+                                 ontouchend="handleAccountTouchEnd()"
+                                 class="bg-linen-50 rounded-2xl p-3.5 sm:p-4 border border-linen-200 shadow-2xs transition select-none">
                                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <div class="flex items-start justify-between gap-2 min-w-0 flex-1 ${isInvest ? 'cursor-pointer' : ''}" ${isInvest ? `onclick="toggleInvestAccountExpand('${acc.id}')"` : ''}>
                                         <div class="min-w-0 flex-1">
