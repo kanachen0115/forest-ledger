@@ -795,11 +795,11 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-forest-800 mb-1">項目說明（選填）</label>
-                    <input type="text" id="txTitleInput" placeholder="選填：例如午餐便當、悠遊定期票、女兒學費" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm text-forest-950">
+                    <input type="text" id="txTitleInput" placeholder="例如：午餐、水費、薪水（可不填）" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
                 </div>
                 <div>
-                    <label id="txAccountLabel" class="block text-xs font-semibold text-forest-800 mb-1">扣款 / 入帳帳戶</label>
-                    <select id="txAccountInput" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-medium text-forest-950"></select>
+                    <label id="txAccountLabel" class="block text-xs font-semibold text-forest-800 mb-1">扣款帳戶</label>
+                    <select id="txAccountInput" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm"></select>
                 </div>
                 <div id="txCryptoAssetWrapper" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-3 space-y-1.5">
                     <label class="text-xs font-bold text-sky-950 flex items-center gap-1">
@@ -813,12 +813,12 @@
                 </div>
                 <div id="txToAccountWrapper" class="hidden">
                     <label class="block text-xs font-semibold text-forest-800 mb-1">轉入目標帳戶</label>
-                    <select id="txToAccountInput" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-medium text-forest-950"></select>
+                    <select id="txToAccountInput" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm"></select>
                 </div>
                 <div class="pt-1">
-                    <button type="button" onclick="openManualInterrogateFromForm()" class="w-full py-2 px-3 rounded-xl bg-amber-100/80 hover:bg-amber-100 border border-amber-500/40 text-forest-950 text-xs font-bold flex items-center justify-center gap-1.5 transition">
-                        <i data-lucide="message-circle-question" class="w-3.5 h-3.5 text-amber-600"></i>
-                        <span>先討論這筆合不合理（隨時開啟對話）</span>
+                    <button type="button" onclick="openManualInterrogateFromForm()" class="w-full py-2 px-3 rounded-xl bg-amber-100/90 hover:bg-amber-100 border border-amber-500/40 text-forest-950 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="messages-square" class="w-3.5 h-3.5 text-amber-600"></i>
+                        <span>先跟理財分身討論這筆該怎麼記</span>
                     </button>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-1">
@@ -1130,17 +1130,17 @@
         </div>
     </div>
 
-    <!-- ==================== 彈窗 8B：花費即時靈魂拷問與討論框 ==================== -->
+    <!-- ==================== 彈窗 8B：花費即時討論與試算框 ==================== -->
     <div id="aiSpendInterrogationModal" class="fixed inset-0 z-50 hidden bg-forest-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-linen-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-linen-300 shadow-2xl space-y-3.5 max-h-[92vh] flex flex-col">
             <div class="flex items-center justify-between gap-2 shrink-0">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-2xl bg-terracotta-600 text-linen-50 flex items-center justify-center shrink-0 shadow-xs">
-                        <i data-lucide="message-square-warning" class="w-5 h-5"></i>
+                    <div class="w-9 h-9 rounded-2xl bg-forest-900 text-amber-400 flex items-center justify-center shrink-0 shadow-xs">
+                        <i data-lucide="messages-square" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="text-base sm:text-lg font-bold text-forest-950">喂！這筆花費先停下來算清楚</h3>
-                        <p id="aiInterrogateSubtitle" class="text-[11px] text-terracotta-600 font-bold">系統偵測到超支或可疑支出，來討論一下</p>
+                        <h3 class="text-base sm:text-lg font-bold text-forest-950">先停下來一起算算這筆帳</h3>
+                        <p id="aiInterrogateSubtitle" class="text-[11px] text-forest-700 font-bold">偵測到預算變動，跟你討論最順的記法</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeModal('aiSpendInterrogationModal')" class="p-2 rounded-xl hover:bg-linen-200 text-forest-800">
@@ -1149,29 +1149,39 @@
             </div>
 
             <!-- 金額與現況快覽條 -->
-            <div id="aiInterrogateSummaryBar" class="bg-terracotta-500/10 border border-terracotta-500/35 rounded-2xl p-3 text-xs space-y-1 shrink-0"></div>
+            <div id="aiInterrogateSummaryBar" class="bg-amber-100/70 border border-amber-500/35 rounded-2xl p-3 text-xs space-y-1 shrink-0"></div>
 
             <!-- 對話紀錄區 -->
             <div id="aiInterrogateChatHistory" class="flex-1 overflow-y-auto space-y-2.5 pr-1 min-h-[160px] max-h-[42vh]"></div>
 
             <!-- 快速回覆標籤 -->
             <div class="flex flex-wrap gap-1.5 shrink-0">
-                <button type="button" onclick="sendQuickInterrogateReply('非花不可，有正當理由')" class="px-2.5 py-1 rounded-lg bg-linen-200 hover:bg-linen-300 text-[11px] font-semibold text-forest-900 transition">非花不可</button>
-                <button type="button" onclick="sendQuickInterrogateReply('有點衝動，怎麼補救？')" class="px-2.5 py-1 rounded-lg bg-linen-200 hover:bg-linen-300 text-[11px] font-semibold text-forest-900 transition">有點衝動，怎麼補？</button>
-                <button type="button" onclick="sendQuickInterrogateReply('這是代墊，之後會拿回來')" class="px-2.5 py-1 rounded-lg bg-linen-200 hover:bg-linen-300 text-[11px] font-semibold text-forest-900 transition">代墊會拿回來</button>
+                <button type="button" onclick="sendQuickInterrogateReply('這是週期性帳單（雙月或季繳），上月沒扣')" class="px-2.5 py-1 rounded-lg bg-linen-200 hover:bg-linen-300 text-[11px] font-semibold text-forest-900 transition">雙月／週期扣款</button>
+                <button type="button" onclick="sendQuickInterrogateReply('這是必要開銷或帳單調漲，幫我算怎麼拆帳')" class="px-2.5 py-1 rounded-lg bg-linen-200 hover:bg-linen-300 text-[11px] font-semibold text-forest-900 transition">必要開銷怎麼拆</button>
+                <button type="button" onclick="sendQuickInterrogateReply('這是幫別人代墊，之後會拿回來')" class="px-2.5 py-1 rounded-lg bg-linen-200 hover:bg-linen-300 text-[11px] font-semibold text-forest-900 transition">代墊會拿回來</button>
+                <button type="button" onclick="sendQuickInterrogateReply('這筆超出預期了，幫我算接下來怎麼調整預算')" class="px-2.5 py-1 rounded-lg bg-linen-200 hover:bg-linen-300 text-[11px] font-semibold text-forest-900 transition">超出預期怎麼補</button>
             </div>
 
             <!-- 對話輸入框 -->
             <form onsubmit="submitInterrogateChat(event)" class="flex gap-1.5 shrink-0 pt-1">
-                <input type="text" id="aiInterrogateInput" placeholder="直接講重點或想問的..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-xs sm:text-sm text-forest-950 focus:outline-none focus:border-forest-900">
-                <button type="submit" id="aiInterrogateSendBtn" class="px-4 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-xs font-bold shrink-0 transition">送出</button>
+                <input type="text" id="aiInterrogateInput" placeholder="說說這筆的原因，我們一起討論怎麼處理..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-xs sm:text-sm text-forest-950 focus:outline-none focus:border-forest-900">
+                <button type="submit" id="aiInterrogateSendBtn" class="px-4 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 text-xs font-bold shrink-0 transition">討論</button>
             </form>
 
-            <div id="aiInterrogateAutoSplitWrapper" class="hidden shrink-0">
-                <button type="button" id="aiInterrogateAutoSplitBtn" onclick="executeAutoSplitFromInterrogate()" class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-forest-950 text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 transition">
-                    <i data-lucide="split" class="w-3.5 h-3.5"></i>
-                    <span id="aiInterrogateAutoSplitText">一鍵自動拆分入帳</span>
-                </button>
+            <!-- 動態快捷提案按鈕（一鍵拆帳 / 一鍵改雙月週期） -->
+            <div id="aiInterrogateActionWrapper" class="hidden space-y-1.5 shrink-0">
+                <div id="aiInterrogateAutoSplitWrapper" class="hidden">
+                    <button type="button" id="aiInterrogateAutoSplitBtn" onclick="executeAutoSplitFromInterrogate()" class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-forest-950 text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="split" class="w-3.5 h-3.5"></i>
+                        <span id="aiInterrogateAutoSplitText">一鍵自動拆分入帳</span>
+                    </button>
+                </div>
+                <div id="aiInterrogateBimonthlyWrapper" class="hidden">
+                    <button type="button" id="aiInterrogateBimonthlyBtn" onclick="convertMatchedRuleToBimonthly()" class="w-full py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="calendar-repeat" class="w-3.5 h-3.5"></i>
+                        <span id="aiInterrogateBimonthlyText">一鍵將此項目改為「雙月扣款」並直接入帳</span>
+                    </button>
+                </div>
             </div>
 
             <button type="button" onclick="closeInterrogateAndReturn()" class="w-full py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-950 text-xs font-bold shrink-0 transition">討論完畢，回到記帳畫面</button>
@@ -1346,16 +1356,20 @@
             if (input && document.activeElement !== input) {
                 input.value = id;
             }
-            if (badge) {
-                if (customStatus) {
-                    badge.textContent = customStatus;
-                } else if (id && token) {
-                    badge.textContent = `已連線自動同步（Gist: ${id.slice(0, 8)}...）`;
-                } else if (token && !id) {
-                    badge.textContent = '已填入 Token，請點「建立雲端同步房間」或貼上 ID';
-                } else {
-                    badge.textContent = '尚未綁定雲端房間';
-                }
+            if (!badge) return;
+            if (customStatus) {
+                badge.textContent = customStatus;
+                return;
+            }
+            if (!token) {
+                badge.textContent = '尚未填入 GitHub Token';
+                badge.className = 'font-bold text-amber-400';
+            } else if (!id) {
+                badge.textContent = '已填 Token・尚未建立或綁定同步房間';
+                badge.className = 'font-bold text-sky-300';
+            } else {
+                badge.textContent = `已連線（房間 ${id.slice(0, 8)}...）`;
+                badge.className = 'font-bold text-emerald-300';
             }
         }
 
@@ -3745,17 +3759,17 @@
                 reasons.push(`年支專戶目前剩 ${formatTWD(annualBal)}，扣完這筆會變負數（透支 ${formatTWD(Math.abs(annualBal - amt))}）`);
             }
 
-            // 檢查單筆金額過高或疑似衝動消費關鍵字
-            const impulseRegex = /手搖|飲料|星巴克|外送|ubereats|foodpanda|蝦皮|momo|網購|衣服|鞋子|包包|百貨|聚餐|燒肉|火鍋|宵夜|扭蛋|公仔|遊戲|課金|按摩|美甲|美容/;
-            const essentialRegex = /學費|保險|保費|掛號|看病|醫療|藥|牙醫|房租|水電|瓦斯|網路|電話費|定期票|捷運|加油|稅/;
+            // 檢查單筆金額過高或需確認原因的支出（不隨意貼上「衝動消費」標籤）
+            const specialSpendRegex = /手搖|飲料|星巴克|外送|ubereats|foodpanda|蝦皮|momo|網購|衣服|鞋子|包包|百貨|聚餐|燒肉|火鍋|宵夜|扭蛋|公仔|遊戲|課金|按摩|美甲|美容/;
+            const essentialRegex = /學費|保險|保費|掛號|看病|醫療|藥|牙醫|房租|水費|電費|水電|瓦斯|網路|電話費|定期票|捷運|加油|稅/;
 
             if (tx.type !== 'fixed' && !essentialRegex.test(title)) {
                 if (tx.type === 'living' && amt >= 500) {
-                    reasons.push(`一筆生活費就花 ${formatTWD(amt)}（佔週預算 ${Math.round((amt / wk.budget) * 100)}%）`);
+                    reasons.push(`單筆生活費 ${formatTWD(amt)}（佔週預算 ${Math.round((amt / wk.budget) * 100)}%），先確認是一次採買還是多天份量`);
                 } else if (tx.type === 'other' && amt >= 1500) {
-                    reasons.push(`自由金單筆支出高達 ${formatTWD(amt)}`);
-                } else if (impulseRegex.test(title) && amt >= 250) {
-                    reasons.push(`「${title}」看起來偏享受／非必要消費`);
+                    reasons.push(`自由金單筆動用 ${formatTWD(amt)}，一起確認這筆的歸屬與影響`);
+                } else if (specialSpendRegex.test(title) && amt >= 250) {
+                    reasons.push(`這筆「${title}（${formatTWD(amt)}）」屬於彈性生活開銷，確認一下要算本週生活費還是自由金`);
                 }
             }
 
@@ -3793,7 +3807,7 @@
                 ruleId: '',
                 type: 'other',
                 amount: overAmount,
-                title: `${tx.title}（超支補差額）`
+                title: `${tx.title || baseTypeName}（超支補差額）`
             };
 
             applyTransactionBalanceEffect(baseTx, 1);
@@ -3808,6 +3822,41 @@
             closeModal('quickTxModal');
             renderAll();
             showToast(`已自動拆成兩筆：${baseTypeName} ${formatTWD(baseAmount)} ＋ 自由金 ${formatTWD(overAmount)}`);
+        }
+
+        function convertMatchedRuleToBimonthly() {
+            if (!interrogationSession || !interrogationSession.tx) return;
+            const { tx } = interrogationSession;
+            const txMonth = Number((tx.date || getTodayStr()).split('-')[1]) || (new Date().getMonth() + 1);
+            const targetCycle = (txMonth % 2 === 0) ? 'bimonthly_even' : 'bimonthly_odd';
+            const cycleLabel = (txMonth % 2 === 0) ? '雙數月一次' : '單數月一次';
+
+            const matchedRule = (appData.rules || []).find(r =>
+                r.type === tx.type && (r.id === tx.ruleId || (tx.title && r.title === tx.title))
+            );
+
+            if (matchedRule) {
+                matchedRule.cycle = targetCycle;
+                syncCurrentMonthBudgetSnapshot(false);
+            }
+
+            const finalTx = {
+                ...tx,
+                id: 'tx_' + Date.now(),
+                ruleId: matchedRule ? matchedRule.id : (tx.ruleId || '')
+            };
+            applyTransactionBalanceEffect(finalTx, 1);
+            appData.transactions.unshift(finalTx);
+
+            window._interrogatedTxSignature = '';
+            interrogationSession = null;
+            saveData();
+            closeModal('aiSpendInterrogationModal');
+            closeModal('quickTxModal');
+            renderAll();
+            showToast(matchedRule
+                ? `已將「${matchedRule.title}」改為${cycleLabel}，並完成入帳！`
+                : `已理解為雙月週期帳單，並完成入帳！`);
         }
 
         function closeInterrogateAndReturn() {
@@ -3868,7 +3917,7 @@
             const div = document.createElement('div');
             if (role === 'ai') {
                 div.className = 'bg-linen-100 border border-linen-300 rounded-2xl rounded-tl-sm p-3 text-xs sm:text-sm text-forest-950 leading-relaxed shadow-2xs';
-                div.innerHTML = `<div class="text-[10px] font-bold text-terracotta-600 mb-1 flex items-center gap-1"><i data-lucide="flame" class="w-3 h-3"></i><span>你的理財分身</span></div><div class="msg-content">${isLoading ? '<span class="animate-pulse text-forest-700">算帳中...</span>' : escapeHTML(text).replace(/\n/g, '<br>')}</div>`;
+                div.innerHTML = `<div class="text-[10px] font-bold text-forest-700 mb-1 flex items-center gap-1"><i data-lucide="sparkles" class="w-3 h-3 text-amber-600"></i><span>你的理財分身</span></div><div class="msg-content">${isLoading ? '<span class="animate-pulse text-forest-700">正在理解你的狀況...</span>' : escapeHTML(text).replace(/\n/g, '<br>')}</div>`;
             } else {
                 div.className = 'bg-forest-900 text-linen-50 rounded-2xl rounded-tr-sm p-3 text-xs sm:text-sm leading-relaxed ml-6';
                 div.innerHTML = `<div class="text-[10px] font-bold text-amber-400 mb-0.5">你</div><div>${escapeHTML(text).replace(/\n/g, '<br>')}</div>`;
@@ -3881,11 +3930,15 @@
 
         function buildLocalCandidOpening(tx, evalRes) {
             const amtStr = formatTWD(tx.amount);
+            const displayTitle = tx.title || '這筆花費';
             const reasonStr = evalRes.reasons.join('，');
-            if (evalRes.severity === 'over') {
-                return `喂，「${tx.title}（${amtStr}）」爆預算了！${reasonStr}。\n非花不可嗎？講理由，我們來看怎麼補這洞。`;
+            if (tx.type === 'fixed' && evalRes.severity === 'over') {
+                return `「${displayTitle}（${amtStr}）」比原訂固定預算高了：${reasonStr}。\n這筆是兩個月才扣一次（上月沒扣）、帳單調整，還是要拆自由金補差額？跟我說說情況，我幫你配好帳目！`;
             }
-            return `「${tx.title}（${amtStr}）」先停一下：${reasonStr}。\n這筆真的必要？說說看，我幫你算划算嗎。`;
+            if (evalRes.severity === 'over') {
+                return `「${displayTitle}（${amtStr}）」會超出目前預算：${reasonStr}。\n這筆背後有什麼原因（例如雙月帳單、代墊、臨時必要開銷或特殊規劃）？說給我聽，我們一起看怎麼記最順！`;
+            }
+            return `「${displayTitle}（${amtStr}）」先跟你對一下：${reasonStr}。\n這筆有什麼特別的週期或原因嗎？跟我聊聊，我幫你算算怎麼歸類最合理。`;
         }
 
         async function checkOverBudgetAndTriggerAI(tx, draftSignature = '') {
@@ -3901,7 +3954,7 @@
             const displayTitle = tx.title || typeName;
 
             document.getElementById('aiInterrogateSubtitle').textContent =
-                evalRes.severity === 'over' ? `⚠️ 爆預算了！「${displayTitle}」先算清楚` : `🤔 確認一下「${displayTitle}」合不合理`;
+                evalRes.severity === 'over' ? `超出原訂預算・「${displayTitle}」一起討論怎麼處理` : `確認一下「${displayTitle}」的預算歸屬與週期`;
 
             document.getElementById('aiInterrogateSummaryBar').innerHTML = `
                 <div class="flex items-center justify-between">
@@ -3921,16 +3974,24 @@
                 history: []
             };
 
+            const actionWrap = document.getElementById('aiInterrogateActionWrapper');
             const splitWrap = document.getElementById('aiInterrogateAutoSplitWrapper');
             const splitTextEl = document.getElementById('aiInterrogateAutoSplitText');
+            const bimonthlyWrap = document.getElementById('aiInterrogateBimonthlyWrapper');
+            if (bimonthlyWrap) bimonthlyWrap.classList.add('hidden');
+
+            const hasSplit = evalRes.splitPlan && evalRes.splitPlan.baseAmount > 0 && evalRes.splitPlan.overAmount > 0;
             if (splitWrap && splitTextEl) {
-                if (evalRes.splitPlan && evalRes.splitPlan.baseAmount > 0 && evalRes.splitPlan.overAmount > 0) {
+                if (hasSplit) {
                     const baseLabel = typeName.replace('支出', '');
-                    splitTextEl.textContent = `一鍵自動拆兩筆（${baseLabel} ${formatTWD(evalRes.splitPlan.baseAmount)} ＋ 自由金 ${formatTWD(evalRes.splitPlan.overAmount)}）`;
+                    splitTextEl.textContent = `方法一：一鍵拆兩筆（${baseLabel} ${formatTWD(evalRes.splitPlan.baseAmount)} ＋ 自由金 ${formatTWD(evalRes.splitPlan.overAmount)}）`;
                     splitWrap.classList.remove('hidden');
                 } else {
                     splitWrap.classList.add('hidden');
                 }
+            }
+            if (actionWrap) {
+                actionWrap.classList.toggle('hidden', !hasSplit);
             }
 
             document.getElementById('aiSpendInterrogationModal').classList.remove('hidden');
@@ -3939,11 +4000,10 @@
             const fallbackMsg = buildLocalCandidOpening(tx, evalRes);
             const bubble = appendInterrogateBubble('ai', '', true);
 
-            const systemPrompt = `你是用戶本人的「理財分身」。說話口氣像用戶自己算帳：超級簡短、直接、不講廢話、不說教（用「你/我們」，絕不用「您」）。
-底線數據：週生活費上限 ${formatTWD(evalRes.wk.budget)}、累計自由金剩 ${formatTWD(evalRes.cumFree.remaining)}。
-請用「1～2 句話（45 字以內）」直接點出問題並問原因，不要長篇大論！`;
+            const systemPrompt = `你是用戶的「理財討論夥伴」。說話口氣冷靜、尊重、像懂財務的朋友一起商量（用「你/我們」，絕不用「您」）。
+【核心原則】：絕對不要用說教或指責「衝動消費」的語氣！先客觀列出數字差異，好奇並真誠地問用戶這筆花費的背景（例如雙月帳單、代墊、家庭採買、還是特殊需求），準備一起討論記帳方式，控制在 55 字以內。`;
 
-            const userPrompt = `花費：${typeName}「${tx.title}」${formatTWD(tx.amount)}。問題：${evalRes.reasons.join('；')}。週生活費剩 ${formatTWD(evalRes.wk.remaining)}（剩 ${formatTWD(evalRes.wk.daysLeft)} 天），累計自由金剩 ${formatTWD(evalRes.cumFree.remaining)}。用極簡短口氣直接質疑我。`;
+            const userPrompt = `花費：${typeName}「${displayTitle}」${formatTWD(tx.amount)}。狀況：${evalRes.reasons.join('；')}。週生活費剩 ${formatTWD(evalRes.wk.remaining)}，累計自由金剩 ${formatTWD(evalRes.cumFree.remaining)}。用尊重、討論的口氣先問清楚背景原因。`;
 
             const aiReply = await callGeminiInterrogateAI(userPrompt, systemPrompt);
             const finalOpening = aiReply || fallbackMsg;
@@ -3972,44 +4032,72 @@
             appendInterrogateBubble('user', userMsg, false);
             interrogationSession.history.push({ role: 'user', text: userMsg });
 
+            const { tx, evalRes } = interrogationSession;
+            const isBimonthlyMentioned = /2個月|兩個月|雙月|單月|單數月|雙數月|上個月沒|上月沒|隔月|每兩月|一季|季繳|半年/.test(userMsg);
+            const matchedRule = (appData.rules || []).find(r =>
+                r.type === tx.type && (r.id === tx.ruleId || (tx.title && r.title === tx.title))
+            );
+
+            // 若用戶提到雙月／隔月扣款，立即顯示「一鍵改為雙月扣款並入帳」快捷按鈕
+            if (isBimonthlyMentioned && tx.type === 'fixed') {
+                const actionWrap = document.getElementById('aiInterrogateActionWrapper');
+                const bimonthlyWrap = document.getElementById('aiInterrogateBimonthlyWrapper');
+                const bimonthlyText = document.getElementById('aiInterrogateBimonthlyText');
+                const txMonth = Number((tx.date || getTodayStr()).split('-')[1]) || (new Date().getMonth() + 1);
+                const cycleName = (txMonth % 2 === 0) ? '雙數月一次' : '單數月一次';
+                if (bimonthlyText) {
+                    bimonthlyText.textContent = matchedRule
+                        ? `方法二：將「${matchedRule.title}」改為${cycleName}並直接入帳`
+                        : `方法二：確認為${cycleName}帳單並直接入帳`;
+                }
+                if (bimonthlyWrap) bimonthlyWrap.classList.remove('hidden');
+                if (actionWrap) actionWrap.classList.remove('hidden');
+                if (window.lucide) lucide.createIcons();
+            }
+
             if (sendBtn) sendBtn.disabled = true;
             const aiBubble = appendInterrogateBubble('ai', '', true);
 
-            const { tx, evalRes } = interrogationSession;
             const convoContext = interrogationSession.history
                 .map(m => `${m.role === 'user' ? '我' : '分身'}：${m.text}`)
                 .join('\n');
 
-            const systemPrompt = `你是用戶本人的「理財分身」。口氣像自己算帳：極簡短、直白、零廢話（用「你/我們」，絕不用「您」）。
-不要每次開頭都機械式重複「合不合理」，直接順著上一句的對話脈絡回答用戶的問題！
-若用戶問「怎麼記帳、要不要拆兩筆」，直接明確告訴他具體步驟（例如：對，拆兩筆！一筆固定支出 14,000，另一筆自由金支出 1,000；若之後每月都會變貴，再去預算分配把固定支出調高）。整段控制在「60 字以內」，嚴禁廢話！`;
+            const systemPrompt = `你是用戶本人的「理財討論夥伴」，負責先聽懂用戶的真實情境，再一起商量最合適的帳務做法（用「你/我們」，絕不用「您」）。
+【最重要原則】：
+1. 絕對不要把花費貼上「衝動消費」的標籤！每一筆花費都有用戶自己的考量，你要先真正理解用戶說的原因並給予肯定。
+2. 緊扣用戶剛才說的具體細節（例如：雙月扣款、幫人代墊、家庭必要採買、一次買多天份量、單純想犒賞自己等）來回應，絕對不能答非所問。
+3. 每次回覆先一句話回應你的理解，接著給出「2 個具體可選擇的帳務處理方式」讓用戶決定，字數控制在 90 字以內。`;
 
-            const userPrompt = `花費：${tx.title}（${formatTWD(tx.amount)}），問題：${evalRes.reasons.join('；')}。週生活費剩 ${formatTWD(evalRes.wk.remaining)}（剩 ${formatTWD(evalRes.wk.daysLeft)} 天），自由金剩 ${formatTWD(evalRes.cumFree.remaining)}。
+            const userPrompt = `花費：${tx.title || '支出'}（${formatTWD(tx.amount)}），系統原本提醒：${evalRes.reasons.join('；')}。週生活費剩 ${formatTWD(evalRes.wk.remaining)}，累計自由金剩 ${formatTWD(evalRes.cumFree.remaining)}。
 對話紀錄：
 ${convoContext}
-請直接針對用戶最後這句話給出明確做法或解答（不要重複跳針「合不合理」）：`;
+請先正面理解我最後這句話的理由，再拿出 2 個具體處理選項跟我討論：`;
 
             const aiReply = await callGeminiInterrogateAI(userPrompt, systemPrompt);
             let finalText = aiReply;
             if (!finalText) {
                 const dailyCap = Math.max(0, Math.floor(Math.max(0, evalRes.wk.remaining) / Math.max(1, evalRes.wk.daysLeft)));
-                const matchedRule = (appData.rules || []).find(r =>
-                    r.type === 'fixed' && (r.id === tx.ruleId || r.title === tx.title)
-                );
                 const overDiff = matchedRule ? Math.max(0, Number(tx.amount) - Number(matchedRule.amount)) : 0;
+                const txMonth = Number((tx.date || getTodayStr()).split('-')[1]) || (new Date().getMonth() + 1);
+                const cycleName = (txMonth % 2 === 0) ? '雙數月' : '單數月';
 
-                if (/拆|兩筆|分開|怎麼打|怎麼記|怎麼做|那我/.test(userMsg)) {
+                if (isBimonthlyMentioned) {
+                    const twoMonthBudget = matchedRule ? Number(matchedRule.amount) * 2 : Number(tx.amount);
+                    finalText = `完全理解！原來是兩個月扣一次、上個月沒扣，這樣兩個月額度合併（${formatTWD(twoMonthBudget)}）其實非常合理。\n我們有兩種記法可選：\n① 點下方藍色按鈕，直接把這條規則改成「${cycleName}一次」並入帳；\n② 若想維持每月存一半，點上方黃色按鈕拆成兩筆入帳。你比較喜歡哪種？`;
+                } else if (/拆|兩筆|分開|怎麼打|怎麼記|怎麼做|那我/.test(userMsg)) {
                     if (matchedRule && overDiff > 0) {
-                        finalText = `對，拆兩筆最乾淨！第一筆「固定支出」打 ${formatTWD(matchedRule.amount)}，第二筆「自由金支出」打 ${formatTWD(overDiff)} 補差額就好。`;
+                        finalText = `我們可以用這兩種方式處理：\n① 點下方黃色按鈕「一鍵拆兩筆」：固定支出打 ${formatTWD(matchedRule.amount)} ＋ 自由金補差額 ${formatTWD(overDiff)}；\n② 若以後每月都變這個金額，直接按儲存再去「預算分配」把額度調高。你看哪個比較順？`;
                     } else {
-                        finalText = `拆兩筆記！預算內的照原類別打，多出來的差額改選「自由金支出」記一筆，這樣帳面最清楚。`;
+                        finalText = `我們可以這樣分工記帳：\n① 預算內的部分照原類別入帳，維持本週／本月額度乾淨；\n② 多出來的差額改用「自由金支出」記一筆，這樣就不會打亂日常節奏。`;
                     }
                 } else if (/代墊|拿回來|報帳/.test(userMsg)) {
-                    finalText = `代墊沒問題！項目備註寫「代墊」，等錢拿回來時記一筆「收入」補回原帳戶就好。`;
-                } else if (/非花不可|醫|病|看診|必要|小孩|女兒|學費|漲價/.test(userMsg)) {
-                    finalText = `必要開銷就放行！多出來的差額從自由金扣；如果是固定帳單永久漲價，記得去「預算分配」把額度調高。`;
+                    finalText = `了解，是代墊款就不算你自己的真實花費！建議這樣處理：\n① 項目說明註記「代墊」，直接回記帳畫面按儲存；\n② 等對方還錢時，再記一筆同金額的「收入」入回原帳戶，帳面就會自動沖平囉。`;
+                } else if (/非花不可|醫|病|看診|必要|小孩|女兒|學費|漲價|買菜|採買|多天/.test(userMsg)) {
+                    finalText = `明白，這是生活上實實在在的必要支出！我們可以這樣安排：\n① 若不想影響這幾天的生活費額度，可把超出部分拆到「自由金支出」分攤；\n② 若覺得本週生活費上限原本就抓太緊，也可以一起討論調高週預算。`;
+                } else if (/超出預期|怎麼補|補救|調整/.test(userMsg)) {
+                    finalText = `沒問題，偶爾有預算外的花費很正常，我們一起微調就好：\n① 接下來 ${evalRes.wk.daysLeft} 天生活費抓每天 ${formatTWD(dailyCap)} 內，就能自然把洞補平；\n② 或者直接把超出的差額改記「自由金支出」，用年度累積的自由金來吸收。你想選哪個？`;
                 } else {
-                    finalText = `這次算偏衝動了！未來 ${evalRes.wk.daysLeft} 天生活費壓在每天 ${formatTWD(dailyCap)} 內，把多花的洞補回來。`;
+                    finalText = `聽懂你的考量了！針對這筆 ${formatTWD(tx.amount)}，我們有兩個方向可以選：\n① 照原分類直接回記帳畫面按「儲存」，後面幾天稍作留意即可；\n② 若希望本週／本月預算表保持在綠燈區，可以把超出的差額改記成「自由金支出」。你覺得哪種方式比較符合你的習慣？`;
                 }
             }
 
