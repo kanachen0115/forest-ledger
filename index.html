@@ -592,8 +592,11 @@
                 <!-- 六大去向逐項比例差額明細 -->
                 <div id="allocActualComparisonList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
 
-                <!-- 年支專戶實際動用備註列 -->
-                <div id="txAnnualSummaryStrip" class="bg-forest-900/60 border border-forest-800/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"></div>
+                <!-- 年支專戶與自由金專戶實際動用備註列 -->
+                <div class="space-y-1.5">
+                    <div id="txAnnualSummaryStrip" class="bg-forest-900/60 border border-forest-800/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"></div>
+                    <div id="txFreeCashSummaryStrip" class="bg-forest-900/60 border border-forest-800/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"></div>
+                </div>
             </div>
 
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
@@ -2742,7 +2745,7 @@
                     { label: '3. 固定投資', dotColor: '#38BDF8', pct: pctInvest, amt: alloc.investOnly },
                     { label: '4. 年支預提', dotColor: '#A78BFA', pct: pctAnnualProv, amt: alloc.annualProvision },
                     { label: '5. 儲蓄專戶', dotColor: '#34D399', pct: pctSavings, amt: alloc.savingsOnly },
-                    { label: '6. 本月自由金', dotColor: '#F7F3EA', pct: pctFree, amt: freePositive }
+                    { label: '6. 本月自由金預提', dotColor: '#F7F3EA', pct: pctFree, amt: freePositive }
                 ];
                 legendEl.innerHTML = items.map(it => `
                     <div class="bg-forest-900/90 border border-forest-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
@@ -2774,7 +2777,7 @@
                 allocationChartInstance = new Chart(allocCtx, {
                     type: 'doughnut',
                     data: {
-                        labels: hasIncome ? ['固定支出', '生活支出', '固定投資', '年支預提', '儲蓄專戶', '本月自由金'] : ['尚未設定收入'],
+                        labels: hasIncome ? ['固定支出', '生活支出', '固定投資', '年支預提', '儲蓄專戶', '本月自由金預提'] : ['尚未設定收入'],
                         datasets: [{
                             data: chartValues,
                             backgroundColor: hasIncome
@@ -2936,8 +2939,8 @@
 
             // 年支預提與自由金皆依照實際撥款金額計算（未指定撥入專戶時則以扣除各項撥出後之當月自由結餘計算）
             const actualAllocatedOut = fixedSum + livingSum + actualInvestTrfSum + actualAnnualTrfSum + actualSavingsTrfSum + actualFreeTrfSum;
-            const unspentLeft = Math.max(0, baseInc - actualAllocatedOut);
-            const actualFreeAllocated = actualFreeTrfSum > 0 ? actualFreeTrfSum : unspentLeft;
+            // 年支預提與自由金皆依照實際撥款金額計算（有多少撥多少）
+            const actualFreeAllocated = actualFreeTrfSum;
 
             const actualAmounts = [
                 fixedSum,
@@ -2975,7 +2978,7 @@
                     planVsActualChartInstance.destroy();
                     planVsActualChartInstance = null;
                 }
-                const labels = ['1. 固定支出', '2. 生活支出', '3. 固定投資', '4. 年支預提', '5. 儲蓄專戶', '6. 本月自由金'];
+                const labels = ['1. 固定支出', '2. 生活支出', '3. 固定投資', '4. 年支預提', '5. 儲蓄專戶', '6. 本月自由金預提'];
                 const actualBarColors = actualPcts.map((actP, i) => {
                     const diff = actP - planPcts[i];
                     if ((i === 0 || i === 1) && diff > 1) return '#EF4444';
@@ -3061,7 +3064,7 @@
                     { name: '3. 固定投資', planP: planPcts[2], actP: actualPcts[2], actAmt: actualAmounts[2], isSpend: false },
                     { name: '4. 年支預提', planP: planPcts[3], actP: actualPcts[3], actAmt: actualAmounts[3], isSpend: false },
                     { name: '5. 儲蓄專戶', planP: planPcts[4], actP: actualPcts[4], actAmt: actualAmounts[4], isSpend: false },
-                    { name: '6. 本月自由金', planP: planPcts[5], actP: actualPcts[5], actAmt: actualAmounts[5], isSpend: false, subNote: '依實際撥款計算' }
+                    { name: '6. 本月自由金預提', planP: planPcts[5], actP: actualPcts[5], actAmt: actualAmounts[5], isSpend: false, subNote: '依實際撥款金額' }
                 ];
 
                 compListEl.innerHTML = items.map(it => {
@@ -3106,10 +3109,21 @@
             if (annualStripEl) {
                 annualStripEl.innerHTML = `
                     <span class="text-linen-300/85 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+                        <span class="w-2 h-2 rounded-full bg-purple-400 shrink-0"></span>
                         <span>本月從年支專戶實際支出（學費、保費等年度大支出）</span>
                     </span>
                     <span class="font-bold text-purple-300 tabular-nums shrink-0">${formatTWD(annualSum)}</span>
+                `;
+            }
+
+            const freeCashStripEl = document.getElementById('txFreeCashSummaryStrip');
+            if (freeCashStripEl) {
+                freeCashStripEl.innerHTML = `
+                    <span class="text-linen-300/85 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
+                        <span>本月從自由金專戶實際支出（額外彈性與非預期花費）</span>
+                    </span>
+                    <span class="font-bold text-sky-300 tabular-nums shrink-0">${formatTWD(otherSum)}</span>
                 `;
             }
 
