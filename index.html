@@ -188,9 +188,11 @@
                 <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-xs flex flex-col justify-between space-y-3.5">
                     <div>
                         <div class="flex items-center justify-between gap-2">
-                            <h2 class="text-[15px] sm:text-base font-bold text-forest-950 flex items-center gap-1.5 whitespace-nowrap">
-                                <i data-lucide="coffee" class="w-4 h-4 text-forest-700 shrink-0"></i>
-                                <span>生活費預算（本週）</span>
+                            <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-forest-950 flex items-center gap-2 whitespace-nowrap">
+                                <span class="w-7 h-7 rounded-xl bg-forest-900 text-linen-50 flex items-center justify-center shrink-0 shadow-2xs">
+                                    <i data-lucide="coffee" class="w-4 h-4"></i>
+                                </span>
+                                <span>生活費預算<span class="text-xs sm:text-sm font-bold text-forest-700 ml-1">（本週）</span></span>
                             </h2>
                             <button type="button" onclick="openQuickTxModal('living')" class="p-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-linen-50 transition shrink-0 cursor-pointer" title="記一筆生活費">
                                 <i data-lucide="plus" class="w-4 h-4 pointer-events-none"></i>
@@ -222,8 +224,10 @@
                 <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-xs flex flex-col justify-between space-y-3.5">
                     <div class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
-                            <h2 class="text-[15px] sm:text-base font-bold text-forest-950 flex items-center gap-1.5 whitespace-nowrap">
-                                <i data-lucide="sparkles" class="w-4 h-4 text-sky-600 shrink-0"></i>
+                            <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-forest-950 flex items-center gap-2 whitespace-nowrap">
+                                <span class="w-7 h-7 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                </span>
                                 <span>累計自由金池</span>
                             </h2>
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -283,8 +287,10 @@
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-xs flex flex-col justify-between space-y-3.5">
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
-                        <h2 class="text-[15px] sm:text-base font-bold text-forest-950 flex items-center gap-1.5 whitespace-nowrap">
-                            <i data-lucide="calendar-check" class="w-4 h-4 text-forest-700 shrink-0"></i>
+                        <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-forest-950 flex items-center gap-2 whitespace-nowrap">
+                            <span class="w-7 h-7 rounded-xl bg-forest-700 text-linen-50 flex items-center justify-center shrink-0 shadow-2xs">
+                                <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                            </span>
                             <span>年支預算與紀錄</span>
                         </h2>
                         <div class="flex items-center gap-1.5 shrink-0">
@@ -343,8 +349,10 @@
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-xs flex flex-col justify-between space-y-3.5">
                 <div>
                     <div class="flex items-center justify-between gap-2">
-                        <h2 class="text-[15px] sm:text-base font-bold text-forest-950 flex items-center gap-1.5 whitespace-nowrap">
-                            <i data-lucide="shield-check" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                        <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-forest-950 flex items-center gap-2 whitespace-nowrap">
+                            <span class="w-7 h-7 rounded-xl bg-amber-500 text-forest-950 flex items-center justify-center shrink-0 shadow-2xs">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                            </span>
                             <span>雷打不動緊急預備金</span>
                         </h2>
                         <button type="button" onclick="openEmergencyTargetModal()" class="relative z-10 p-2 rounded-xl bg-linen-200 hover:bg-linen-300 active:scale-95 text-forest-900 transition shrink-0 cursor-pointer" title="設定目標與指定計算帳戶">
@@ -377,13 +385,13 @@
             <!-- 卡片 E（首頁最下方）：上月收支月結 AI 總結與調整建議報告（每月自動更新） -->
             <div id="monthlyReviewSection" class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-xs space-y-3.5 scroll-mt-24">
                 <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
                         <div class="w-8 h-8 rounded-xl bg-amber-500 text-forest-950 flex items-center justify-center shrink-0 shadow-2xs">
                             <i data-lucide="file-bar-chart-2" class="w-4 h-4"></i>
                         </div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <h2 id="monthlyReviewTitle" class="text-[15px] sm:text-base font-bold text-forest-950">上月收支月結 AI 建議報告</h2>
+                                <h2 id="monthlyReviewTitle" class="text-base sm:text-lg font-extrabold tracking-tight text-forest-950">上月收支月結 AI 建議報告</h2>
                                 <span id="monthlyReviewBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-600">待閱讀</span>
                             </div>
                             <p id="monthlyReviewSubtitle" class="text-[11px] text-forest-700/80 truncate">每月自動結算前一個月花費與AI分類調整建議</p>
