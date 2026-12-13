@@ -110,7 +110,7 @@
                     </svg>
                 </div>
                 <div class="min-w-0">
-                    <h1 class="font-serif text-base sm:text-lg font-bold tracking-wide text-forest-950 truncate">Kやりくり</h1>
+                    <h1 class="font-serif text-base sm:text-lg font-bold tracking-wide text-forest-950 truncate">Kの記帳</h1>
                     <p id="headerSyncStatus" class="text-[11px] text-forest-700 truncate">個人理財・多幣別即時估值</p>
                 </div>
             </div>
@@ -217,7 +217,7 @@
 
                 <!-- 卡片 A：生活費預算（本週） -->
                 <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-2xs flex flex-col justify-between space-y-3.5">
-                    <div>
+                    <div class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                             <h2 class="font-serif text-base sm:text-lg font-bold tracking-tight text-forest-950 flex items-center gap-2 whitespace-nowrap">
                                 <span class="w-7 h-7 rounded-xl bg-forest-950 text-linen-50 flex items-center justify-center shrink-0">
@@ -229,25 +229,29 @@
                                 <i data-lucide="plus" class="w-4 h-4 pointer-events-none"></i>
                             </button>
                         </div>
-                        <p class="text-xs text-forest-700 mt-2">本週剩餘可花費額度</p>
-                        <div class="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                            <span id="weeklyRemainingAmount" class="text-2xl sm:text-3xl font-bold text-forest-950 tabular-nums whitespace-nowrap">NT$ 3,000</span>
-                            <span id="weeklySpentSummary" class="text-xs text-forest-700 whitespace-nowrap">已花費 NT$ 0</span>
+                        <p class="text-xs text-forest-700 leading-relaxed">每週一至週日獨立結算，控管日常餐飲與交通開銷。</p>
+                    </div>
+
+                    <div class="bg-linen-50 rounded-2xl p-3.5 border border-linen-300/80 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-medium text-forest-700">本週剩餘可花費額度</span>
+                            <span id="weeklySpentSummary" class="text-[11px] text-forest-700 whitespace-nowrap">已花費 NT$ 0</span>
+                        </div>
+                        <div class="flex items-baseline justify-between gap-2">
+                            <span id="weeklyRemainingAmount" class="text-xl sm:text-2xl font-bold text-forest-950 tabular-nums whitespace-nowrap">NT$ 3,000</span>
+                            <span id="weeklyCycleBadge" class="text-[11px] font-semibold text-forest-900 whitespace-nowrap">上限 NT$ 3,000</span>
+                        </div>
+                        <div class="w-full h-2 bg-linen-200 rounded-full overflow-hidden">
+                            <div id="weeklyProgressBar" class="h-full bg-forest-600 rounded-full transition-all duration-300" style="width: 100%"></div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 text-[11px] text-forest-700">
+                            <span id="weeklyDateRange" class="whitespace-nowrap">12/7（週一）～ 12/13（週日）</span>
                         </div>
                     </div>
 
-                    <div class="space-y-2">
-                        <div class="w-full h-2 bg-linen-300/80 rounded-full overflow-hidden">
-                            <div id="weeklyProgressBar" class="h-full bg-forest-600 rounded-full transition-all duration-300" style="width: 100%"></div>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 text-xs text-forest-700">
-                            <span id="weeklyDateRange" class="whitespace-nowrap">12/7（週一）～ 12/13（週日）</span>
-                            <span id="weeklyCycleBadge" class="text-[11px] font-semibold text-forest-900 whitespace-nowrap">上限 NT$ 3,000</span>
-                        </div>
-                        <div class="mt-1 bg-linen-50 border border-linen-300 rounded-xl p-2.5 flex items-start gap-2 text-[11px] text-forest-900 leading-snug">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5"></i>
-                            <span id="weeklyAiTip">AI 建議：目前生活費餘額充裕，維持每日花費節奏即可。</span>
-                        </div>
+                    <div class="bg-linen-50 border border-linen-300/80 rounded-xl p-2.5 flex items-start gap-2 text-[11px] text-forest-900 leading-snug">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5"></i>
+                        <span id="weeklyAiTip">AI 建議：目前生活費餘額充裕，維持每日花費節奏即可。</span>
                     </div>
                 </div>
 
@@ -662,7 +666,7 @@
                         一鍵安裝 App
                     </button>
                 </div>
-                <p class="text-xs text-forest-700 leading-relaxed">把 <strong>Kやりくり</strong> 加到手機主畫面後，點開就會以<strong>全螢幕獨立 App 視窗</strong>運行（沒有瀏覽器網址列），桌面也會出現專屬的「深綠底金色 K 字」App 圖標：</p>
+                <p class="text-xs text-forest-700 leading-relaxed">把 <strong>Kの記帳</strong> 加到手機主畫面後，點開就會以<strong>全螢幕獨立 App 視窗</strong>運行（沒有瀏覽器網址列），桌面也會出現專屬的「深綠底金色 K 字」App 圖標：</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     <div class="bg-linen-50 rounded-xl p-3 border border-linen-200 space-y-1">
                         <p class="font-bold text-forest-950">iPhone / iPad（Safari）</p>
@@ -711,7 +715,7 @@
                     <div class="space-y-1">
                         <div class="flex items-center justify-between">
                             <label class="text-[11px] text-linen-300/80">1. GitHub 個人存取權杖（Token，需勾選 gist 權限）</label>
-                            <a href="https://github.com/settings/tokens/new?scopes=gist&description=Kやりくり雲端同步" target="_blank" rel="noopener noreferrer" class="text-[11px] text-amber-400 underline hover:text-amber-300">點此一鍵產生 Token →</a>
+                            <a href="https://github.com/settings/tokens/new?scopes=gist&description=Kの記帳雲端同步" target="_blank" rel="noopener noreferrer" class="text-[11px] text-amber-400 underline hover:text-amber-300">點此一鍵產生 Token →</a>
                         </div>
                         <input type="password" id="cloudGithubTokenInput" onchange="saveGithubTokenInput()" placeholder="貼上 ghp_... 或 github_pat_... 開頭的 Token" class="w-full px-3 py-2 rounded-xl bg-forest-900 border border-forest-700 text-xs font-mono text-linen-50 placeholder-linen-300/40 focus:outline-none focus:border-amber-400">
                     </div>
@@ -1309,7 +1313,6 @@
         let isFreeCashDropdownOpen = false;
         let freeCashFilterMode = 'month';
         let activeInterrogateSession = null;
-        let activeAutoSplitPlan = null;
         let isCloudSyncing = false;
         let cloudPushDebounceTimer = null;
 
@@ -1346,7 +1349,6 @@
                 canvas.height = 512;
                 const ctx = canvas.getContext('2d');
 
-                // 深森林綠精品漸層背景
                 const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
                 bgGrad.addColorStop(0, '#1A4532');
                 bgGrad.addColorStop(0.55, '#0F2A1D');
@@ -1354,13 +1356,11 @@
                 ctx.fillStyle = bgGrad;
                 ctx.fillRect(0, 0, 512, 512);
 
-                // 霧面香檳金漸層
                 const goldGrad = ctx.createLinearGradient(80, 50, 430, 460);
                 goldGrad.addColorStop(0, '#FFF2C6');
                 goldGrad.addColorStop(0.45, '#E6B85C');
                 goldGrad.addColorStop(1, '#B57B1C');
 
-                // 極細內框圓角線
                 ctx.strokeStyle = 'rgba(230, 184, 92, 0.30)';
                 ctx.lineWidth = 3;
                 ctx.beginPath();
@@ -1371,7 +1371,6 @@
                 }
                 ctx.stroke();
 
-                // 正中央金色高級襯線「K」字
                 ctx.fillStyle = goldGrad;
                 ctx.font = "700 310px Georgia, 'Times New Roman', serif";
                 ctx.textAlign = 'center';
@@ -1380,7 +1379,6 @@
 
                 const iconDataUrl = canvas.toDataURL('image/png');
 
-                // 設定 iOS Apple Touch Icon 與 Favicon
                 let appleIcon = document.querySelector("link[rel='apple-touch-icon']");
                 if (!appleIcon) {
                     appleIcon = document.createElement('link');
@@ -1397,11 +1395,10 @@
                 }
                 favicon.href = iconDataUrl;
 
-                // 動態注入 Web App Manifest
                 const manifestObj = {
-                    name: 'Kやりくり',
-                    short_name: 'Kやりくり',
-                    description: 'Kやりくり・多幣別個人理財與預算分配',
+                    name: 'Kの記帳',
+                    short_name: 'Kの記帳',
+                    description: 'Kの記帳・多幣別個人理財與預算分配',
                     start_url: window.location.href.split('#')[0],
                     display: 'standalone',
                     background_color: '#0F2A1D',
@@ -1440,7 +1437,7 @@
             deferredPwaPrompt.prompt();
             const { outcome } = await deferredPwaPrompt.userChoice;
             if (outcome === 'accepted') {
-                showToast('已成功將 Kやりくり 安裝到手機桌面！');
+                showToast('已成功將 Kの記帳 安裝到手機桌面！');
                 const btn = document.getElementById('pwaInstallPromptBtn');
                 if (btn) btn.classList.add('hidden');
             }
@@ -1535,7 +1532,8 @@
                 }
             }
             if (headerStatus && syncId && token) {
-                headerStatus.textContent = statusText ? `雲端同步・${statusText}` : '個人理財・雲端即時同步中';
+                const ratePart = appData.rates.updatedAt ? `・匯率 ${appData.rates.updatedAt}` : '';
+                headerStatus.textContent = statusText ? `雲端同步・${statusText}` : `雲端即時同步中${ratePart}`;
             }
         }
 
@@ -1559,7 +1557,7 @@
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                        description: 'Kやりくり - 個人私密雲端同步資料庫',
+                        description: 'Kの記帳 - 個人私密雲端同步資料庫',
                         public: false,
                         files: {
                             'k_yarikuri_data.json': {
@@ -1779,20 +1777,43 @@
             lucide.createIcons();
         }
 
-        // ==================== 2. 即時匯率與投資價格更新 ====================
-        async function refreshAllRatesAndPrices(showNotification = false) {
-            const icon = document.getElementById('refreshIcon');
-            if (icon) icon.classList.add('animate-spin');
+        // ==================== 2. 即時匯率與投資價格更新（附 5 秒強制逾時保護） ====================
+        async function fetchWithTimeout(url, ms = 5000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), ms);
             try {
-                const res = await fetch('https://open.er-api.com/v6/latest/TWD');
-                if (res.ok) {
+                const res = await fetch(url, { signal: controller.signal });
+                return res;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function refreshAllRatesAndPrices(showNotification = false) {
+            const btn = document.getElementById('refreshBtn');
+            const icon = document.getElementById('refreshIcon');
+            if (btn) btn.disabled = true;
+            if (icon) icon.classList.add('animate-spin');
+
+            let updatedSuccess = false;
+            try {
+                const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/TWD', 5000);
+                if (res && res.ok) {
                     const data = await res.json();
                     if (data && data.rates) {
                         if (data.rates.USD) appData.rates.USD = Number((1 / data.rates.USD).toFixed(4));
                         if (data.rates.JPY) appData.rates.JPY = Number((1 / data.rates.JPY).toFixed(4));
                         if (data.rates.EUR) appData.rates.EUR = Number((1 / data.rates.EUR).toFixed(4));
                         if (data.rates.CNY) appData.rates.CNY = Number((1 / data.rates.CNY).toFixed(4));
-                        appData.rates.updatedAt = new Date().toLocaleString('zh-TW', { hour12: false });
+                        appData.rates.updatedAt = new Date().toLocaleString('zh-TW', {
+                            year: 'numeric',
+                            month: '2-digit',
+                            day: '2-digit',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: false
+                        });
+                        updatedSuccess = true;
                     }
                 }
                 const cryptoMap = { BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', USDT: 'tether', USDC: 'usd-coin' };
@@ -1805,8 +1826,8 @@
                     });
                 });
                 if (neededCoins.size > 0) {
-                    const cRes = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${Array.from(neededCoins).join(',')}&vs_currencies=usd`);
-                    if (cRes.ok) {
+                    const cRes = await fetchWithTimeout(`https://api.coingecko.com/api/v3/simple/price?ids=${Array.from(neededCoins).join(',')}&vs_currencies=usd`, 5000);
+                    if (cRes && cRes.ok) {
                         const cData = await cRes.json();
                         appData.accounts.forEach(acc => {
                             (acc.holdings || []).forEach(h => {
@@ -1819,12 +1840,19 @@
                     }
                 }
                 saveData();
-                renderAll();
-                if (showNotification) showToast('已同步最新匯率與投資行情！');
+                if (showNotification) {
+                    showToast(updatedSuccess
+                        ? `已同步最新匯率與行情（${appData.rates.updatedAt}）`
+                        : '目前使用離線快取匯率與價格');
+                }
             } catch (e) {
-                if (showNotification) showToast('目前使用離線快取匯率與價格');
+                if (showNotification) showToast('連線逾時，目前使用離線快取匯率與價格');
             } finally {
+                if (btn) btn.disabled = false;
                 if (icon) icon.classList.remove('animate-spin');
+                renderAll();
+                const latestIcon = document.getElementById('refreshIcon');
+                if (latestIcon) latestIcon.classList.remove('animate-spin');
             }
         }
 
@@ -1983,8 +2011,8 @@
 
             document.getElementById('weeklyRemainingAmount').textContent = formatTWD(weekRem);
             document.getElementById('weeklyRemainingAmount').className = weekRem < 0
-                ? 'text-2xl sm:text-3xl font-bold text-terracotta-600 tabular-nums whitespace-nowrap'
-                : 'text-2xl sm:text-3xl font-bold text-forest-950 tabular-nums whitespace-nowrap';
+                ? 'text-xl sm:text-2xl font-bold text-terracotta-600 tabular-nums whitespace-nowrap'
+                : 'text-xl sm:text-2xl font-bold text-forest-950 tabular-nums whitespace-nowrap';
             document.getElementById('weeklySpentSummary').textContent = `已花費 ${formatTWD(weekSpent)}`;
             document.getElementById('weeklyDateRange').textContent = week.label;
             document.getElementById('weeklyCycleBadge').textContent = `上限 ${formatTWD(weeklyLimit)}`;
@@ -2130,7 +2158,7 @@
                 alerts.push({
                     text: `${prevYM} 收支月結 AI 分析報告已產生，點擊前往查看上月結算建議`,
                     actionLabel: '查看月報',
-                    onclick: `document.getElementById('monthlyReviewSection').scrollIntoView({ behavior: 'smooth' })`
+                    onclick: `viewAndMarkMonthlyReportRead()`
                 });
             }
 
@@ -2241,6 +2269,15 @@
             showToast('已標記為已讀並收起上方提醒');
         }
 
+        function viewAndMarkMonthlyReportRead() {
+            appData.lastReviewedReportMonth = getPrevYearMonthStr();
+            saveData();
+            renderOverview();
+            lucide.createIcons();
+            const sec = document.getElementById('monthlyReviewSection');
+            if (sec) sec.scrollIntoView({ behavior: 'smooth' });
+        }
+
         // ==================== 6. 資產與帳戶分頁 ====================
         function renderAccountsPage() {
             const groups = [
@@ -2251,6 +2288,7 @@
             ];
 
             const container = document.getElementById('accountsSectionsContainer');
+            if (!container) return;
             container.innerHTML = groups.map(g => {
                 const list = appData.accounts.filter(a => a.category === g.key);
                 const subtotal = list.reduce((s, a) => s + getAccountTWDValue(a), 0);
@@ -2774,7 +2812,7 @@
             let replyText = '';
             if (apiKey) {
                 try {
-                    const systemPrompt = `你是「Kやりくり」的貼心理財分身，語氣像懂理財的台灣好朋友，務實、溫暖、不說教。
+                    const systemPrompt = `你是「Kの記帳」的貼心理財分身，語氣像懂理財的台灣好朋友，務實、溫暖、不說教。
 目前使用者財務現況：
 - 討論中的帳務：「${activeInterrogateSession.title}」，金額 NT$ ${activeInterrogateSession.amount}，目前選的類別：${activeInterrogateSession.type}
 - 本週生活費上限 NT$ ${weeklyLimit}，已花 NT$ ${weekSpent}，本週剩餘 NT$ ${weeklyLimit - weekSpent}
@@ -3121,7 +3159,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Kやりくり_備份_${getTodayStr()}.json`;
+            a.download = `Kの記帳_備份_${getTodayStr()}.json`;
             a.click();
             URL.revokeObjectURL(url);
             showToast('已匯出 JSON 備份檔');
@@ -3152,7 +3190,15 @@
             document.getElementById('rateJPY').textContent = Number(appData.rates.JPY).toFixed(4);
             document.getElementById('rateEUR').textContent = Number(appData.rates.EUR).toFixed(4);
             document.getElementById('rateCNY').textContent = Number(appData.rates.CNY).toFixed(4);
-            document.getElementById('rateUpdatedTimeText').textContent = appData.rates.updatedAt ? `最後更新：${appData.rates.updatedAt}` : '尚未線上更新';
+            const updatedStr = appData.rates.updatedAt ? `匯率更新：${appData.rates.updatedAt}` : '尚未線上更新匯率';
+            document.getElementById('rateUpdatedTimeText').textContent = updatedStr;
+
+            const headerStatus = document.getElementById('headerSyncStatus');
+            const syncId = getCloudSyncId();
+            const token = getGithubToken();
+            if (headerStatus && !(syncId && token)) {
+                headerStatus.textContent = appData.rates.updatedAt ? updatedStr : '個人理財・多幣別即時估值';
+            }
         }
 
         function renderAll() {
