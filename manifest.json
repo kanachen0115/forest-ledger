@@ -1,0 +1,19 @@
+{
+"name": "Kの記帳",
+"short_name": "Kの記帳",
+"description": "Kの記帳・專屬個人理財與預算紀錄",
+"start_url": "/forest-ledger/",
+"scope": "/forest-ledger/",
+"display": "standalone",
+"orientation": "portrait",
+"background_color": "#0F2A1D",
+"theme_color": "#0F2A1D",
+"icons": [
+{
+"src": "./icon.svg",
+"sizes": "any",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+}
+]
+}
