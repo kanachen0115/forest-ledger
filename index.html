@@ -1995,8 +1995,8 @@
                         <i data-lucide="eye-off" class="w-4 h-4"></i>
                         <span>放開略過提醒</span>
                     </div>
-                    <div data-alert-key="${a.key}" style="touch-action: pan-y;" class="swipe-top-alert relative bg-linen-50 border border-amber-500/35 rounded-xl p-2.5 flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 min-w-0">
+                    <div data-alert-key="${a.key}" style="touch-action: pan-y;" class="swipe-top-alert relative bg-linen-50 border border-amber-500/35 rounded-xl p-2.5 flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing">
+                        <div class="flex items-center gap-2 min-w-0 pointer-events-none">
                             <span class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-600 flex items-center justify-center shrink-0">
                                 <i data-lucide="${a.icon}" class="w-4 h-4"></i>
                             </span>
@@ -2013,63 +2013,57 @@
             `).join('');
 
             listEl.querySelectorAll('.swipe-top-alert').forEach(card => {
-                let startX = 0, startY = 0, dx = 0, dragging = false, horiz = false;
-                const onStart = (x, y) => {
-                    startX = x;
-                    startY = y;
+                let startX = 0, startY = 0, dx = 0, dragging = false, horiz = false, activePointerId = null;
+
+                card.addEventListener('pointerdown', e => {
+                    if (e.target.closest('button')) return;
+                    if (e.pointerType === 'mouse' && e.button !== 0) return;
+                    startX = e.clientX;
+                    startY = e.clientY;
                     dx = 0;
                     dragging = true;
                     horiz = false;
+                    activePointerId = e.pointerId;
                     card.style.transition = 'none';
-                };
-                const onMove = (x, y, e) => {
-                    if (!dragging) return;
-                    const mx = x - startX;
-                    const my = y - startY;
+                    try { card.setPointerCapture(e.pointerId); } catch (err) {}
+                });
+
+                card.addEventListener('pointermove', e => {
+                    if (!dragging || e.pointerId !== activePointerId) return;
+                    const mx = e.clientX - startX;
+                    const my = e.clientY - startY;
                     if (!horiz) {
-                        if (Math.abs(my) > Math.abs(mx) && Math.abs(my) > 6) { dragging = false; return; }
-                        if (Math.abs(mx) > 5) horiz = true;
+                        if (Math.abs(my) > Math.abs(mx) && Math.abs(my) > 8) {
+                            dragging = false;
+                            return;
+                        }
+                        if (Math.abs(mx) > 4) {
+                            horiz = true;
+                        }
                     }
                     if (horiz) {
-                        if (e && e.cancelable) e.preventDefault();
                         dx = Math.min(0, mx);
                         card.style.transform = `translateX(${dx}px)`;
                     }
-                };
-                const finishSwipe = () => {
-                    if (!dragging) return;
+                });
+
+                const endPointerSwipe = e => {
+                    if (!dragging || (e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
                     dragging = false;
+                    try { card.releasePointerCapture(activePointerId); } catch (err) {}
+                    activePointerId = null;
                     card.style.transition = 'transform 0.2s ease-out';
-                    if (dx <= -45) {
+                    if (dx <= -35) {
                         card.style.transform = 'translateX(-110%)';
                         const k = card.dataset.alertKey;
-                        setTimeout(() => dismissTopAlertItem(k), 180);
+                        setTimeout(() => dismissTopAlertItem(k), 160);
                     } else {
                         card.style.transform = 'translateX(0px)';
                     }
                 };
-                card.addEventListener('touchstart', e => {
-                    if (e.target.closest('button') || !e.touches[0]) return;
-                    onStart(e.touches[0].clientX, e.touches[0].clientY);
-                }, { passive: true });
-                card.addEventListener('touchmove', e => {
-                    if (!e.touches[0]) return;
-                    onMove(e.touches[0].clientX, e.touches[0].clientY, e);
-                }, { passive: false });
-                card.addEventListener('touchend', finishSwipe);
-                card.addEventListener('touchcancel', finishSwipe);
-                card.addEventListener('mousedown', e => {
-                    if (e.target.closest('button')) return;
-                    onStart(e.clientX, e.clientY);
-                    const mm = ev => onMove(ev.clientX, ev.clientY, ev);
-                    const mu = () => {
-                        window.removeEventListener('mousemove', mm);
-                        window.removeEventListener('mouseup', mu);
-                        finishSwipe();
-                    };
-                    window.addEventListener('mousemove', mm);
-                    window.addEventListener('mouseup', mu);
-                });
+
+                card.addEventListener('pointerup', endPointerSwipe);
+                card.addEventListener('pointercancel', endPointerSwipe);
             });
         }
 
