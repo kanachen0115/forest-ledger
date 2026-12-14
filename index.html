@@ -1636,7 +1636,1041 @@
             } catch (e) {}
         }
 
-        // 帳戶餘額異動套用與回滾
+        // ==================== 2. 初始資料與雲端下載同步 ====================
+        function getDefaultAppData() {
+            const now = new Date();
+            const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            return {
+                weeklyLivingBudget: 3000,
+                annualTarget: 157000,
+                annualAccountIds: ['acc_annual'],
+                emergencyStage1Target: 220000,
+                emergencyTarget: 300000,
+                emergencyAccountIds: ['acc_emergency'],
+                freeCashAccountIds: [],
+                freeCashStartMonth: `${now.getFullYear()}-01`,
+                freeCashInitialBalance: 0,
+                geminiApiKey: getGeminiApiKey() || '',
+                rates: { TWD: 1, USD: 32.5, JPY: 0.215, EUR: 35.2, CNY: 4.48 },
+                lastRateSync: '',
+                dismissedAlertMonths: {},
+                accounts: [
+                    { id: 'acc_main', name: '主力活存帳戶', category: 'liquid', currency: 'TWD', balance: 45000, note: '日常薪轉與生活扣款' },
+                    { id: 'acc_annual', name: '富邦年支專戶', category: 'savings', currency: 'TWD', balance: 36000, note: '保險、稅金、旅遊專戶' },
+                    { id: 'acc_emergency', name: 'Line Bank 緊急預備金', category: 'savings', currency: 'TWD', balance: 150000, note: '兩階段安全防線' },
+                    { id: 'acc_invest', name: '台股證券戶', category: 'investment', currency: 'TWD', balance: 12000, note: '長期存股', holdings: [{ id: 'h_1', market: 'TW', symbol: '006208', shares: 500, price: 108 }] }
+                ],
+                rules: [
+                    { id: 'r_inc_1', type: 'income', title: '每月薪資', amount: 55000, day: 5, cycle: 'monthly', accountId: 'acc_main' },
+                    { id: 'r_fix_1', type: 'fixed', title: '房租與管理費', amount: 12000, day: 5, cycle: 'monthly', accountId: 'acc_main' },
+                    { id: 'r_fix_2', type: 'fixed', title: '電信與網路費', amount: 999, day: 15, cycle: 'monthly', accountId: 'acc_main' },
+                    { id: 'r_trn_1', type: 'transfer', title: '年支專戶撥款', amount: 6000, day: 6, cycle: 'monthly', accountId: 'acc_main', toAccountId: 'acc_annual' },
+                    { id: 'r_trn_2', type: 'transfer', title: '緊急預備金撥款', amount: 8000, day: 6, cycle: 'monthly', accountId: 'acc_main', toAccountId: 'acc_emergency' },
+                    { id: 'r_trn_3', type: 'transfer', title: '定期定額投資', amount: 8000, day: 8, cycle: 'monthly', accountId: 'acc_main', toAccountId: 'acc_invest' }
+                ],
+                transactions: [],
+                lastUpdatedAt: new Date().toISOString(),
+                activeMonth: ym
+            };
+        }
+
+        function loadAppData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    const lockedKey = getGeminiApiKey();
+                    appData = {
+                        ...getDefaultAppData(),
+                        ...parsed,
+                        geminiApiKey: (parsed.geminiApiKey && parsed.geminiApiKey.trim()) || lockedKey || ''
+                    };
+                    return;
+                }
+            } catch (e) {}
+            appData = getDefaultAppData();
+        }
+
+        function saveData() {
+            if (!appData) return;
+            appData.lastUpdatedAt = new Date().toISOString();
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {}
+            if (getGithubToken() && getCloudSyncId()) {
+                pushCloudSyncNow(false);
+            }
+        }
+
+        async function pullCloudSyncNow(manual = false) {
+            const token = getGithubToken();
+            const syncId = getCloudSyncId();
+            if (!token || !syncId) return false;
+            try {
+                const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncId)}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/vnd.github+json'
+                    }
+                });
+                if (!res.ok) throw new Error('下載失敗');
+                const gist = await res.json();
+                const content = gist?.files?.['forest_ledger_sync.json']?.content;
+                if (content) {
+                    const parsed = JSON.parse(content);
+                    const lockedKey = getGeminiApiKey();
+                    appData = {
+                        ...getDefaultAppData(),
+                        ...parsed,
+                        geminiApiKey: (parsed.geminiApiKey && parsed.geminiApiKey.trim()) || lockedKey || ''
+                    };
+                    if (appData.geminiApiKey) {
+                        localStorage.setItem(GEMINI_API_KEY_STORAGE, appData.geminiApiKey);
+                        updateLockedConnectionsVault({ geminiApiKey: appData.geminiApiKey });
+                    }
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                    renderAll();
+                    updateCloudSyncUI('已從雲端同步最新資料');
+                    if (manual) showToast('已從雲端房間同步最新帳務！');
+                    return true;
+                }
+            } catch (e) {
+                if (manual) showToast('雲端同步讀取失敗，請檢查 Token 與房間 ID');
+            }
+            return false;
+        }
+
+        loadAppData();
+
+        // ==================== 3. 通用格式與日期工具 ====================
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function fmtNum(n, digits = 0) {
+            const num = Number(n) || 0;
+            return num.toLocaleString('zh-TW', {
+                minimumFractionDigits: digits,
+                maximumFractionDigits: digits
+            });
+        }
+
+        function fmtTWD(n) {
+            const num = Math.round(Number(n) || 0);
+            const sign = num < 0 ? '-' : '';
+            return `${sign}NT$ ${Math.abs(num).toLocaleString('zh-TW')}`;
+        }
+
+        function getTodayStr() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getWeekBounds(dateObj = new Date()) {
+            const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+            const day = d.getDay();
+            const diffToMon = day === 0 ? -6 : 1 - day;
+            const mon = new Date(d);
+            mon.setDate(d.getDate() + diffToMon);
+            const sun = new Date(mon);
+            sun.setDate(mon.getDate() + 6);
+            const toStr = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+            return {
+                start: mon,
+                end: sun,
+                startStr: toStr(mon),
+                endStr: toStr(sun),
+                label: `${mon.getMonth() + 1}/${mon.getDate()}（週一）～ ${sun.getMonth() + 1}/${sun.getDate()}（週日）`
+            };
+        }
+
+        function getRateToTWD(currency) {
+            if (!currency || currency === 'TWD') return 1;
+            return Number(appData?.rates?.[currency]) || 1;
+        }
+
+        function getAccountTWDValue(acc) {
+            if (!acc) return 0;
+            const rate = getRateToTWD(acc.currency);
+            let totalNative = Number(acc.balance) || 0;
+            if (acc.category === 'investment' && Array.isArray(acc.holdings)) {
+                acc.holdings.forEach(h => {
+                    const hVal = (Number(h.shares) || 0) * (Number(h.price) || 0);
+                    const hCurr = (h.market === 'US' || h.market === 'CRYPTO') ? 'USD' : 'TWD';
+                    const hTwd = hVal * getRateToTWD(hCurr);
+                    totalNative += hTwd / rate;
+                });
+            }
+            return totalNative * rate;
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            const text = document.getElementById('toastText');
+            if (!box || !text) return;
+            text.textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2800);
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        }
+
+        function switchTab(tabName) {
+            ['overview', 'accounts', 'allocation', 'transactions', 'settings'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (view) view.classList.toggle('hidden', t !== tabName);
+                if (btn) {
+                    btn.className = (t === tabName ? 'tab-active' : 'tab-inactive') +
+                        ' py-2.5 sm:py-2 px-1 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition';
+                }
+            });
+            if (tabName === 'allocation') renderAllocationPage();
+            if (tabName === 'transactions') renderTransactionsPage();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // ==================== 4. 預算與自由金核心計算 ====================
+        function isRuleActiveInMonth(rule, ym) {
+            const monthNum = Number(ym.split('-')[1]);
+            if (rule.cycle === 'bimonthly_odd') return monthNum % 2 === 1;
+            if (rule.cycle === 'bimonthly_even') return monthNum % 2 === 0;
+            return true;
+        }
+
+        function computeMonthlyBudgetPlan(ym) {
+            const activeRules = (appData.rules || []).filter(r => isRuleActiveInMonth(r, ym));
+            const totalIncome = activeRules.filter(r => r.type === 'income').reduce((s, r) => s + (Number(r.amount) || 0), 0);
+            const livingBudget = (Number(appData.weeklyLivingBudget) || 3000) * 5;
+            const fixedExpense = activeRules.filter(r => r.type === 'fixed').reduce((s, r) => s + (Number(r.amount) || 0), 0);
+
+            let annualAlloc = 0;
+            let savingsAlloc = 0;
+            let investAlloc = 0;
+
+            activeRules.filter(r => r.type === 'transfer').forEach(r => {
+                const amt = Number(r.amount) || 0;
+                const toAcc = appData.accounts.find(a => a.id === r.toAccountId);
+                if (appData.annualAccountIds?.includes(r.toAccountId) || (toAcc && toAcc.name.includes('年支'))) {
+                    annualAlloc += amt;
+                } else if (toAcc && toAcc.category === 'investment') {
+                    investAlloc += amt;
+                } else {
+                    savingsAlloc += amt;
+                }
+            });
+
+            const freeCash = Math.max(0, totalIncome - livingBudget - fixedExpense - annualAlloc - savingsAlloc - investAlloc);
+            return { totalIncome, livingBudget, fixedExpense, annualAlloc, savingsAlloc, investAlloc, freeCash };
+        }
+
+        function computeCumulativeFreeCash() {
+            const selectedIds = appData.freeCashAccountIds || [];
+            if (selectedIds.length > 0) {
+                const bal = appData.accounts
+                    .filter(a => selectedIds.includes(a.id))
+                    .reduce((s, a) => s + getAccountTWDValue(a), 0);
+                return { available: bal, allocated: bal, spent: 0, isAccountMode: true };
+            }
+
+            const now = new Date();
+            const curYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            const startYm = appData.freeCashStartMonth || `${now.getFullYear()}-01`;
+            const [sYear, sMonth] = startYm.split('-').map(Number);
+
+            let totalAllocated = Number(appData.freeCashInitialBalance) || 0;
+            let y = sYear || now.getFullYear();
+            let m = sMonth || 1;
+            while (y < now.getFullYear() || (y === now.getFullYear() && m <= now.getMonth() + 1)) {
+                const ym = `${y}-${String(m).padStart(2, '0')}`;
+                totalAllocated += computeMonthlyBudgetPlan(ym).freeCash;
+                m++;
+                if (m > 12) { m = 1; y++; }
+            }
+
+            const totalSpent = (appData.transactions || [])
+                .filter(t => t.type === 'other' && t.date && t.date.slice(0, 7) >= startYm && t.date.slice(0, 7) <= curYm)
+                .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+            return {
+                available: totalAllocated - totalSpent,
+                allocated: totalAllocated,
+                spent: totalSpent,
+                isAccountMode: false
+            };
+        }
+
+        // ==================== 5. 首頁總覽渲染 ====================
+        function toggleNetWorthBreakdown() {
+            netWorthExpanded = !netWorthExpanded;
+            const grid = document.getElementById('netWorthBreakdown');
+            const chev = document.getElementById('netWorthChevron');
+            if (grid) grid.classList.toggle('hidden', !netWorthExpanded);
+            if (chev) chev.style.transform = netWorthExpanded ? 'rotate(0deg)' : 'rotate(180deg)';
+        }
+
+        function toggleFreeCashExpensesDropdown() {
+            freeCashDropdownOpen = !freeCashDropdownOpen;
+            const wrap = document.getElementById('freeCashDropdownWrapper');
+            const hint = document.getElementById('freeCashDropdownHintText');
+            const chev = document.getElementById('freeCashDropdownChevron');
+            if (wrap) wrap.classList.toggle('hidden', !freeCashDropdownOpen);
+            if (hint) hint.textContent = freeCashDropdownOpen ? '收合' : '展開';
+            if (chev) chev.style.transform = freeCashDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+
+        function setFreeCashFilterMode(mode) {
+            freeCashFilterMode = mode;
+            renderOverviewPage();
+        }
+
+        function toggleAnnualExpensesDropdown() {
+            annualDropdownOpen = !annualDropdownOpen;
+            const wrap = document.getElementById('annualDropdownWrapper');
+            const hint = document.getElementById('annualDropdownHintText');
+            const chev = document.getElementById('annualDropdownChevron');
+            if (wrap) wrap.classList.toggle('hidden', !annualDropdownOpen);
+            if (hint) hint.textContent = annualDropdownOpen ? '收合' : '展開';
+            if (chev) chev.style.transform = annualDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+
+        function setAnnualFilterMode(mode) {
+            annualFilterMode = mode;
+            renderOverviewPage();
+        }
+
+        function dismissRuleAlertForMonth(ruleId) {
+            const now = new Date();
+            const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            if (!appData.dismissedAlertMonths) appData.dismissedAlertMonths = {};
+            appData.dismissedAlertMonths[`${ym}_${ruleId}`] = true;
+            saveData();
+            renderTopAlertsBanner();
+            showToast('已略過本月此項提醒');
+        }
+
+        function markMonthlyReportAsRead(silent = false) {
+            const now = new Date();
+            const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            localStorage.setItem(DISMISSED_MONTHLY_REPORT_KEY, ym);
+            renderTopAlertsBanner();
+            renderMonthlyReviewReport();
+            if (!silent) showToast('已標記月結報告為已讀');
+        }
+
+        function renderTopAlertsBanner() {
+            const container = document.getElementById('topAlertsContainer');
+            const list = document.getElementById('topAlertsList');
+            if (!container || !list) return;
+
+            const now = new Date();
+            const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            const alerts = [];
+
+            if (localStorage.getItem(DISMISSED_MONTHLY_REPORT_KEY) !== ym) {
+                alerts.push({
+                    kind: 'report',
+                    title: '上月收支月結 AI 建議報告已出爐',
+                    sub: '檢視上月各分類預算達成率與調整建議',
+                    btnText: '查看月報',
+                    onclick: `document.getElementById('monthlyReviewSection')?.scrollIntoView({behavior:'smooth'})`
+                });
+            }
+
+            (appData.rules || []).forEach(r => {
+                if (!isRuleActiveInMonth(r, ym)) return;
+                if (appData.dismissedAlertMonths?.[`${ym}_${r.id}`]) return;
+                const alreadyLogged = (appData.transactions || []).some(t => t.ruleId === r.id && t.date && t.date.startsWith(ym));
+                if (!alreadyLogged && now.getDate() >= (Number(r.day) || 1) - 2) {
+                    alerts.push({
+                        kind: 'rule',
+                        ruleId: r.id,
+                        title: `${r.title}（每月 ${r.day} 號）`,
+                        sub: `預計金額 ${fmtTWD(r.amount)}`,
+                        btnText: '記帳',
+                        onclick: `openQuickTxFromRule('${r.id}')`
+                    });
+                }
+            });
+
+            if (alerts.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            container.classList.remove('hidden');
+            list.innerHTML = alerts.map(a => `
+                <div class="relative rounded-xl overflow-hidden bg-terracotta-500/90">
+                    <div class="absolute inset-y-0 right-3 flex items-center text-[11px] font-bold text-linen-50 pointer-events-none">
+                        ← 放開略過本月
+                    </div>
+                    <div data-swipe-kind="${a.kind}" data-rule-id="${a.ruleId || ''}" class="swipe-alert-card relative bg-linen-50 border border-amber-500/30 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-bold text-forest-950 truncate">${escapeHtml(a.title)}</p>
+                            <p class="text-[11px] text-forest-700 truncate">${escapeHtml(a.sub)}</p>
+                        </div>
+                        <button type="button" onclick="${a.onclick}" class="px-3 py-1.5 rounded-lg bg-forest-950 hover:bg-forest-800 text-linen-50 text-xs font-bold shrink-0 whitespace-nowrap transition">
+                            ${a.btnText}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            bindSwipeableAlertCards();
+        }
+
+        function renderOverviewPage() {
+            renderTopAlertsBanner();
+
+            let liquid = 0, savings = 0, investments = 0, liabilities = 0;
+            (appData.accounts || []).forEach(a => {
+                const v = getAccountTWDValue(a);
+                if (a.category === 'liquid') liquid += v;
+                else if (a.category === 'savings') savings += v;
+                else if (a.category === 'investment') investments += v;
+                else if (a.category === 'liability') liabilities += v;
+            });
+
+            const grossAssets = Math.max(1, liquid + savings + investments);
+            const netWorth = liquid + savings + investments - liabilities;
+
+            document.getElementById('overviewNetWorth').textContent = fmtTWD(netWorth);
+            document.getElementById('bdLiquidCash').textContent = fmtNum(Math.round(liquid));
+            document.getElementById('bdSavings').textContent = fmtNum(Math.round(savings));
+            document.getElementById('bdInvestments').textContent = fmtNum(Math.round(investments));
+            document.getElementById('bdLiabilities').textContent = '-' + fmtNum(Math.round(liabilities));
+
+            document.getElementById('bdLiquidPct').textContent = `${Math.round((liquid / grossAssets) * 100)}%`;
+            document.getElementById('bdSavingsPct').textContent = `${Math.round((savings / grossAssets) * 100)}%`;
+            document.getElementById('bdInvestmentsPct').textContent = `${Math.round((investments / grossAssets) * 100)}%`;
+            document.getElementById('bdLiabilitiesPct').textContent = `負債比 ${Math.round((liabilities / grossAssets) * 100)}%`;
+
+            // 本週生活費卡片
+            const wb = getWeekBounds(new Date());
+            const weeklyLimit = Number(appData.weeklyLivingBudget) || 3000;
+            const weeklySpent = (appData.transactions || [])
+                .filter(t => t.type === 'living' && t.date >= wb.startStr && t.date <= wb.endStr)
+                .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            const weeklyRemain = weeklyLimit - weeklySpent;
+            const weeklyPct = Math.max(0, Math.min(100, (weeklyRemain / Math.max(1, weeklyLimit)) * 100));
+
+            document.getElementById('weeklySpentSummary').textContent = `已花費 ${fmtTWD(weeklySpent)}`;
+            const remEl = document.getElementById('weeklyRemainingAmount');
+            remEl.textContent = fmtTWD(weeklyRemain);
+            remEl.className = `text-xl sm:text-2xl font-bold tabular-nums whitespace-nowrap ${weeklyRemain < 0 ? 'text-terracotta-600' : 'text-forest-950'}`;
+            document.getElementById('weeklyCycleBadge').textContent = `上限 ${fmtTWD(weeklyLimit)}`;
+            document.getElementById('weeklyProgressBar').style.width = `${weeklyPct}%`;
+            document.getElementById('weeklyDateRange').textContent = wb.label;
+            document.getElementById('weeklyAiTip').textContent = weeklyRemain < 0
+                ? `AI 提醒：本週生活費已超支 ${fmtTWD(Math.abs(weeklyRemain))}，建議改由自由金分擔或減少外食。`
+                : `AI 建議：本週剩餘 ${fmtTWD(weeklyRemain)}，平均每日可用 ${fmtTWD(Math.max(0, Math.round(weeklyRemain / Math.max(1, 7 - ((new Date().getDay() + 6) % 7)))))}。`;
+
+            // 自由金卡片
+            const fc = computeCumulativeFreeCash();
+            document.getElementById('overviewCumFreeCash').textContent = fmtTWD(fc.available);
+            document.getElementById('freeCashAccountsHint').textContent = fc.isAccountMode
+                ? '計算模式：指定自由金專戶餘額'
+                : `計算模式：每月預算自動滾存（自 ${appData.freeCashStartMonth || '今年1月'} 起）`;
+            document.getElementById('freeCashSubStats').textContent = `累計撥入 ${fmtTWD(fc.allocated)}・累計已花 ${fmtTWD(fc.spent)}`;
+            const fcPct = fc.allocated > 0 ? Math.max(0, Math.min(100, (fc.available / fc.allocated) * 100)) : 100;
+            document.getElementById('freeCashProgressBar').style.width = `${fcPct}%`;
+
+            const curYm = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+            const fcTxs = (appData.transactions || [])
+                .filter(t => t.type === 'other' && (freeCashFilterMode === 'all' || (t.date && t.date.startsWith(curYm))))
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            const fcMonthTotal = (appData.transactions || [])
+                .filter(t => t.type === 'other' && t.date && t.date.startsWith(curYm))
+                .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            const fcMonthCount = (appData.transactions || []).filter(t => t.type === 'other' && t.date && t.date.startsWith(curYm)).length;
+
+            document.getElementById('freeCashExpenseSummaryLabel').textContent = `本月自由金明細（${fcMonthCount}筆・${fmtTWD(fcMonthTotal)}）`;
+            document.getElementById('btnFreeCashFilterMonth').className = freeCashFilterMode === 'month'
+                ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-950 text-linen-50 transition'
+                : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition';
+            document.getElementById('btnFreeCashFilterAll').className = freeCashFilterMode === 'all'
+                ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-950 text-linen-50 transition'
+                : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition';
+
+            const fcListEl = document.getElementById('freeCashExpensesList');
+            if (fcListEl) {
+                fcListEl.innerHTML = fcTxs.length === 0
+                    ? `<p class="text-xs text-forest-700 text-center py-3">尚無自由金支出紀錄</p>`
+                    : fcTxs.map(t => `
+                        <div class="bg-linen-50 border border-linen-300/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                            <div class="min-w-0 flex-1">
+                                <p class="font-semibold text-forest-950 truncate">${escapeHtml(t.title || '自由金支出')}</p>
+                                <p class="text-[10px] text-forest-700">${escapeHtml(t.date)}</p>
+                            </div>
+                            <span class="font-bold text-terracotta-600 tabular-nums shrink-0">-${fmtTWD(t.amount)}</span>
+                        </div>
+                    `).join('');
+            }
+
+            // 年支卡片
+            const annualAccs = (appData.accounts || []).filter(a => (appData.annualAccountIds || []).includes(a.id));
+            const annualBal = annualAccs.reduce((s, a) => s + getAccountTWDValue(a), 0);
+            const annualTarget = Number(appData.annualTarget) || 157000;
+            const annualPct = Math.min(100, Math.round((annualBal / Math.max(1, annualTarget)) * 100));
+
+            document.getElementById('annualAccountsHint').textContent = `指定帳戶：${annualAccs.map(a => a.name).join('、') || '尚未指定'}`;
+            document.getElementById('annualAccountBalance').textContent = fmtTWD(annualBal);
+            document.getElementById('annualProgressBar').style.width = `${annualPct}%`;
+            document.getElementById('annualProgressLabel').textContent = `目標 ${fmtTWD(annualTarget)}（${annualPct}%）`;
+
+            const curYear = String(new Date().getFullYear());
+            const annualYearTxs = (appData.transactions || []).filter(t => t.type === 'annual' && t.date && t.date.startsWith(curYear));
+            const annualShownTxs = annualYearTxs
+                .filter(t => annualFilterMode === 'year' || t.date.startsWith(curYm))
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            document.getElementById('annualExpenseSummaryLabel').textContent = `${curYear}年支（${annualYearTxs.length}筆・${fmtTWD(annualYearTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0))}）`;
+            document.getElementById('btnAnnualFilterYear').className = annualFilterMode === 'year'
+                ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-950 text-linen-50 transition'
+                : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition';
+            document.getElementById('btnAnnualFilterMonth').className = annualFilterMode === 'month'
+                ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-950 text-linen-50 transition'
+                : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition';
+
+            const annualListEl = document.getElementById('annualExpensesList');
+            if (annualListEl) {
+                annualListEl.innerHTML = annualShownTxs.length === 0
+                    ? `<p class="text-xs text-forest-700 text-center py-3">尚無年支出紀錄</p>`
+                    : annualShownTxs.map(t => `
+                        <div class="bg-linen-50 border border-linen-300/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                            <div class="min-w-0 flex-1">
+                                <p class="font-semibold text-forest-950 truncate">${escapeHtml(t.title || '年支出')}</p>
+                                <p class="text-[10px] text-forest-700">${escapeHtml(t.date)}</p>
+                            </div>
+                            <span class="font-bold text-terracotta-600 tabular-nums shrink-0">-${fmtTWD(t.amount)}</span>
+                        </div>
+                    `).join('');
+            }
+
+            // 緊急預備金卡片
+            const emAccs = (appData.accounts || []).filter(a => (appData.emergencyAccountIds || []).includes(a.id));
+            const emBal = emAccs.reduce((s, a) => s + getAccountTWDValue(a), 0);
+            const st1 = Number(appData.emergencyStage1Target) || 220000;
+            const st2 = Number(appData.emergencyTarget) || 300000;
+            const activeGoal = emBal < st1 ? st1 : st2;
+            const stageName = emBal < st1 ? `第一關${Math.round(st1 / 10000)}萬` : `第二關${Math.round(st2 / 10000)}萬`;
+            const emPct = Math.min(100, Math.round((emBal / Math.max(1, activeGoal)) * 100));
+            const gap = Math.max(0, activeGoal - emBal);
+
+            document.getElementById('emergencyAccountsHint').textContent = `指定帳戶：${emAccs.map(a => a.name).join('、') || '尚未指定'}`;
+            document.getElementById('emergencyCurrentAmount').textContent = fmtTWD(emBal);
+            document.getElementById('emergencyTargetLabel').textContent = `${stageName}（${emPct}%）`;
+            document.getElementById('emergencyProgressBar').style.width = `${emPct}%`;
+            document.getElementById('emergencyStageSubLabel').textContent = `第一階段${Math.round(st1 / 10000)}萬 → 第二階段${Math.round(st2 / 10000)}萬`;
+            document.getElementById('emergencyGapText').textContent = gap === 0 ? '已全數達標！' : `尚差 ${fmtTWD(gap)}`;
+
+            renderMonthlyReviewReport();
+        }
+
+        function refreshMonthlyReviewReport(manual = false) {
+            renderMonthlyReviewReport();
+            if (manual) showToast('已重新整理上月收支分析報告');
+        }
+
+        function renderMonthlyReviewReport() {
+            const now = new Date();
+            const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            const prevYm = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+            const curYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+            const txs = (appData.transactions || []).filter(t => t.date && t.date.startsWith(prevYm));
+            const inc = txs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            const liv = txs.filter(t => t.type === 'living').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            const fix = txs.filter(t => t.type === 'fixed').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            const oth = txs.filter(t => t.type === 'other').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+            document.getElementById('monthlyReviewTitle').textContent = `${prev.getFullYear()}年${prev.getMonth() + 1}月 收支月結 AI 建議報告`;
+            const isRead = localStorage.getItem(DISMISSED_MONTHLY_REPORT_KEY) === curYm;
+            const badge = document.getElementById('monthlyReviewBadge');
+            if (badge) {
+                badge.textContent = isRead ? '已讀' : '待閱讀';
+                badge.className = isRead
+                    ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-linen-200 text-forest-700'
+                    : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-600 border border-amber-500/30';
+            }
+
+            document.getElementById('monthlyReviewStatsGrid').innerHTML = `
+                <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-300/80">
+                    <span class="text-[10px] text-forest-700 block">上月收入</span>
+                    <strong class="text-xs font-bold text-emerald-700 tabular-nums">${fmtNum(inc)}</strong>
+                </div>
+                <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-300/80">
+                    <span class="text-[10px] text-forest-700 block">生活支出</span>
+                    <strong class="text-xs font-bold text-forest-950 tabular-nums">${fmtNum(liv)}</strong>
+                </div>
+                <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-300/80">
+                    <span class="text-[10px] text-forest-700 block">固定支出</span>
+                    <strong class="text-xs font-bold text-forest-950 tabular-nums">${fmtNum(fix)}</strong>
+                </div>
+                <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-300/80">
+                    <span class="text-[10px] text-forest-700 block">自由金花費</span>
+                    <strong class="text-xs font-bold text-amber-600 tabular-nums">${fmtNum(oth)}</strong>
+                </div>
+            `;
+
+            document.getElementById('monthlyReviewBody').innerHTML = `
+                <p><strong>・整體節奏評估：</strong>${prev.getMonth() + 1} 月共記錄 <strong>${txs.length} 筆</strong>帳務，日常與固定開銷結構清晰。</p>
+                <p><strong>・生活費與自由金建議：</strong>本月可繼續維持每週 <strong>${fmtTWD(appData.weeklyLivingBudget)}</strong> 節奏，未動用的自由金已自動滾存入年度累積池。</p>
+            `;
+        }
+
+        // ==================== 6. 資產帳戶頁面渲染 ====================
+        function toggleInvestAccountExpand(accId) {
+            expandedInvestAccounts[accId] = !expandedInvestAccounts[accId];
+            renderAccountsPage();
+        }
+
+        function getAccountIconHtml(acc) {
+            if (acc.logoUrl) {
+                return `<img src="${escapeHtml(acc.logoUrl)}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'">`;
+            }
+            const chars = Array.from((acc.name || '').trim());
+            const firstTextChar = chars.find(ch => /[\u4e00-\u9fa5A-Za-z0-9]/.test(ch)) || chars[0] || '帳';
+            return `<span class="font-serif font-bold text-sm text-forest-900">${escapeHtml(firstTextChar)}</span>`;
+        }
+
+        function renderAccountsPage() {
+            const container = document.getElementById('accountsSectionsContainer');
+            if (!container) return;
+
+            const groups = [
+                { key: 'liquid', title: '流動資產（現金 / 活存）', badgeClass: 'bg-forest-950 text-linen-50' },
+                { key: 'savings', title: '儲蓄資產（預備金 / 專戶）', badgeClass: 'bg-amber-500 text-linen-50' },
+                { key: 'investment', title: '投資帳戶（台股 / 美股 / 加密貨幣）', badgeClass: 'bg-emerald-700 text-linen-50' },
+                { key: 'liability', title: '負債帳戶（信用卡 / 貸款）', badgeClass: 'bg-terracotta-600 text-linen-50' }
+            ];
+
+            container.innerHTML = groups.map(g => {
+                const list = (appData.accounts || []).filter(a => a.category === g.key);
+                const groupSum = list.reduce((s, a) => s + getAccountTWDValue(a), 0);
+                return `
+                    <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-3 py-1 rounded-xl text-xs font-bold ${g.badgeClass}">${g.title}</span>
+                            <span class="font-bold text-sm sm:text-base text-forest-950 tabular-nums whitespace-nowrap">${fmtTWD(groupSum)}</span>
+                        </div>
+                        <div class="space-y-2.5">
+                            ${list.length === 0 ? `<p class="text-xs text-forest-700 py-2">此分類尚無帳戶</p>` : list.map(acc => {
+                                const twdVal = getAccountTWDValue(acc);
+                                const isInv = acc.category === 'investment';
+                                const isExpanded = !!expandedInvestAccounts[acc.id];
+                                const subText = acc.currency !== 'TWD'
+                                    ? `${fmtNum(acc.balance, 2)} ${acc.currency}${acc.note ? '・' + acc.note : ''}`
+                                    : (acc.note || (acc.dueDay ? `每月 ${acc.dueDay} 號繳款` : '台幣帳戶'));
+                                return `
+                                    <div class="bg-linen-50 border border-linen-300/90 rounded-2xl p-3.5 space-y-2.5">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                                <div class="w-9 h-9 rounded-xl bg-linen-200 border border-linen-300 flex items-center justify-center shrink-0 overflow-hidden">
+                                                    ${getAccountIconHtml(acc)}
+                                                </div>
+                                                <p class="font-bold text-sm text-forest-950 break-words leading-snug">${escapeHtml(acc.name)}</p>
+                                            </div>
+                                            <div class="flex items-center gap-1 shrink-0">
+                                                <button type="button" onclick="openAccountModal('${acc.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-700" title="編輯帳戶">
+                                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                                </button>
+                                                <button type="button" onclick="deleteAccount('${acc.id}')" class="p-1.5 rounded-lg hover:bg-terracotta-500/15 text-terracotta-600" title="刪除帳戶">
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-end justify-between gap-2 pt-1 border-t border-linen-200/80">
+                                            <span class="text-[11px] text-forest-700 truncate">${escapeHtml(subText)}</span>
+                                            <div class="text-right shrink-0">
+                                                <p class="font-bold text-sm sm:text-base text-forest-950 tabular-nums">${fmtTWD(twdVal)}</p>
+                                                ${isInv ? `
+                                                    <button type="button" onclick="toggleInvestAccountExpand('${acc.id}')" class="text-[11px] font-semibold text-emerald-700 hover:underline mt-0.5">
+                                                        ${isExpanded ? '收合標的 ▲' : `展開標的 (${(acc.holdings || []).length}) ▼`}
+                                                    </button>
+                                                ` : ''}
+                                            </div>
+                                        </div>
+                                        ${isInv && isExpanded ? `
+                                            <div class="pt-2 border-t border-linen-200 space-y-2">
+                                                ${(acc.holdings || []).map(h => {
+                                                    const hCurr = (h.market === 'US' || h.market === 'CRYPTO') ? 'USD' : 'TWD';
+                                                    const hTwd = (Number(h.shares) || 0) * (Number(h.price) || 0) * getRateToTWD(hCurr);
+                                                    return `
+                                                        <div class="bg-linen-100 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                                                            <div class="min-w-0">
+                                                                <span class="font-bold text-forest-950">${escapeHtml(h.symbol)}</span>
+                                                                <span class="text-[11px] text-forest-700 ml-1">${fmtNum(h.shares, 4)} 單位 × ${fmtNum(h.price, 2)} ${hCurr}</span>
+                                                            </div>
+                                                            <div class="flex items-center gap-1.5 shrink-0">
+                                                                <span class="font-bold text-forest-950 tabular-nums">${fmtTWD(hTwd)}</span>
+                                                                <button type="button" onclick="openHoldingModal('${acc.id}', '${h.id}')" class="p-1 text-forest-700 hover:text-forest-950"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+                                                                <button type="button" onclick="deleteHolding('${acc.id}', '${h.id}')" class="p-1 text-terracotta-600"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+                                                            </div>
+                                                        </div>
+                                                    `;
+                                                }).join('')}
+                                                <button type="button" onclick="openHoldingModal('${acc.id}')" class="w-full py-1.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-950 text-xs font-semibold">
+                                                    ＋ 新增投資標的
+                                                </button>
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== 7. 預算分配頁面渲染 ====================
+        function renderAllocationPage() {
+            const now = new Date();
+            const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            const plan = computeMonthlyBudgetPlan(ym);
+
+            document.getElementById('allocCurrentMonthTitle').textContent = `${now.getFullYear()}年${now.getMonth() + 1}月 收入結構分配`;
+            document.getElementById('allocIncomeSummary').textContent = `當月固定總收入：${fmtTWD(plan.totalIncome)}`;
+            document.getElementById('allocPieCenterTotal').textContent = fmtTWD(plan.totalIncome);
+
+            const weeklyAmt = Number(appData.weeklyLivingBudget) || 3000;
+            document.getElementById('weeklyBudgetSubtitle').textContent = `每星期 ${fmtNum(weeklyAmt)}（每月預留5週共 ${fmtNum(weeklyAmt * 5)}）`;
+
+            const buckets = [
+                { label: '1. 生活支出（5週）', amount: plan.livingBudget, color: '#2E6F4E' },
+                { label: '2. 固定支出', amount: plan.fixedExpense, color: '#C85A44' },
+                { label: '3. 年支專戶撥款', amount: plan.annualAlloc, color: '#D49A35' },
+                { label: '4. 儲蓄 / 預備金', amount: plan.savingsAlloc, color: '#E6B85C' },
+                { label: '5. 投資定期定額', amount: plan.investAlloc, color: '#38BDF8' },
+                { label: '6. 每月可動用自由金', amount: plan.freeCash, color: '#34D399' }
+            ];
+
+            const base = Math.max(1, plan.totalIncome);
+            const legendEl = document.getElementById('allocFiveBucketsLegend');
+            if (legendEl) {
+                legendEl.innerHTML = buckets.map(b => `
+                    <div class="flex items-center justify-between gap-2 bg-forest-900/70 px-3 py-1.5 rounded-xl border border-forest-800">
+                        <span class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${b.color}"></span>
+                            <span class="text-linen-100 truncate">${b.label}</span>
+                        </span>
+                        <span class="font-bold text-linen-50 tabular-nums shrink-0">${fmtTWD(b.amount)} (${Math.round((b.amount / base) * 100)}%)</span>
+                    </div>
+                `).join('');
+            }
+
+            const ctx = document.getElementById('allocationPieChart')?.getContext('2d');
+            if (ctx && window.Chart) {
+                if (allocChartInstance) allocChartInstance.destroy();
+                allocChartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: buckets.map(b => b.label),
+                        datasets: [{
+                            data: buckets.map(b => b.amount),
+                            backgroundColor: buckets.map(b => b.color),
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '66%',
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            const renderRuleRows = (type, elId) => {
+                const el = document.getElementById(elId);
+                if (!el) return;
+                const rows = (appData.rules || []).filter(r => r.type === type);
+                el.innerHTML = rows.length === 0
+                    ? `<p class="text-xs text-forest-700 py-1">尚未設定項目</p>`
+                    : rows.map(r => {
+                        const acc = appData.accounts.find(a => a.id === r.accountId);
+                        const cycleText = r.cycle === 'bimonthly_odd' ? '單數月' : r.cycle === 'bimonthly_even' ? '雙數月' : '每月';
+                        return `
+                            <div class="bg-linen-50 border border-linen-300/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-bold text-forest-950 truncate">${escapeHtml(r.title)}</p>
+                                    <p class="text-[11px] text-forest-700 truncate">${cycleText} ${r.day} 號・${escapeHtml(acc?.name || '未指定帳戶')}</p>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span class="font-bold text-forest-950 tabular-nums">${fmtTWD(r.amount)}</span>
+                                    <button type="button" onclick="openRuleModal('${type}', '${r.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                    <button type="button" onclick="deleteRule('${r.id}')" class="p-1.5 rounded-lg hover:bg-terracotta-500/15 text-terracotta-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+            };
+
+            renderRuleRows('income', 'fixedIncomeList');
+            renderRuleRows('fixed', 'fixedExpenseList');
+            renderRuleRows('transfer', 'fixedTransferList');
+        }
+
+        // ==================== 8. 收支明細頁面渲染 ====================
+        function renderTransactionsPage() {
+            const monthInput = document.getElementById('txMonthFilter');
+            const now = new Date();
+            const defaultYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            if (monthInput && !monthInput.value) monthInput.value = defaultYm;
+            const ym = monthInput ? monthInput.value : defaultYm;
+            const typeFilter = document.getElementById('txTypeFilter')?.value || 'all';
+
+            const monthTxs = (appData.transactions || []).filter(t => t.date && t.date.startsWith(ym));
+            const plan = computeMonthlyBudgetPlan(ym);
+            const actualInc = monthTxs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0) || plan.totalIncome || 1;
+
+            const actLiv = monthTxs.filter(t => t.type === 'living').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            const actFix = monthTxs.filter(t => t.type === 'fixed').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            const actOth = monthTxs.filter(t => t.type === 'other').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            const actAnn = monthTxs.filter(t => t.type === 'annual').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+            document.getElementById('txActualCompTitle').textContent = `${ym} 預計 vs 實際分配對照`;
+            document.getElementById('txActualMatchSummary').textContent = `本月已記 ${monthTxs.length} 筆`;
+            document.getElementById('txAnnualSummaryStrip').innerHTML = `
+                <span class="text-linen-300">當月年支出合計（獨立於月預算外）</span>
+                <strong class="text-amber-400 tabular-nums">${fmtTWD(actAnn)}</strong>
+            `;
+
+            const labels = ['生活支出', '固定支出', '自由金支出'];
+            const planPcts = [
+                Math.round((plan.livingBudget / Math.max(1, plan.totalIncome)) * 100),
+                Math.round((plan.fixedExpense / Math.max(1, plan.totalIncome)) * 100),
+                Math.round((plan.freeCash / Math.max(1, plan.totalIncome)) * 100)
+            ];
+            const actPcts = [
+                Math.round((actLiv / actualInc) * 100),
+                Math.round((actFix / actualInc) * 100),
+                Math.round((actOth / actualInc) * 100)
+            ];
+
+            const barCtx = document.getElementById('planVsActualBarChart')?.getContext('2d');
+            if (barCtx && window.Chart) {
+                if (planVsActualChartInstance) planVsActualChartInstance.destroy();
+                planVsActualChartInstance = new Chart(barCtx, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [
+                            { label: '預計比例%', data: planPcts, backgroundColor: 'rgba(213, 206, 192, 0.4)', borderRadius: 6 },
+                            { label: '實際比例%', data: actPcts, backgroundColor: '#E6B85C', borderRadius: 6 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { ticks: { color: '#F2EFE9' }, grid: { display: false } },
+                            y: { ticks: { color: '#D5CEC0' }, grid: { color: 'rgba(255,255,255,0.08)' } }
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            const filtered = monthTxs
+                .filter(t => typeFilter === 'all' || t.type === typeFilter)
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            const typeLabels = { living: '生活支出', fixed: '固定支出', annual: '年支出', other: '自由金', income: '收入', transfer: '轉帳' };
+            const listEl = document.getElementById('transactionsListContainer');
+            if (listEl) {
+                listEl.innerHTML = filtered.length === 0
+                    ? `<p class="text-xs text-forest-700 text-center py-6">此月份尚無符合條件的帳務紀錄</p>`
+                    : filtered.map(t => {
+                        const acc = appData.accounts.find(a => a.id === t.accountId);
+                        const isInc = t.type === 'income';
+                        return `
+                            <div class="bg-linen-50 border border-linen-300/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="px-2 py-0.5 rounded-md bg-linen-200 text-forest-900 font-semibold text-[10px] shrink-0">${typeLabels[t.type] || t.type}</span>
+                                        <p class="font-bold text-forest-950 truncate">${escapeHtml(t.title || typeLabels[t.type])}</p>
+                                    </div>
+                                    <p class="text-[11px] text-forest-700 mt-0.5 truncate">${escapeHtml(t.date)}・${escapeHtml(acc?.name || '')}</p>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span class="font-bold tabular-nums ${isInc ? 'text-emerald-700' : 'text-terracotta-600'}">${isInc ? '+' : '-'}${fmtTWD(t.amount)}</span>
+                                    <button type="button" onclick="editTransaction('${t.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                    <button type="button" onclick="deleteTransaction('${t.id}')" class="p-1.5 rounded-lg hover:bg-terracotta-500/15 text-terracotta-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+            }
+        }
+
+        // ==================== 9. 快速記一筆與迷你小計算機 ====================
+        function populateAccountSelect(selectEl, selectedId = '') {
+            if (!selectEl) return;
+            selectEl.innerHTML = (appData.accounts || []).map(a =>
+                `<option value="${a.id}" ${a.id === selectedId ? 'selected' : ''}>${escapeHtml(a.name)} (${a.currency})</option>`
+            ).join('');
+        }
+
+        function openQuickTxModal(defaultType = 'living') {
+            document.getElementById('quickTxModalTitle').textContent = '記一筆帳務';
+            document.getElementById('txEditId').value = '';
+            document.getElementById('txRuleIdInput').value = '';
+            document.getElementById('txTypeInput').value = defaultType;
+            document.getElementById('txAmountInput').value = '';
+            document.getElementById('txDateInput').value = getTodayStr();
+            document.getElementById('txTitleInput').value = '';
+            populateAccountSelect(document.getElementById('txAccountInput'));
+            populateAccountSelect(document.getElementById('txToAccountInput'));
+            onTxTypeChange();
+            onTxAccountChange();
+            openModal('quickTxModal');
+        }
+
+        function openQuickTxFromRule(ruleId) {
+            const r = (appData.rules || []).find(x => x.id === ruleId);
+            if (!r) return;
+            const txType = r.type === 'income' ? 'income' : r.type === 'transfer' ? 'transfer' : 'fixed';
+            openQuickTxModal(txType);
+            document.getElementById('txRuleIdInput').value = r.id;
+            document.getElementById('txAmountInput').value = r.amount;
+            document.getElementById('txTitleInput').value = r.title;
+            if (r.accountId) document.getElementById('txAccountInput').value = r.accountId;
+            if (r.toAccountId) document.getElementById('txToAccountInput').value = r.toAccountId;
+            onTxAccountChange();
+        }
+
+        function onTxTypeChange() {
+            const type = document.getElementById('txTypeInput').value;
+            document.getElementById('txToAccountWrapper').classList.toggle('hidden', type !== 'transfer');
+            const label = document.getElementById('txAccountLabel');
+            if (label) label.textContent = type === 'income' ? '入帳帳戶' : type === 'transfer' ? '轉出帳戶' : '扣款帳戶';
+
+            const presetWrap = document.getElementById('txFixedPresetWrapper');
+            const presetSel = document.getElementById('txFixedPresetSelect');
+            if (presetWrap && presetSel) {
+                const matchingRules = (appData.rules || []).filter(r =>
+                    (type === 'fixed' && r.type === 'fixed') ||
+                    (type === 'income' && r.type === 'income') ||
+                    (type === 'transfer' && r.type === 'transfer')
+                );
+                if (matchingRules.length > 0) {
+                    presetWrap.classList.remove('hidden');
+                    presetSel.innerHTML = `<option value="">-- 選擇已設定項目自動帶入金額與帳戶 --</option>` +
+                        matchingRules.map(r => `<option value="${r.id}">${escapeHtml(r.title)} (${fmtTWD(r.amount)})</option>`).join('');
+                } else {
+                    presetWrap.classList.add('hidden');
+                }
+            }
+        }
+
+        function applyFixedPresetToTx() {
+            const ruleId = document.getElementById('txFixedPresetSelect')?.value;
+            if (!ruleId) return;
+            const r = (appData.rules || []).find(x => x.id === ruleId);
+            if (!r) return;
+            document.getElementById('txRuleIdInput').value = r.id;
+            document.getElementById('txAmountInput').value = r.amount;
+            document.getElementById('txTitleInput').value = r.title;
+            if (r.accountId) document.getElementById('txAccountInput').value = r.accountId;
+            if (r.toAccountId) document.getElementById('txToAccountInput').value = r.toAccountId;
+            onTxAccountChange();
+        }
+
+        function onTxAccountChange() {
+            const accId = document.getElementById('txAccountInput')?.value;
+            const acc = (appData.accounts || []).find(a => a.id === accId);
+            const wrap = document.getElementById('txCryptoAssetWrapper');
+            const sel = document.getElementById('txCryptoHoldingInput');
+            if (!wrap || !sel) return;
+            const cryptos = (acc && acc.category === 'investment' && Array.isArray(acc.holdings))
+                ? acc.holdings.filter(h => h.market === 'CRYPTO')
+                : [];
+            if (cryptos.length > 0) {
+                wrap.classList.remove('hidden');
+                sel.innerHTML = `<option value="">不扣加密貨幣（改扣帳戶現金）</option>` +
+                    cryptos.map(h => `<option value="${escapeHtml(h.symbol)}">${escapeHtml(h.symbol)}（剩餘 ${fmtNum(h.shares, 4)}）</option>`).join('');
+                updateCryptoDeductionPreview();
+            } else {
+                wrap.classList.add('hidden');
+                sel.value = '';
+            }
+        }
+
+        function updateCryptoDeductionPreview() {
+            const sym = document.getElementById('txCryptoHoldingInput')?.value;
+            const preview = document.getElementById('txCryptoPreviewText');
+            if (!preview) return;
+            if (!sym) {
+                preview.textContent = '';
+                return;
+            }
+            const accId = document.getElementById('txAccountInput')?.value;
+            const acc = (appData.accounts || []).find(a => a.id === accId);
+            const h = acc?.holdings?.find(x => x.symbol === sym);
+            const amt = Number(document.getElementById('txAmountInput')?.value) || 0;
+            if (h && h.price > 0 && amt > 0) {
+                const coins = (amt / getRateToTWD('USD')) / h.price;
+                preview.textContent = `約扣除 ${fmtNum(coins, 6)} ${sym}`;
+            } else {
+                preview.textContent = '';
+            }
+        }
+
+        function toggleQuickCalc() {
+            const panel = document.getElementById('quickCalcPanel');
+            if (panel) panel.classList.toggle('hidden');
+        }
+
+        function updateCalcDisplay() {
+            document.getElementById('calcExprDisplay').textContent = calcExpression || '0';
+            try {
+                const cleaned = calcExpression.replace(/[^0-9+\-*/.]/g, '');
+                if (cleaned) {
+                    const res = Function('"use strict";return (' + cleaned + ')')();
+                    if (isFinite(res)) document.getElementById('calcResultDisplay').textContent = fmtNum(res, 2);
+                } else {
+                    document.getElementById('calcResultDisplay').textContent = '0';
+                }
+            } catch (e) {}
+        }
+
+        function calcClear() { calcExpression = ''; updateCalcDisplay(); }
+        function calcBackspace() { calcExpression = calcExpression.slice(0, -1); updateCalcDisplay(); }
+        function calcAppendDigit(d) { calcExpression += d; updateCalcDisplay(); }
+        function calcAppendOp(op) { if (calcExpression) { calcExpression += op; updateCalcDisplay(); } }
+        function calcEvaluate(applyToInput = false) {
+            try {
+                const cleaned = calcExpression.replace(/[^0-9+\-*/.]/g, '');
+                if (!cleaned) return;
+                const res = Math.round(Function('"use strict";return (' + cleaned + ')')() * 100) / 100;
+                if (isFinite(res)) {
+                    calcExpression = String(res);
+                    updateCalcDisplay();
+                    if (applyToInput) {
+                        document.getElementById('txAmountInput').value = Math.round(res);
+                        document.getElementById('quickCalcPanel').classList.add('hidden');
+                    }
+                }
+            } catch (e) {}
+        }
+
+        // ==================== 10. 帳戶餘額異動套用與回滾 ====================
         function applyTransactionEffect(tx, direction = 1) {
             const amt = (Number(tx.amount) || 0) * direction;
             const acc = appData.accounts.find(a => a.id === tx.accountId);
