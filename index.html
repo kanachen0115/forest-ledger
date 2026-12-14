@@ -668,7 +668,6 @@
 
                 <div class="space-y-1.5">
                     <div id="txAnnualSummaryStrip" class="bg-forest-900/60 border border-forest-800/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"></div>
-                    <div id="txFreeCashSummaryStrip" class="bg-forest-900/60 border border-forest-800/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"></div>
                 </div>
             </div>
 
@@ -2638,10 +2637,6 @@
             document.getElementById('txAnnualSummaryStrip').innerHTML = `
                 <span class="text-linen-300/85">本月年支專戶實際動用：</span>
                 <span class="font-bold text-amber-400 tabular-nums">NT$ ${annualSpentMonth.toLocaleString()}</span>
-            `;
-            document.getElementById('txFreeCashSummaryStrip').innerHTML = `
-                <span class="text-linen-300/85">本月自由金實際花費：</span>
-                <span class="font-bold text-emerald-300 tabular-nums">NT$ ${actFreeCashSpent.toLocaleString()}</span>
             `;
 
             // 渲染明細列表
