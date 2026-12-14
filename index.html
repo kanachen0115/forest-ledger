@@ -2706,18 +2706,18 @@
                 const toAcc = r.toAccountId ? (appData.accounts || []).find(a => a.id === r.toAccountId) : null;
                 const routeText = toAcc ? `${acc ? acc.name : ''} → ${toAcc.name}` : (acc ? acc.name : '');
                 return `
-                    <div class="bg-linen-50 px-3.5 py-2.5 rounded-xl border border-linen-200 flex items-center justify-between gap-2 text-xs">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <span class="font-bold text-forest-950 truncate">${escapeHtml(r.title)}</span>
-                                <span class="px-1.5 py-0.5 rounded bg-linen-200 text-forest-800 text-[10px] font-semibold shrink-0">${cycleMap[r.cycle || 'monthly']} ${r.day}號</span>
-                            </div>
-                            <p class="text-[11px] text-forest-700 truncate mt-0.5">${escapeHtml(routeText)}</p>
+                    <div class="bg-linen-50 px-3.5 py-2.5 rounded-xl border border-linen-200 space-y-1.5 text-xs">
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="font-bold text-sm text-forest-950 break-words leading-snug flex-1">${escapeHtml(r.title)}</span>
+                            <span class="px-1.5 py-0.5 rounded bg-linen-200 text-forest-800 text-[10px] font-semibold shrink-0 whitespace-nowrap mt-0.5">${cycleMap[r.cycle || 'monthly']} ${r.day}號</span>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="font-bold text-sm text-forest-950 tabular-nums mr-1">${formatCurrency(r.amount)}</span>
-                            <button type="button" onclick="openRuleModal('${type}', '${r.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-800"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                            <button type="button" onclick="deleteRule('${r.id}')" class="p-1.5 rounded-lg hover:bg-terracotta-500/15 text-terracotta-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        <div class="flex items-center justify-between gap-2 pt-1 border-t border-linen-200/70">
+                            <p class="text-[11px] text-forest-700 truncate flex-1">${escapeHtml(routeText)}</p>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="font-bold text-sm text-forest-950 tabular-nums whitespace-nowrap mr-1">${formatCurrency(r.amount)}</span>
+                                <button type="button" onclick="openRuleModal('${type}', '${r.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-800"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                <button type="button" onclick="deleteRule('${r.id}')" class="p-1.5 rounded-lg hover:bg-terracotta-500/15 text-terracotta-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            </div>
                         </div>
                     </div>
                 `;
