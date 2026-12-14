@@ -2695,6 +2695,34 @@
             const type = document.getElementById('txTypeInput').value;
             document.getElementById('txToAccountWrapper').classList.toggle('hidden', type !== 'transfer');
             document.getElementById('txAccountLabel').textContent = type === 'transfer' ? '轉出帳戶' : (type === 'income' ? '入帳帳戶' : '扣款帳戶');
+
+            const presetWrapper = document.getElementById('txFixedPresetWrapper');
+            const presetSelect = document.getElementById('txFixedPresetSelect');
+            if (presetWrapper && presetSelect) {
+                const matchedRules = (appData.rules || []).filter(r => r.type === type);
+                if (matchedRules.length > 0 && (type === 'fixed' || type === 'transfer' || type === 'income')) {
+                    presetSelect.innerHTML = `<option value="">-- 選擇已設定項目自動帶入金額與帳戶 --</option>` +
+                        matchedRules.map(r => {
+                            const cycleTag = r.cycle === 'bimonthly_odd' ? '單數月' : (r.cycle === 'bimonthly_even' ? '雙數月' : '每月');
+                            return `<option value="${r.id}">${escapeHtml(r.title)}（NT$ ${(Number(r.amount) || 0).toLocaleString()}・${cycleTag}）</option>`;
+                        }).join('');
+                    presetWrapper.classList.remove('hidden');
+                } else {
+                    presetWrapper.classList.add('hidden');
+                }
+            }
+        }
+
+        function applyFixedPresetToTx() {
+            const ruleId = document.getElementById('txFixedPresetSelect').value;
+            if (!ruleId) return;
+            const rule = (appData.rules || []).find(r => r.id === ruleId);
+            if (!rule) return;
+            document.getElementById('txRuleIdInput').value = rule.id;
+            document.getElementById('txTitleInput').value = rule.title;
+            document.getElementById('txAmountInput').value = rule.amount;
+            if (rule.accountId) document.getElementById('txAccountInput').value = rule.accountId;
+            if (rule.toAccountId) document.getElementById('txToAccountInput').value = rule.toAccountId;
         }
 
         function openQuickTxModal(presetType = 'living') {
