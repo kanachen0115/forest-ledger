@@ -216,10 +216,13 @@
         <section id="view-overview" class="space-y-4 sm:space-y-5">
 
             <!-- 到期與月報待辦提醒橫幅 -->
-            <div id="topAlertsContainer" class="hidden bg-amber-100/80 border border-amber-500/40 rounded-2xl p-3.5 space-y-2">
-                <div class="flex items-center gap-1.5 text-xs font-bold text-amber-600">
-                    <i data-lucide="bell-ring" class="w-4 h-4"></i>
-                    <span>待辦與近期提醒</span>
+            <div id="topAlertsContainer" class="hidden bg-amber-100/80 border border-amber-500/40 rounded-2xl p-3.5 space-y-2 overflow-hidden">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-1.5 font-bold text-amber-600">
+                        <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                        <span>待辦與近期提醒</span>
+                    </div>
+                    <span class="text-[10px] text-forest-700/80 font-medium">← 往左滑卡片可略過／已提醒</span>
                 </div>
                 <div id="topAlertsList" class="space-y-2"></div>
             </div>
@@ -2154,7 +2157,7 @@
             refreshMonthlyReviewReport(false);
         }
 
-        // ==================== 7. 首頁待辦提醒（月報每月一次＋固定收支預填「記帳」） ====================
+        // ==================== 7. 首頁待辦提醒（月報每月一次＋固定收支預填「記帳」＋往左滑略過） ====================
         function renderTopAlertsBanner() {
             const container = document.getElementById('topAlertsContainer');
             const listEl = document.getElementById('topAlertsList');
@@ -2168,21 +2171,24 @@
 
             const alerts = [];
 
-            // 1. 上個月月報提醒（每個月只提示一次，按已提醒或查看後當月不再顯示）
+            // 1. 上個月月報提醒（每個月只提示一次，往左滑已提醒或查看後當月不再顯示）
             const localDismissed = localStorage.getItem(DISMISSED_MONTHLY_REPORT_KEY) || '';
             const alreadyReviewed = appData.lastReviewedReportMonth === prevYm || localDismissed === prevYm;
             if (!alreadyReviewed) {
                 alerts.push({
                     kind: 'report',
                     html: `
-                        <div class="bg-linen-50 rounded-xl p-2.5 border border-amber-500/35 flex items-center justify-between gap-2 text-xs">
-                            <div class="min-w-0">
-                                <p class="font-bold text-forest-950 truncate">📊 ${prevYm.replace('-', '年')}月收支結算 AI 建議報告已出爐</p>
-                                <p class="text-[11px] text-forest-700 truncate">檢視上月各分類花費比例與 AI 調整建議</p>
+                        <div class="relative overflow-hidden rounded-xl bg-forest-800 select-none">
+                            <div class="absolute inset-0 flex items-center justify-end pr-4 text-linen-50 text-xs font-bold gap-1 pointer-events-none">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400"></i>
+                                <span>已提醒・不再顯示</span>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="markMonthlyReportAsRead(true)" class="px-2.5 py-1.5 rounded-lg bg-linen-200 hover:bg-linen-300 text-forest-900 text-[11px] font-semibold transition">已提醒</button>
-                                <button type="button" onclick="scrollToMonthlyReview()" class="px-2.5 py-1.5 rounded-lg bg-forest-950 hover:bg-forest-800 text-linen-50 text-[11px] font-bold transition">查看月報</button>
+                            <div data-swipe-kind="report" class="swipe-alert-card relative bg-linen-50 rounded-xl p-2.5 border border-amber-500/35 flex items-center justify-between gap-2 text-xs touch-pan-y">
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-bold text-forest-950 truncate">📊 ${prevYm.replace('-', '年')}月收支結算 AI 建議報告已出爐</p>
+                                    <p class="text-[11px] text-forest-700 truncate">檢視上月花費比例與 AI 調整建議</p>
+                                </div>
+                                <button type="button" onclick="scrollToMonthlyReview()" class="px-3 py-1.5 rounded-lg bg-forest-950 hover:bg-forest-800 text-linen-50 text-xs font-bold shrink-0 whitespace-nowrap transition">查看月報</button>
                             </div>
                         </div>
                     `
@@ -2191,11 +2197,15 @@
 
             // 2. 本月固定收支與轉帳待辦（前後 5 天內到期，且當月尚未記帳完成）
             const monthTxs = appData.transactions.filter(t => t.date && t.date.startsWith(curYm));
+            const dismissedList = Array.isArray(appData.dismissedAlerts) ? appData.dismissedAlerts : [];
             appData.rules.forEach(rule => {
                 const dueAmt = getMonthlyRuleAmount(rule, monthNum);
                 if (dueAmt <= 0) return;
                 const ruleDay = Number(rule.day) || 1;
                 if (Math.abs(ruleDay - todayDay) > 5 && todayDay < ruleDay) return;
+
+                const dismissKey = `${curYm}_${rule.id}`;
+                if (dismissedList.includes(dismissKey)) return;
 
                 const isDoneThisMonth = monthTxs.some(t =>
                     (t.ruleId && t.ruleId === rule.id) ||
@@ -2207,17 +2217,23 @@
                 alerts.push({
                     kind: 'rule',
                     html: `
-                        <div class="bg-linen-50 rounded-xl p-2.5 border border-linen-300 flex items-center justify-between gap-2 text-xs">
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-600 font-bold text-[10px]">每月${ruleDay}日・${typeBadge}</span>
-                                    <p class="font-bold text-forest-950 truncate">${escapeHtml(rule.title)}</p>
-                                </div>
-                                <p class="text-[11px] text-forest-700 mt-0.5">金額 ${fmtTWD(dueAmt)}・確認後正式入帳</p>
+                        <div class="relative overflow-hidden rounded-xl bg-terracotta-600 select-none">
+                            <div class="absolute inset-0 flex items-center justify-end pr-4 text-linen-50 text-xs font-bold gap-1 pointer-events-none">
+                                <i data-lucide="eye-off" class="w-4 h-4"></i>
+                                <span>放開略過本月</span>
                             </div>
-                            <button type="button" onclick="openPrefilledTxFromRule('${rule.id}')" class="px-3 py-1.5 rounded-lg bg-forest-950 hover:bg-forest-800 text-linen-50 text-xs font-bold shrink-0 transition">
-                                記帳
-                            </button>
+                            <div data-swipe-kind="rule" data-rule-id="${rule.id}" class="swipe-alert-card relative bg-linen-50 rounded-xl p-2.5 border border-linen-300 flex items-center justify-between gap-2 text-xs touch-pan-y">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-600 font-bold text-[10px] shrink-0 whitespace-nowrap">${ruleDay}日・${typeBadge}</span>
+                                        <p class="font-bold text-forest-950 truncate">${escapeHtml(rule.title)}</p>
+                                    </div>
+                                    <p class="text-[11px] text-forest-700 mt-0.5 truncate">金額 ${fmtTWD(dueAmt)}</p>
+                                </div>
+                                <button type="button" onclick="openPrefilledTxFromRule('${rule.id}')" class="px-3 py-1.5 rounded-lg bg-forest-950 hover:bg-forest-800 text-linen-50 text-xs font-bold shrink-0 whitespace-nowrap transition">
+                                    記帳
+                                </button>
+                            </div>
                         </div>
                     `
                 });
@@ -2229,7 +2245,20 @@
             } else {
                 container.classList.remove('hidden');
                 listEl.innerHTML = alerts.map(a => a.html).join('');
+                bindSwipeableAlertCards();
             }
+        }
+
+        function dismissRuleAlertForMonth(ruleId) {
+            const curYm = getCurrentYearMonth();
+            const dismissKey = `${curYm}_${ruleId}`;
+            if (!Array.isArray(appData.dismissedAlerts)) appData.dismissedAlerts = [];
+            if (!appData.dismissedAlerts.includes(dismissKey)) {
+                appData.dismissedAlerts.push(dismissKey);
+            }
+            saveData();
+            renderTopAlertsBanner();
+            showToast('已略過本月此筆待辦提醒');
         }
 
         function openPrefilledTxFromRule(ruleId) {
@@ -3101,164 +3130,173 @@
             if (idx === -1) return;
             applyTransactionEffect(appData.transactions[idx], -1);
             appData.transactions.splice(idx, 1);
+            // 1. 上個月月報提醒（每個月只提示一次，往左滑已提醒或查看後當月不再顯示）
+            const localDismissed = localStorage.getItem(DISMISSED_MONTHLY_REPORT_KEY) || '';
+            const alreadyReviewed = appData.lastReviewedReportMonth === prevYm || localDismissed === prevYm;
+            if (!alreadyReviewed) {
+                alerts.push({
+                    kind: 'report',
+                    html: `
+                        <div class="relative overflow-hidden rounded-xl bg-forest-800 select-none">
+                            <div class="absolute inset-0 flex items-center justify-end pr-4 text-linen-50 text-xs font-bold gap-1 pointer-events-none">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400"></i>
+                                <span>已提醒・不再顯示</span>
+                            </div>
+                            <div data-swipe-kind="report" class="swipe-alert-card relative bg-linen-50 rounded-xl p-2.5 border border-amber-500/35 flex items-center justify-between gap-2 text-xs touch-pan-y">
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-bold text-forest-950 truncate">📊 ${prevYm.replace('-', '年')}月收支結算 AI 建議報告已出爐</p>
+                                    <p class="text-[11px] text-forest-700 truncate">檢視上月花費比例與 AI 調整建議</p>
+                                </div>
+                                <button type="button" onclick="scrollToMonthlyReview()" class="px-3 py-1.5 rounded-lg bg-forest-950 hover:bg-forest-800 text-linen-50 text-xs font-bold shrink-0 whitespace-nowrap transition">查看月報</button>
+                            </div>
+                        </div>
+                    `
+                });
+            }
+
+            // 2. 本月固定收支與轉帳待辦（前後 5 天內到期，且當月尚未記帳完成）
+            const monthTxs = appData.transactions.filter(t => t.date && t.date.startsWith(curYm));
+            const dismissedList = Array.isArray(appData.dismissedAlerts) ? appData.dismissedAlerts : [];
+            appData.rules.forEach(rule => {
+                const dueAmt = getMonthlyRuleAmount(rule, monthNum);
+                if (dueAmt <= 0) return;
+                const ruleDay = Number(rule.day) || 1;
+                if (Math.abs(ruleDay - todayDay) > 5 && todayDay < ruleDay) return;
+
+                const dismissKey = `${curYm}_${rule.id}`;
+                if (dismissedList.includes(dismissKey)) return;
+
+                const isDoneThisMonth = monthTxs.some(t =>
+                    (t.ruleId && t.ruleId === rule.id) ||
+                    (t.title && t.title.trim() === rule.title.trim() && t.type === rule.type)
+                );
+                if (isDoneThisMonth) return;
+
+                const typeBadge = rule.type === 'income' ? '預計入帳' : (rule.type === 'transfer' ? '預計撥款' : '預計繳費');
+                alerts.push({
+                    kind: 'rule',
+                    html: `
+                        <div class="relative overflow-hidden rounded-xl bg-terracotta-600 select-none">
+                            <div class="absolute inset-0 flex items-center justify-end pr-4 text-linen-50 text-xs font-bold gap-1 pointer-events-none">
+                                <i data-lucide="eye-off" class="w-4 h-4"></i>
+                                <span>放開略過本月</span>
+                            </div>
+                            <div data-swipe-kind="rule" data-rule-id="${rule.id}" class="swipe-alert-card relative bg-linen-50 rounded-xl p-2.5 border border-linen-300 flex items-center justify-between gap-2 text-xs touch-pan-y">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-600 font-bold text-[10px] shrink-0 whitespace-nowrap">${ruleDay}日・${typeBadge}</span>
+                                        <p class="font-bold text-forest-950 truncate">${escapeHtml(rule.title)}</p>
+                                    </div>
+                                    <p class="text-[11px] text-forest-700 mt-0.5 truncate">金額 ${fmtTWD(dueAmt)}</p>
+                                </div>
+                                <button type="button" onclick="openPrefilledTxFromRule('${rule.id}')" class="px-3 py-1.5 rounded-lg bg-forest-950 hover:bg-forest-800 text-linen-50 text-xs font-bold shrink-0 whitespace-nowrap transition">
+                                    記帳
+                                </button>
+                            </div>
+                        </div>
+                    `
+                });
+            });
+
+            if (alerts.length === 0) {
+                container.classList.add('hidden');
+                listEl.innerHTML = '';
+            } else {
+                container.classList.remove('hidden');
+                listEl.innerHTML = alerts.map(a => a.html).join('');
+                bindSwipeableAlertCards();
+            }
+        }
+        function deleteTransaction(txId) {
+            const idx = appData.transactions.findIndex(t => t.id === txId);
+            if (idx === -1) return;
+            applyTransactionEffect(appData.transactions[idx], -1);
+            appData.transactions.splice(idx, 1);
             saveData();
             renderAll();
             showToast('已刪除該筆紀錄並還原帳戶餘額');
         }
 
-        // ==================== 12. AI 理財分身超支討論對話框 ====================
-        function openManualInterrogateFromForm() {
-            const draft = {
-                editId: document.getElementById('txEditId').value,
-                ruleId: document.getElementById('txRuleIdInput').value,
-                type: document.getElementById('txTypeInput').value,
-                amount: Number(document.getElementById('txAmountInput').value) || 0,
-                date: document.getElementById('txDateInput').value || getTodayStr(),
-                title: document.getElementById('txTitleInput').value.trim() || '未命名消費',
-                accountId: document.getElementById('txAccountInput').value,
-                cryptoSymbol: document.getElementById('txCryptoHoldingInput')?.value || '',
-                toAccountId: document.getElementById('txToAccountInput')?.value || ''
-            };
-            pendingTxDraft = draft;
-            closeModal('quickTxModal');
-            openAiInterrogateModal(draft, `你正在評估這筆「${draft.title}」（${fmtTWD(draft.amount)}）該歸類在哪個預算池最合適。`, false);
-        }
+        function bindSwipeableAlertCards() {
+            const cards = document.querySelectorAll('.swipe-alert-card');
+            cards.forEach(card => {
+                let startX = 0;
+                let startY = 0;
+                let currentDx = 0;
+                let dragging = false;
+                let lockedHorizontal = false;
 
-        function openAiInterrogateModal(draft, reasonText, fromOverspend = false) {
-            const fc = computeCumulativeFreeCash();
-            const wb = getWeekBounds(new Date());
-            const weeklySpent = appData.transactions
-                .filter(t => t.type === 'living' && t.date >= wb.startStr && t.date <= wb.endStr)
-                .reduce((s, t) => s + (Number(t.amount) || 0), 0);
-            const weeklyRemain = (Number(appData.weeklyLivingBudget) || 3000) - weeklySpent;
+                const onStart = (x, y) => {
+                    startX = x;
+                    startY = y;
+                    currentDx = 0;
+                    dragging = true;
+                    lockedHorizontal = false;
+                    card.style.transition = 'none';
+                };
 
-            document.getElementById('aiInterrogateSubtitle').textContent = fromOverspend
-                ? '偵測到預算超支，先一起討論最順的記法'
-                : '理財分身陪你試算最不傷預算的分類方式';
+                const onMove = (x, y, ev) => {
+                    if (!dragging) return;
+                    const dx = x - startX;
+                    const dy = y - startY;
+                    if (!lockedHorizontal) {
+                        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
+                            dragging = false;
+                            return;
+                        }
+                        if (Math.abs(dx) > 8) {
+                            lockedHorizontal = true;
+                        }
+                    }
+                    if (lockedHorizontal) {
+                        if (ev && ev.cancelable) ev.preventDefault();
+                        currentDx = Math.min(0, dx);
+                        card.style.transform = `translateX(${currentDx}px)`;
+                    }
+                };
 
-            document.getElementById('aiInterrogateSummaryBar').innerHTML = `
-                <p class="font-bold text-forest-950">${escapeHtml(reasonText)}</p>
-                <p class="text-[11px] text-forest-800">本週生活費剩餘：<strong>${fmtTWD(weeklyRemain)}</strong>・累計可用自由金：<strong>${fmtTWD(fc.available)}</strong></p>
-            `;
+                const onEnd = () => {
+                    if (!dragging) return;
+                    dragging = false;
+                    card.style.transition = 'transform 0.22s ease-out';
+                    if (currentDx <= -85) {
+                        card.style.transform = 'translateX(-110%)';
+                        const kind = card.dataset.swipeKind;
+                        const ruleId = card.dataset.ruleId;
+                        setTimeout(() => {
+                            if (kind === 'report') {
+                                markMonthlyReportAsRead(true);
+                            } else if (kind === 'rule' && ruleId) {
+                                dismissRuleAlertForMonth(ruleId);
+                            }
+                        }, 180);
+                    } else {
+                        card.style.transform = 'translateX(0px)';
+                    }
+                };
 
-            const forceBtn = document.getElementById('aiInterrogateForceSaveBtn');
-            if (forceBtn) forceBtn.classList.toggle('hidden', !fromOverspend);
+                card.addEventListener('touchstart', e => {
+                    if (e.touches && e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: true });
+                card.addEventListener('touchmove', e => {
+                    if (e.touches && e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY, e);
+                }, { passive: false });
+                card.addEventListener('touchend', onEnd);
+                card.addEventListener('touchcancel', onEnd);
 
-            const actionWrap = document.getElementById('aiInterrogateActionWrapper');
-            const annualSwitchWrap = document.getElementById('aiInterrogateAnnualSwitchWrapper');
-            if (actionWrap && annualSwitchWrap) {
-                if (draft.type === 'living' || draft.type === 'other') {
-                    actionWrap.classList.remove('hidden');
-                    annualSwitchWrap.classList.remove('hidden');
-                } else {
-                    annualSwitchWrap.classList.add('hidden');
-                }
-            }
-
-            interrogateMessages = [
-                {
-                    role: 'ai',
-                    text: fromOverspend
-                        ? `先別急著硬扣！${reasonText} 這筆「${draft.title || '消費'}」是臨時聚餐犒賞（改用自由金）、旅遊大支出（改用年支專戶），還是日常必要開銷呢？跟我說說看，我幫你算最穩的處理方式！`
-                        : `嗨！我們一起來看看這筆 ${fmtTWD(draft.amount)} 的「${draft.title}」。你想了解它對本週生活費或自由金的影響，還是要我幫你建議最合適的歸類方式？`
-                }
-            ];
-            renderInterrogateChatHistory();
-            openModal('aiSpendInterrogationModal');
-        }
-
-        function renderInterrogateChatHistory() {
-            const box = document.getElementById('aiInterrogateChatHistory');
-            if (!box) return;
-            box.innerHTML = interrogateMessages.map(m => {
-                if (m.role === 'user') {
-                    return `
-                        <div class="flex justify-end">
-                            <div class="bg-forest-950 text-linen-50 rounded-2xl rounded-br-xs px-3.5 py-2.5 text-xs max-w-[85%] leading-relaxed">${escapeHtml(m.text)}</div>
-                        </div>
-                    `;
-                }
-                return `
-                    <div class="flex justify-start">
-                        <div class="bg-linen-100 border border-linen-300 text-forest-950 rounded-2xl rounded-bl-xs px-3.5 py-2.5 text-xs max-w-[90%] leading-relaxed">${escapeHtml(m.text)}</div>
-                    </div>
-                `;
-            }).join('');
-            box.scrollTop = box.scrollHeight;
-        }
-
-        function sendQuickInterrogateReply(text) {
-            const input = document.getElementById('aiInterrogateInput');
-            if (input) input.value = text;
-            submitInterrogateChat(new Event('submit'));
-        }
-
-        async function submitInterrogateChat(e) {
-            if (e) e.preventDefault();
-            const input = document.getElementById('aiInterrogateInput');
-            const userText = (input?.value || '').trim();
-            if (!userText) return;
-            input.value = '';
-
-            interrogateMessages.push({ role: 'user', text: userText });
-            renderInterrogateChatHistory();
-
-            const apiKey = getGeminiApiKey();
-            const draft = pendingTxDraft || { title: '消費', amount: 0, type: 'living' };
-            const fc = computeCumulativeFreeCash();
-
-            if (!apiKey) {
-                let reply = '';
-                if (userText.includes('2個月') || userText.includes('雙月')) {
-                    reply = `原來是雙月帳單！建議你到「預算分配 → 固定支出」把這筆改為「雙數月一次」或「單數月一次」，這樣以後只有該繳費的月份才會計入預算，就不會誤判超支囉！`;
-                } else if (userText.includes('代墊')) {
-                    reply = `既然是代墊之後會拿回來，建議先記在「自由金支出」並註明「代墊」，等對方轉帳還你時再記一筆收入沖銷，就不會影響你這週的生活費節奏！`;
-                } else {
-                    reply = `收到！這筆 ${fmtTWD(draft.amount)} 如果改由「自由金支出」承擔，你目前的累計自由金還有 ${fmtTWD(fc.available)}，完全不會壓縮到這週剩下的日常餐飲費喔！`;
-                }
-                interrogateMessages.push({ role: 'ai', text: reply });
-                renderInterrogateChatHistory();
-                return;
-            }
-
-            const sendBtn = document.getElementById('aiInterrogateSendBtn');
-            if (sendBtn) {
-                sendBtn.disabled = true;
-                sendBtn.textContent = '思考中...';
-            }
-
-            try {
-                const systemPrompt = `你是「Kの記帳」的專屬個人理財分身，語氣溫暖、務實、像貼心的財務夥伴。使用繁體中文回答，控制在 120 字以內。目前使用者正在評估一筆「${draft.title}」金額 ${fmtTWD(draft.amount)}（原分類：${draft.type}），累計可用自由金為 ${fmtTWD(fc.available)}。`;
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-                const res = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: userText }] }],
-                        systemInstruction: { parts: [{ text: systemPrompt }] }
-                    })
+                // 同步支援電腦滑鼠按住往左拖曳
+                card.addEventListener('mousedown', e => {
+                    if (e.target.closest('button')) return;
+                    onStart(e.clientX, e.clientY);
+                    const handleMouseMove = mv => onMove(mv.clientX, mv.clientY, mv);
+                    const handleMouseUp = () => {
+                        window.removeEventListener('mousemove', handleMouseMove);
+                        window.removeEventListener('mouseup', handleMouseUp);
+                        onEnd();
+                    };
+                    window.addEventListener('mousemove', handleMouseMove);
+                    window.addEventListener('mouseup', handleMouseUp);
                 });
-                const data = await res.json();
-                const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '建議可改記在自由金支出，維持本週生活費節奏！';
-                interrogateMessages.push({ role: 'ai', text: aiText });
-            } catch (err) {
-                interrogateMessages.push({ role: 'ai', text: '（暫時無法連線至 Gemini，離線建議：若非日常餐飲，可改記在自由金或年支專戶來平衡本週預算。）' });
-            } finally {
-                if (sendBtn) {
-                    sendBtn.disabled = false;
-                    sendBtn.textContent = '討論';
-                }
-                renderInterrogateChatHistory();
-            }
-        }
-
-        function convertDraftToAnnualAndSave() {
-            if (!pendingTxDraft) return;
-            const annualAccId = appData.annualAccountIds?.[0] || pendingTxDraft.accountId;
-            commitTransactionDraft({
-                ...pendingTxDraft,
-                type: 'annual',
-                accountId: annualAccId
             });
         }
 
