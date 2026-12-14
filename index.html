@@ -1360,6 +1360,7 @@
         const GEMINI_API_KEY_STORAGE = 'senhuo_gemini_api_key';
         const APP_LOCK_PIN_KEY = 'senhuo_app_lock_pin';
         const APP_LOCK_BIO_KEY = 'senhuo_app_lock_bio_id';
+        const DISMISSED_MONTHLY_REPORT_KEY = 'senhuo_dismissed_monthly_report_ym';
 
         const defaultData = {
             lastUpdated: Date.now(),
@@ -1708,11 +1709,15 @@
                     const localTime = Number(appData.lastUpdated || 0);
                     const remoteTime = Number(remoteData.lastUpdated || 0);
                     if (showNotification || remoteTime > localTime) {
+                        const localDismissedYM = localStorage.getItem(DISMISSED_MONTHLY_REPORT_KEY) || '';
                         appData = {
                             ...JSON.parse(JSON.stringify(defaultData)),
                             ...remoteData,
                             rates: { ...defaultData.rates, ...(remoteData.rates || {}) }
                         };
+                        if (localDismissedYM && localDismissedYM > (appData.lastReviewedReportMonth || '')) {
+                            appData.lastReviewedReportMonth = localDismissedYM;
+                        }
                         localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
                         renderAll();
                         updateCloudSyncUI(`已同步最新資料（${new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}）`);
@@ -2426,6 +2431,11 @@
             return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
         }
 
+        function isMonthlyReportDismissedFor(ymStr) {
+            const localDismissed = localStorage.getItem(DISMISSED_MONTHLY_REPORT_KEY) || '';
+            return appData.lastReviewedReportMonth === ymStr || localDismissed === ymStr;
+        }
+
         function renderTopAlerts() {
             const alerts = [];
             const now = new Date();
@@ -2434,24 +2444,29 @@
             const todayDate = now.getDate();
 
             const prevYM = getPrevYearMonthStr();
-            if (appData.lastReviewedReportMonth !== prevYM) {
+            if (!isMonthlyReportDismissedFor(prevYM)) {
                 alerts.push({
-                    text: `${prevYM} 收支月結 AI 分析報告已產生，點擊前往查看上月結算建議`,
+                    text: `${prevYM} 收支月結 AI 分析報告已產生`,
+                    secondaryLabel: '已提醒',
+                    secondaryOnclick: `markMonthlyReportAsRead()`,
                     actionLabel: '查看月報',
                     onclick: `viewAndAcknowledgeMonthlyReport()`
                 });
             }
 
             appData.rules.forEach(r => {
-                if (r.type !== 'fixed') return;
+                if (r.type !== 'fixed' && r.type !== 'transfer' && r.type !== 'income') return;
                 const dueAmt = getMonthlyRuleAmount(r, curMonthNum);
                 if (dueAmt <= 0) return;
-                const alreadyPaid = appData.transactions.some(t => t.date.startsWith(curYM) && (t.ruleId === r.id || t.title === r.title));
-                if (!alreadyPaid && Math.abs(r.day - todayDate) <= 5) {
+                const alreadyDone = appData.transactions.some(t => t.date.startsWith(curYM) && (t.ruleId === r.id || t.title === r.title));
+                if (!alreadyDone && Math.abs(r.day - todayDate) <= 5) {
+                    const kindLabel = r.type === 'transfer' ? '固定轉帳' : (r.type === 'income' ? '固定收入' : '固定支出');
+                    const toAcc = r.toAccountId ? appData.accounts.find(a => a.id === r.toAccountId) : null;
+                    const targetHint = (r.type === 'transfer' && toAcc) ? ` → ${toAcc.name}` : '';
                     alerts.push({
-                        text: `本月固定支出「${r.title}」（${formatTWD(dueAmt)}・每月 ${r.day} 號）尚未入帳`,
-                        actionLabel: '一鍵入帳',
-                        onclick: `quickRecordRule('${r.id}')`
+                        text: `本月${kindLabel}「${r.title}${targetHint}」（${formatTWD(dueAmt)}・每月 ${r.day} 號）尚未完成`,
+                        actionLabel: '記帳',
+                        onclick: `openConfirmRuleTxModal('${r.id}')`
                     });
                 }
             });
@@ -2464,37 +2479,47 @@
                 container.classList.remove('hidden');
                 list.innerHTML = alerts.map(a => `
                     <div class="bg-linen-50/90 rounded-xl px-3 py-2 border border-amber-500/30 flex items-center justify-between gap-2 text-xs">
-                        <span class="text-forest-950 font-medium">${a.text}</span>
-                        <button type="button" onclick="${a.onclick}" class="px-2.5 py-1 rounded-lg bg-forest-950 text-linen-50 font-semibold shrink-0">${a.actionLabel}</button>
+                        <span class="text-forest-950 font-medium min-w-0 flex-1">${a.text}</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${a.secondaryLabel ? `<button type="button" onclick="${a.secondaryOnclick}" class="px-2.5 py-1 rounded-lg bg-linen-200 hover:bg-linen-300 text-forest-900 font-semibold transition">${a.secondaryLabel}</button>` : ''}
+                            <button type="button" onclick="${a.onclick}" class="px-2.5 py-1 rounded-lg bg-forest-950 hover:bg-forest-800 text-linen-50 font-semibold transition">${a.actionLabel}</button>
+                        </div>
                     </div>
                 `).join('');
             }
         }
 
-        function quickRecordRule(ruleId) {
+        function openConfirmRuleTxModal(ruleId) {
             const r = appData.rules.find(x => x.id === ruleId);
             if (!r) return;
             const curMonthNum = new Date().getMonth() + 1;
             const amt = getMonthlyRuleAmount(r, curMonthNum);
-            appData.transactions.unshift({
-                id: 'tx-' + Date.now(),
-                type: r.type,
-                title: r.title,
-                amount: amt,
-                date: getTodayStr(),
-                accountId: r.accountId,
-                toAccountId: r.toAccountId || '',
-                ruleId: r.id
-            });
-            applyTransactionBalanceEffect(r.type, amt, r.accountId, r.toAccountId, 1);
-            saveData();
-            renderAll();
-            showToast(`已一鍵入帳「${r.title}」${formatTWD(amt)}`);
+
+            populateAccountSelects();
+            document.getElementById('quickTxModalTitle').textContent = '確認並完成待辦記帳';
+            document.getElementById('txEditId').value = '';
+            document.getElementById('txRuleIdInput').value = r.id;
+            document.getElementById('txTypeInput').value = r.type;
+            onTxTypeChange();
+
+            document.getElementById('txAmountInput').value = amt;
+            document.getElementById('txDateInput').value = getTodayStr();
+            document.getElementById('txTitleInput').value = r.title;
+            if (r.accountId) document.getElementById('txAccountInput').value = r.accountId;
+            if (r.type === 'transfer' && r.toAccountId) {
+                document.getElementById('txToAccountInput').value = r.toAccountId;
+            }
+            if (r.type === 'fixed') {
+                const presetSel = document.getElementById('txFixedPresetSelect');
+                if (presetSel) presetSel.value = r.id;
+            }
+            document.getElementById('quickCalcPanel').classList.add('hidden');
+            openModal('quickTxModal');
         }
 
         function renderMonthlyReviewReport() {
             const prevYM = getPrevYearMonthStr();
-            const isRead = appData.lastReviewedReportMonth === prevYM;
+            const isRead = isMonthlyReportDismissedFor(prevYM);
             document.getElementById('monthlyReviewTitle').textContent = `${prevYM} 收支月結 AI 建議報告`;
             const badge = document.getElementById('monthlyReviewBadge');
             badge.textContent = isRead ? '已閱讀' : '待閱讀';
@@ -2542,7 +2567,9 @@
         }
 
         function viewAndAcknowledgeMonthlyReport() {
-            appData.lastReviewedReportMonth = getPrevYearMonthStr();
+            const prevYM = getPrevYearMonthStr();
+            appData.lastReviewedReportMonth = prevYM;
+            localStorage.setItem(DISMISSED_MONTHLY_REPORT_KEY, prevYM);
             saveData();
             renderOverview();
             lucide.createIcons();
@@ -2551,11 +2578,13 @@
         }
 
         function markMonthlyReportAsRead() {
-            appData.lastReviewedReportMonth = getPrevYearMonthStr();
+            const prevYM = getPrevYearMonthStr();
+            appData.lastReviewedReportMonth = prevYM;
+            localStorage.setItem(DISMISSED_MONTHLY_REPORT_KEY, prevYM);
             saveData();
             renderOverview();
             lucide.createIcons();
-            showToast('已標記為已讀並收起上方提醒');
+            showToast('已標記為已提醒，本月不會再重複顯示');
         }
 
         // ==================== 6. 資產與帳戶分頁 ====================
