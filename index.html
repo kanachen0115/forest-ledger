@@ -94,6 +94,59 @@
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-forest-950 selection:text-linen-50">
 
+    <!-- 安全鎖屏遮罩（開啟密碼鎖時自動覆蓋全螢幕） -->
+    <div id="appLockScreen" class="fixed inset-0 z-[100] hidden bg-[#0B1F16] text-linen-50 flex flex-col items-center justify-center p-6 select-none">
+        <div class="w-full max-w-xs flex flex-col items-center space-y-6">
+            <!-- 深綠底金色 K 字徽章 -->
+            <div class="w-16 h-16 rounded-3xl bg-[#0F2A1D] flex items-center justify-center shadow-xl border border-[#E6B85C]/50">
+                <svg viewBox="0 0 64 64" class="w-14 h-14" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="lockLogoGoldGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+                            <stop offset="0%" stop-color="#FFF2C6"/>
+                            <stop offset="45%" stop-color="#E6B85C"/>
+                            <stop offset="100%" stop-color="#B57B1C"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="url(#lockLogoGoldGrad)" stroke-width="1" stroke-opacity="0.35"/>
+                    <text x="32" y="44" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="700" fill="url(#lockLogoGoldGrad)">K</text>
+                </svg>
+            </div>
+
+            <div class="text-center space-y-1">
+                <h2 class="font-serif text-xl font-bold tracking-wider text-amber-400">Kの記帳・隱私保護</h2>
+                <p id="lockScreenHint" class="text-xs text-linen-300/80">請輸入 4 位數密碼解鎖帳本</p>
+            </div>
+
+            <!-- 4 個密碼圓點指示器 -->
+            <div id="lockPinDots" class="flex items-center justify-center gap-4 py-1">
+                <span class="w-3.5 h-3.5 rounded-full border-2 border-amber-400/70 transition-all"></span>
+                <span class="w-3.5 h-3.5 rounded-full border-2 border-amber-400/70 transition-all"></span>
+                <span class="w-3.5 h-3.5 rounded-full border-2 border-amber-400/70 transition-all"></span>
+                <span class="w-3.5 h-3.5 rounded-full border-2 border-amber-400/70 transition-all"></span>
+            </div>
+
+            <!-- 數字鍵盤 -->
+            <div class="grid grid-cols-3 gap-3.5 w-full pt-1">
+                <button type="button" onclick="pressLockDigit('1')" class="h-14 rounded-2xl bg-forest-900/90 hover:bg-forest-800 active:scale-95 border border-forest-800 text-xl font-bold text-linen-50 transition">1</button>
+                <button type="button" onclick="pressLockDigit('2')" class="h-14 rounded-2xl bg-forest-900/90 hover:bg-forest-800 active:scale-95 border border-forest-800 text-xl font-bold text-linen-50 transition">2</button>
+                <button type="button" onclick="pressLockDigit('3')" class="h-14 rounded-2xl bg-forest-900/90 hover:bg-forest-800 active:scale-95 border border-forest-800 text-xl font-bold text-linen-50 transition">3</button>
+                <button type="button" onclick="pressLockDigit('4')" class="h-14 rounded-2xl bg-forest-900/90 hover:bg-forest-800 active:scale-95 border border-forest-800 text-xl font-bold text-linen-50 transition">4</button>
+                <button type="button" onclick="pressLockDigit('5')" class="h-14 rounded-2xl bg-forest-900/90 hover:bg-forest-800 active:scale-95 border border-forest-800 text-xl font-bold text-linen-50 transition">5</button>
+                <button type="button" onclick="pressLockDigit('6')" class="h-14 rounded-2xl bg-forest-900/90 hover:bg-forest-800 active:scale-95 border border-forest-800 text-xl font-bold text-linen-50 transition">6</button>
+                <button type="button" onclick="pressLockDigit('7')" class="h-14 rounded-2xl bg-forest-900/90 hover:bg-forest-800 active:scale-95 border border-forest-800 text-xl font-bold text-linen-50 transition">7</button>
+                <button type="button" onclick="pressLockDigit('8')" class="h-14 rounded-2xl bg-forest-900/90 hover:bg-forest-800 active:scale-95 border border-forest-800 text-xl font-bold text-linen-50 transition">8</button>
+                <button type="button" onclick="pressLockDigit('9')" class="h-14 rounded-2xl bg-forest-900/90 hover:bg-forest-800 active:scale-95 border border-forest-800 text-xl font-bold text-linen-50 transition">9</button>
+                <button type="button" id="lockBiometricBtn" onclick="triggerBiometricUnlock()" class="h-14 rounded-2xl bg-forest-900/60 hover:bg-forest-800 active:scale-95 border border-forest-800/80 text-amber-400 flex items-center justify-center transition" title="Face ID / 指紋解鎖">
+                    <i data-lucide="scan-face" class="w-6 h-6"></i>
+                </button>
+                <button type="button" onclick="pressLockDigit('0')" class="h-14 rounded-2xl bg-forest-900/90 hover:bg-forest-800 active:scale-95 border border-forest-800 text-xl font-bold text-linen-50 transition">0</button>
+                <button type="button" onclick="backspaceLockDigit()" class="h-14 rounded-2xl bg-forest-900/60 hover:bg-forest-800 active:scale-95 border border-forest-800/80 text-linen-300 flex items-center justify-center transition" title="退格">
+                    <i data-lucide="delete" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- 提示吐司 -->
     <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-forest-950 text-linen-50 px-4 py-2.5 rounded-2xl shadow-lg border border-forest-800 text-xs font-medium flex items-center gap-2 max-w-[90vw]">
         <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400 shrink-0"></i>
@@ -125,6 +178,9 @@
             </div>
 
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button type="button" id="headerLockNowBtn" onclick="lockAppImmediately()" class="hidden p-2.5 rounded-xl bg-linen-100 hover:bg-linen-200 border border-linen-300 text-forest-900 transition" title="立即上鎖">
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                </button>
                 <button type="button" id="refreshBtn" onclick="refreshAllRatesAndPrices(true)" class="p-2.5 rounded-xl bg-linen-100 hover:bg-linen-200 border border-linen-300 text-forest-900 transition" title="同步匯率與投資現價">
                     <i data-lucide="refresh-cw" id="refreshIcon" class="w-4 h-4"></i>
                 </button>
@@ -635,6 +691,30 @@
 
         <!-- ==================== 分頁 5：設定 ==================== -->
         <section id="view-settings" class="hidden space-y-4 sm:space-y-5">
+            <!-- 隱私安全密碼鎖（4 位數 PIN 碼 + 生物辨識） -->
+            <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="font-serif text-base font-bold text-forest-950 flex items-center gap-1.5">
+                        <i data-lucide="shield-lock" class="w-4 h-4 text-forest-800"></i>
+                        <span>App 隱私密碼鎖</span>
+                    </h2>
+                    <span id="appLockStatusBadge" class="text-xs font-bold text-forest-700">未啟用</span>
+                </div>
+                <p class="text-xs text-forest-700 leading-relaxed">開啟後，每次打開「Kの記帳」或從背景切換回來時，都需要輸入 <strong>4 位數 PIN 碼</strong>（或使用手機 Face ID / 指紋）才能查看資產與明細。</p>
+                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button type="button" id="btnToggleAppLock" onclick="openPinSetupModal()" class="px-3.5 py-2 rounded-xl bg-forest-950 hover:bg-forest-800 text-linen-50 text-xs font-bold transition">
+                        設定並開啟密碼鎖
+                    </button>
+                    <button type="button" id="btnDisableAppLock" onclick="disableAppLock()" class="hidden px-3.5 py-2 rounded-xl bg-terracotta-500/15 hover:bg-terracotta-500/25 text-terracotta-600 text-xs font-bold transition">
+                        關閉密碼鎖
+                    </button>
+                    <button type="button" id="btnSetupBiometric" onclick="registerBiometricCredential()" class="hidden px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-600 text-xs font-bold flex items-center gap-1 transition">
+                        <i data-lucide="scan-face" class="w-3.5 h-3.5"></i>
+                        <span id="biometricSetupLabel">啟用 Face ID / 指紋解鎖</span>
+                    </button>
+                </div>
+            </div>
+
             <!-- 多幣別即時匯率 -->
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
                 <div class="flex items-center justify-between gap-2">
@@ -1246,12 +1326,40 @@
         </div>
     </div>
 
+    <!-- ==================== 彈窗 10：設定 4 位數隱私 PIN 碼 ==================== -->
+    <div id="pinSetupModal" class="fixed inset-0 z-50 hidden bg-forest-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-linen-50 w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-linen-300 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-serif text-lg font-bold text-forest-950">設定 4 位數密碼鎖</h3>
+                <button type="button" onclick="closeModal('pinSetupModal')" class="p-2 rounded-xl hover:bg-linen-200 text-forest-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="savePinSetup(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-forest-800 mb-1">請輸入新的 4 位數數字密碼</label>
+                    <input type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" id="newPinInput" required placeholder="例如：0115" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-center text-lg tracking-[0.5em] font-bold text-forest-950">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-forest-800 mb-1">再次確認 4 位數密碼</label>
+                    <input type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" id="confirmPinInput" required placeholder="再輸入一次相同密碼" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-center text-lg tracking-[0.5em] font-bold text-forest-950">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('pinSetupModal')" class="py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
+                    <button type="submit" class="py-2.5 rounded-xl bg-forest-950 hover:bg-forest-800 text-linen-50 text-sm font-bold">啟用密碼鎖</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         // ==================== 1. 狀態與初始資料結構 ====================
         const STORAGE_KEY = 'senhuo_ledger_v1_data';
         const CLOUD_SYNC_ID_KEY = 'senhuo_cloud_sync_id';
         const CLOUD_GITHUB_TOKEN_KEY = 'senhuo_github_token';
         const GEMINI_API_KEY_STORAGE = 'senhuo_gemini_api_key';
+        const APP_LOCK_PIN_KEY = 'senhuo_app_lock_pin';
+        const APP_LOCK_BIO_KEY = 'senhuo_app_lock_bio_id';
 
         const defaultData = {
             lastUpdated: Date.now(),
@@ -1261,10 +1369,9 @@
             emergencyAccountIds: ['acc-lb-emg'],
             annualTarget: 157000,
             annualAccountIds: ['acc-fubon-ann'],
+            freeCashAccountIds: [],
             freeCashStartMonth: '2026-01',
             freeCashInitialBalance: 0,
-            freeCashAccountIds: [],
-            dismissedRolloverMonth: '',
             lastReviewedReportMonth: '',
             rates: {
                 TWD: 1,
@@ -1275,11 +1382,11 @@
                 updatedAt: ''
             },
             accounts: [
-                { id: 'acc-cash', name: '現金錢包', category: 'liquid', currency: 'TWD', balance: 4500, note: '日常隨身現金', holdings: [] },
-                { id: 'acc-fubon-main', name: '富邦活存帳戶', category: 'liquid', currency: 'TWD', balance: 42000, note: '薪轉與日常扣款帳戶', holdings: [] },
-                { id: 'acc-fubon-ann', name: '富邦年支專戶', category: 'savings', currency: 'TWD', balance: 52000, note: '每年固定大支出專戶', holdings: [] },
-                { id: 'acc-lb-emg', name: 'Line bank 緊急預備金', category: 'savings', currency: 'TWD', balance: 185000, note: '第一關 22 萬・第二關 30 萬', holdings: [] },
-                { id: 'acc-ft', name: 'Firstrade 美股帳戶', category: 'investment', currency: 'USD', balance: 120, note: '海外 ETF 投資', holdings: [
+                { id: 'acc-cash', name: '隨身錢包現金', category: 'liquid', currency: 'TWD', balance: 3500, note: '日常零用現金', holdings: [] },
+                { id: 'acc-fubon-main', name: '富邦薪轉活存', category: 'liquid', currency: 'TWD', balance: 42000, note: '薪資入帳與日常扣款', holdings: [] },
+                { id: 'acc-lb-emg', name: 'Line bank 緊急預備金', category: 'savings', currency: 'TWD', balance: 185000, note: '緊急預備金專戶', holdings: [] },
+                { id: 'acc-fubon-ann', name: '富邦年支專戶', category: 'savings', currency: 'TWD', balance: 68000, note: '保險稅金與旅遊預提', holdings: [] },
+                { id: 'acc-firstrade', name: 'Firstrade 美股', category: 'investment', currency: 'USD', balance: 320, note: '海外指數投資', holdings: [
                     { id: 'h-voo', market: 'US', symbol: 'VOO', shares: 10, price: 515 }
                 ]},
                 { id: 'acc-fubon-sec', name: '富邦證券', category: 'investment', currency: 'TWD', balance: 8500, note: '台股與定期定額', holdings: [
@@ -1354,7 +1461,6 @@
 
         function setupPwaAppManifest() {
             try {
-                // 同時動態產生高解析 PNG 備援給舊版 iOS Safari 讀取
                 const canvas = document.createElement('canvas');
                 canvas.width = 512;
                 canvas.height = 512;
@@ -1392,7 +1498,6 @@
                 const appleIcon = document.getElementById('staticAppleIcon');
                 if (appleIcon) appleIcon.href = iconDataUrl;
 
-                // 註冊輕量級 Service Worker 讓 Android Chrome 啟用原生 App 安裝
                 if ('serviceWorker' in navigator && location.protocol === 'https:') {
                     const swCode = "self.addEventListener('fetch', function(e) {});";
                     const swBlob = new Blob([swCode], { type: 'application/javascript' });
@@ -1753,38 +1858,231 @@
             if (tabName === 'settings') {
                 updateCloudSyncUI();
                 updateGeminiKeyUI();
+                updateAppLockSettingsUI();
             }
             lucide.createIcons();
         }
 
-        // ==================== 2. 即時匯率與投資價格更新 ====================
-        async function fetchWithTimeout(url, timeoutMs = 5000) {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), timeoutMs);
+        // ==================== App 隱私密碼鎖（4 位數 PIN 碼 + 生物辨識） ====================
+        let currentLockInput = '';
+        let isAppCurrentlyLocked = false;
+
+        function getSavedAppPin() {
+            return (localStorage.getItem(APP_LOCK_PIN_KEY) || '').trim();
+        }
+
+        function updateAppLockSettingsUI() {
+            const pin = getSavedAppPin();
+            const bioId = localStorage.getItem(APP_LOCK_BIO_KEY);
+            const badge = document.getElementById('appLockStatusBadge');
+            const toggleBtn = document.getElementById('btnToggleAppLock');
+            const disableBtn = document.getElementById('btnDisableAppLock');
+            const bioBtn = document.getElementById('btnSetupBiometric');
+            const bioLabel = document.getElementById('biometricSetupLabel');
+            const headerLockBtn = document.getElementById('headerLockNowBtn');
+
+            if (badge) {
+                badge.textContent = pin ? (bioId ? '已開啟（PIN 碼 + Face ID/指紋）' : '已開啟（4 位數 PIN 碼）') : '未啟用';
+                badge.className = pin ? 'text-xs font-bold text-emerald-700' : 'text-xs font-bold text-forest-700';
+            }
+            if (toggleBtn) toggleBtn.textContent = pin ? '更改 4 位數密碼' : '設定並開啟密碼鎖';
+            if (disableBtn) disableBtn.classList.toggle('hidden', !pin);
+            if (bioBtn) bioBtn.classList.toggle('hidden', !pin || !window.PublicKeyCredential);
+            if (bioLabel) bioLabel.textContent = bioId ? '重新綁定 Face ID / 指紋' : '啟用 Face ID / 指紋解鎖';
+            if (headerLockBtn) headerLockBtn.classList.toggle('hidden', !pin);
+        }
+
+        function openPinSetupModal() {
+            document.getElementById('newPinInput').value = '';
+            document.getElementById('confirmPinInput').value = '';
+            openModal('pinSetupModal');
+        }
+
+        function savePinSetup(e) {
+            e.preventDefault();
+            const p1 = document.getElementById('newPinInput').value.trim();
+            const p2 = document.getElementById('confirmPinInput').value.trim();
+            if (!/^\d{4}$/.test(p1)) {
+                showToast('請輸入 4 位純數字密碼');
+                return;
+            }
+            if (p1 !== p2) {
+                showToast('兩次輸入的密碼不一致，請重新確認');
+                return;
+            }
+            localStorage.setItem(APP_LOCK_PIN_KEY, p1);
+            closeModal('pinSetupModal');
+            updateAppLockSettingsUI();
+            showToast('已成功啟用 Kの記帳 隱私密碼鎖！');
+        }
+
+        function disableAppLock() {
+            localStorage.removeItem(APP_LOCK_PIN_KEY);
+            localStorage.removeItem(APP_LOCK_BIO_KEY);
+            updateAppLockSettingsUI();
+            showToast('已關閉 App 隱私密碼鎖');
+        }
+
+        function lockAppImmediately(autoTriggerBio = false) {
+            const pin = getSavedAppPin();
+            if (!pin) return;
+            isAppCurrentlyLocked = true;
+            currentLockInput = '';
+            updateLockDotsUI();
+            document.getElementById('lockScreenHint').textContent = '請輸入 4 位數密碼解鎖帳本';
+            document.getElementById('lockScreenHint').className = 'text-xs text-linen-300/80';
+            const bioBtn = document.getElementById('lockBiometricBtn');
+            if (bioBtn) {
+                bioBtn.classList.toggle('opacity-30', !localStorage.getItem(APP_LOCK_BIO_KEY));
+            }
+            document.getElementById('appLockScreen').classList.remove('hidden');
+            lucide.createIcons();
+            if (autoTriggerBio && localStorage.getItem(APP_LOCK_BIO_KEY)) {
+                setTimeout(() => triggerBiometricUnlock(), 250);
+            }
+        }
+
+        function updateLockDotsUI() {
+            const dots = document.querySelectorAll('#lockPinDots span');
+            dots.forEach((dot, idx) => {
+                if (idx < currentLockInput.length) {
+                    dot.className = 'w-3.5 h-3.5 rounded-full bg-amber-400 border-2 border-amber-400 scale-110 transition-all';
+                } else {
+                    dot.className = 'w-3.5 h-3.5 rounded-full border-2 border-amber-400/70 transition-all';
+                }
+            });
+        }
+
+        function pressLockDigit(d) {
+            if (currentLockInput.length >= 4) return;
+            currentLockInput += d;
+            updateLockDotsUI();
+            if (currentLockInput.length === 4) {
+                const savedPin = getSavedAppPin();
+                if (currentLockInput === savedPin) {
+                    isAppCurrentlyLocked = false;
+                    currentLockInput = '';
+                    document.getElementById('appLockScreen').classList.add('hidden');
+                } else {
+                    const hint = document.getElementById('lockScreenHint');
+                    hint.textContent = '密碼錯誤，請重新輸入';
+                    hint.className = 'text-xs text-terracotta-500 font-bold';
+                    if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+                    setTimeout(() => {
+                        currentLockInput = '';
+                        updateLockDotsUI();
+                    }, 350);
+                }
+            }
+        }
+
+        function backspaceLockDigit() {
+            if (currentLockInput.length === 0) return;
+            currentLockInput = currentLockInput.slice(0, -1);
+            updateLockDotsUI();
+        }
+
+        async function registerBiometricCredential() {
+            if (!window.PublicKeyCredential) {
+                showToast('此瀏覽器不支援生物辨識，請使用 4 位數密碼');
+                return;
+            }
             try {
-                const res = await fetch(url, { signal: controller.signal });
-                return res;
-            } finally {
+                const challenge = new Uint8Array(32);
+                window.crypto.getRandomValues(challenge);
+                const userId = new Uint8Array(16);
+                window.crypto.getRandomValues(userId);
+                const cred = await navigator.credentials.create({
+                    publicKey: {
+                        challenge,
+                        rp: { name: 'Kの記帳' },
+                        user: { id: userId, name: 'k-ledger-owner', displayName: 'Kの記帳擁有者' },
+                        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+                        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+                        timeout: 60000
+                    }
+                });
+                if (cred && cred.rawId) {
+                    const b64 = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+                    localStorage.setItem(APP_LOCK_BIO_KEY, b64);
+                    updateAppLockSettingsUI();
+                    showToast('已成功啟用 Face ID / 指紋快速解鎖！');
+                }
+            } catch (e) {
+                showToast('未完成生物辨識設定，仍可使用 4 位數 PIN 碼解鎖');
+            }
+        }
+
+        async function triggerBiometricUnlock() {
+            const b64 = localStorage.getItem(APP_LOCK_BIO_KEY);
+            if (!b64 || !window.PublicKeyCredential) {
+                showToast('請先在「設定」分頁啟用 Face ID / 指紋解鎖');
+                return;
+            }
+            try {
+                const rawId = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+                const challenge = new Uint8Array(32);
+                window.crypto.getRandomValues(challenge);
+                const assertion = await navigator.credentials.get({
+                    publicKey: {
+                        challenge,
+                        allowCredentials: [{ type: 'public-key', id: rawId }],
+                        userVerification: 'required',
+                        timeout: 60000
+                    }
+                });
+                if (assertion) {
+                    isAppCurrentlyLocked = false;
+                    currentLockInput = '';
+                    document.getElementById('appLockScreen').classList.add('hidden');
+                }
+            } catch (e) {
+                // 使用者取消生物辨識時留在 PIN 碼畫面
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden' && getSavedAppPin()) {
+                window._appHiddenAt = Date.now();
+            } else if (document.visibilityState === 'visible' && getSavedAppPin()) {
+                if (!isAppCurrentlyLocked && window._appHiddenAt && (Date.now() - window._appHiddenAt > 5000)) {
+                    lockAppImmediately(false);
+                }
+            }
+        });
+
+        // ==================== 2. 線上匯率與加密貨幣行情同步 ====================
+        async function fetchWithTimeout(url, ms = 5000) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), ms);
+            try {
+                const res = await fetch(url, { signal: ctrl.signal });
                 clearTimeout(timer);
+                return res;
+            } catch (e) {
+                clearTimeout(timer);
+                return null;
             }
         }
 
         async function refreshAllRatesAndPrices(showNotification = false) {
             const btn = document.getElementById('refreshBtn');
             const getIcon = () => document.getElementById('refreshIcon');
-            if (btn) btn.disabled = true;
             if (getIcon()) getIcon().classList.add('animate-spin');
+            if (btn) btn.disabled = true;
 
             let updatedAny = false;
             try {
-                const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/TWD', 5000);
-                if (res && res.ok) {
-                    const data = await res.json();
-                    if (data && data.rates) {
-                        if (data.rates.USD) appData.rates.USD = Number((1 / data.rates.USD).toFixed(4));
-                        if (data.rates.JPY) appData.rates.JPY = Number((1 / data.rates.JPY).toFixed(4));
-                        if (data.rates.EUR) appData.rates.EUR = Number((1 / data.rates.EUR).toFixed(4));
-                        if (data.rates.CNY) appData.rates.CNY = Number((1 / data.rates.CNY).toFixed(4));
+                const fxRes = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 5000);
+                if (fxRes && fxRes.ok) {
+                    const fxData = await fxRes.json();
+                    const r = fxData && fxData.rates;
+                    if (r && r.TWD) {
+                        const twdPerUsd = Number(r.TWD);
+                        appData.rates.USD = Number(twdPerUsd.toFixed(4));
+                        if (r.JPY) appData.rates.JPY = Number((twdPerUsd / Number(r.JPY)).toFixed(4));
+                        if (r.EUR) appData.rates.EUR = Number((twdPerUsd / Number(r.EUR)).toFixed(4));
+                        if (r.CNY) appData.rates.CNY = Number((twdPerUsd / Number(r.CNY)).toFixed(4));
                         updatedAny = true;
                     }
                 }
@@ -2276,11 +2574,11 @@
                 return `
                     <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
                         <div class="flex items-center justify-between gap-2">
-                            <h3 class="font-serif text-base font-bold text-forest-950 flex items-center gap-2">
-                                <i data-lucide="${g.icon}" class="w-4 h-4 text-forest-800"></i>
-                                <span>${g.title}</span>
+                            <h3 class="font-serif text-sm sm:text-base font-bold text-forest-950 flex items-center gap-1.5 min-w-0">
+                                <i data-lucide="${g.icon}" class="w-4 h-4 text-forest-800 shrink-0"></i>
+                                <span class="truncate">${g.title}</span>
                             </h3>
-                            <span class="text-sm font-bold ${g.key === 'liability' ? 'text-terracotta-600' : 'text-forest-950'} tabular-nums">${g.key === 'liability' ? '-' : ''}${formatTWD(subtotal)}</span>
+                            <span class="text-xs sm:text-sm font-bold ${g.key === 'liability' ? 'text-terracotta-600' : 'text-forest-950'} tabular-nums whitespace-nowrap shrink-0">${g.key === 'liability' ? '-' : ''}${formatTWD(subtotal)}</span>
                         </div>
                         <div class="space-y-2.5 account-sortable-list" data-category="${g.key}">
                             ${list.length === 0 ? '<p class="text-xs text-forest-700 py-2">尚無此分類帳戶</p>' : list.map(acc => renderAccountCard(acc)).join('')}
@@ -2295,9 +2593,11 @@
         function renderAccountCard(acc) {
             const twdVal = getAccountTWDValue(acc);
             const isForeign = acc.currency !== 'TWD';
+            const cleanName = (acc.name || '').trim();
+            const firstGrapheme = Array.from(cleanName)[0] || '帳';
             const logoHtml = acc.logoUrl
-                ? `<img src="${acc.logoUrl}" alt="${acc.name}" class="w-10 h-10 rounded-xl object-cover border border-linen-300 shrink-0 pointer-events-none">`
-                : `<div class="w-10 h-10 rounded-xl bg-forest-950 text-amber-400 font-serif font-bold text-sm flex items-center justify-center shrink-0 pointer-events-none">${acc.name.slice(0, 1)}</div>`;
+                ? `<img src="${acc.logoUrl}" alt="${acc.name}" class="w-9 h-9 rounded-xl object-cover border border-linen-300 shrink-0 pointer-events-none">`
+                : `<div class="w-9 h-9 rounded-xl bg-forest-950 text-amber-400 font-serif font-bold text-sm flex items-center justify-center shrink-0 pointer-events-none">${firstGrapheme}</div>`;
 
             let holdingsHtml = '';
             if (acc.category === 'investment') {
@@ -2308,12 +2608,12 @@
                     const hTwd = (Number(h.shares) || 0) * (Number(h.price) || 0) * (Number(appData.rates[hCurr]) || 1);
                     return `
                         <div class="bg-linen-100 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                            <div>
+                            <div class="min-w-0">
                                 <span class="font-bold text-forest-950">${h.symbol}</span>
                                 <span class="text-[11px] text-forest-700 ml-1.5">${h.shares} 單位 × ${hCurr} ${h.price}</span>
                             </div>
-                            <div class="flex items-center gap-1.5">
-                                <span class="font-bold text-forest-900 tabular-nums">${formatTWD(hTwd)}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="font-bold text-forest-900 tabular-nums whitespace-nowrap">${formatTWD(hTwd)}</span>
                                 <button type="button" onclick="openHoldingModal('${acc.id}', '${h.id}')" class="p-1 text-forest-700 hover:text-forest-950"><i data-lucide="pencil" class="w-3 h-3"></i></button>
                                 <button type="button" onclick="deleteHolding('${acc.id}', '${h.id}')" class="p-1 text-terracotta-600"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
                             </div>
@@ -2344,25 +2644,22 @@
             }
 
             return `
-                <div class="account-draggable-card bg-linen-50 rounded-2xl p-3.5 border border-linen-200 transition-transform duration-150 select-none" draggable="true" data-acc-id="${acc.id}" data-category="${acc.category}">
+                <div class="account-draggable-card bg-linen-50 rounded-2xl p-3 sm:p-3.5 border border-linen-200 transition-transform duration-150 select-none" draggable="true" data-acc-id="${acc.id}" data-category="${acc.category}" title="長按可上下拖曳調整位置">
                     <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <div class="acc-drag-handle p-1 -ml-1 text-forest-600/60 hover:text-forest-950 cursor-grab active:cursor-grabbing touch-none shrink-0" title="按住上下拖曳排序">
-                                <i data-lucide="grip-vertical" class="w-4 h-4 pointer-events-none"></i>
-                            </div>
+                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
                             ${logoHtml}
-                            <div class="min-w-0">
-                                <p class="font-bold text-sm text-forest-950 truncate">${acc.name}</p>
+                            <div class="min-w-0 flex-1">
+                                <p class="font-bold text-xs sm:text-sm text-forest-950 truncate">${acc.name}</p>
                                 <p class="text-[11px] text-forest-700 truncate">${acc.note || (isForeign ? `原幣現金 ${acc.currency} ${acc.balance}` : '台幣帳戶')}</p>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
+                        <div class="flex items-center gap-1 shrink-0">
                             <div class="text-right mr-0.5">
-                                <p class="font-bold text-sm sm:text-base text-forest-950 tabular-nums">${formatTWD(twdVal)}</p>
-                                ${isForeign ? `<p class="text-[10px] text-forest-700 tabular-nums">${acc.currency} ${Number(acc.balance).toLocaleString()}</p>` : ''}
+                                <p class="font-bold text-xs sm:text-sm text-forest-950 tabular-nums whitespace-nowrap">${formatTWD(twdVal)}</p>
+                                ${isForeign ? `<p class="text-[10px] text-forest-700 tabular-nums whitespace-nowrap">${acc.currency} ${Number(acc.balance).toLocaleString()}</p>` : ''}
                             </div>
-                            <button type="button" onclick="openAccountModal('${acc.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-700" title="編輯"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                            <button type="button" onclick="deleteAccount('${acc.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-terracotta-600" title="刪除"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" onclick="openAccountModal('${acc.id}')" class="p-1 rounded-lg hover:bg-linen-200 text-forest-700" title="編輯"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" onclick="deleteAccount('${acc.id}')" class="p-1 rounded-lg hover:bg-linen-200 text-terracotta-600" title="刪除"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                         </div>
                     </div>
                     ${holdingsHtml}
@@ -2389,7 +2686,6 @@
             const cards = document.querySelectorAll('.account-draggable-card');
             let draggedId = null;
 
-            // 1. 電腦版滑鼠拖曳支援
             cards.forEach(card => {
                 card.addEventListener('dragstart', e => {
                     draggedId = card.dataset.accId;
@@ -2424,7 +2720,6 @@
                     reorderAccountBeforeOrAfter(draggedId, card.dataset.accId, isAfter);
                 });
 
-                // 2. 手機觸控長按（或按住左側握把）直接拖曳支援
                 let pressTimer = null;
                 let isTouchDragging = false;
                 let touchStartY = 0;
@@ -2442,11 +2737,7 @@
                 card.addEventListener('touchstart', e => {
                     if (e.target.closest('button')) return;
                     const touch = e.touches[0];
-                    if (e.target.closest('.acc-drag-handle')) {
-                        startTouchDrag(touch.clientY);
-                    } else {
-                        pressTimer = setTimeout(() => startTouchDrag(touch.clientY), 260);
-                    }
+                    pressTimer = setTimeout(() => startTouchDrag(touch.clientY), 250);
                 }, { passive: true });
 
                 card.addEventListener('touchmove', e => {
@@ -2517,12 +2808,12 @@
             document.getElementById('weeklyBudgetSubtitle').textContent = `每星期 ${Number(appData.weeklyBudget).toLocaleString()}（每月預留5週共 ${formatTWD(plan.livingBudget)}）`;
 
             const buckets = [
-                { label: '1. 生活支出（5週）', amount: plan.livingBudget, color: '#2E6F4E' },
-                { label: '2. 每月固定支出', amount: plan.fixedExp, color: '#C85A44' },
-                { label: '3. 年度大支出預提', amount: plan.annualTransfer, color: '#1B4332' },
-                { label: '4. 緊急預備金儲蓄', amount: plan.savingsTransfer, color: '#E6B85C' },
-                { label: '5. 定期投資資產', amount: plan.investTransfer, color: '#3B82F6' },
-                { label: '6. 可滾存自由金', amount: Math.max(0, plan.freeCash), color: '#10B981' }
+                { label: '1. 生活支出', amount: plan.livingBudget, color: '#2E6F4E' },
+                { label: '2. 固定支出', amount: plan.fixedExp, color: '#C85A44' },
+                { label: '3. 年支預存', amount: plan.annualTransfer, color: '#1B4332' },
+                { label: '4. 預備金儲蓄', amount: plan.savingsTransfer, color: '#E6B85C' },
+                { label: '5. 投資預存', amount: plan.investTransfer, color: '#3B82F6' },
+                { label: '6. 自由金', amount: Math.max(0, plan.freeCash), color: '#10B981' }
             ];
 
             document.getElementById('allocFiveBucketsLegend').innerHTML = buckets.map(b => {
@@ -2574,15 +2865,15 @@
                     const acc = appData.accounts.find(a => a.id === r.accountId);
                     const toAcc = appData.accounts.find(a => a.id === r.toAccountId);
                     return `
-                        <div class="bg-linen-50 border border-linen-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
-                            <div class="min-w-0">
+                        <div class="bg-linen-50 border border-linen-200 rounded-xl px-3 py-2.5 flex items-center justify-between gap-1.5 text-xs">
+                            <div class="min-w-0 flex-1">
                                 <p class="font-bold text-forest-950 truncate">${r.title}</p>
-                                <p class="text-[11px] text-forest-700 truncate">${cycleLabelMap[r.cycle] || '每月'} ${r.day} 號・${acc ? acc.name : ''}${toAcc ? ' → ' + toAcc.name : ''}</p>
+                                <p class="text-[11px] text-forest-700 truncate">${cycleLabelMap[r.cycle] || '每月'}${r.day}號・${acc ? acc.name : ''}${toAcc ? '→' + toAcc.name : ''}</p>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <span class="font-bold text-forest-950 tabular-nums">${formatTWD(r.amount)}</span>
-                                <button type="button" onclick="openRuleModal('${type}', '${r.id}')" class="p-1.5 text-forest-700 hover:text-forest-950"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                                <button type="button" onclick="deleteRule('${r.id}')" class="p-1.5 text-terracotta-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <span class="font-bold text-forest-950 tabular-nums whitespace-nowrap">${formatTWD(r.amount)}</span>
+                                <button type="button" onclick="openRuleModal('${type}', '${r.id}')" class="p-1 text-forest-700 hover:text-forest-950"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                <button type="button" onclick="deleteRule('${r.id}')" class="p-1 text-terracotta-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                             </div>
                         </div>
                     `;
@@ -2604,26 +2895,51 @@
             const actOther = monthTxs.filter(t => t.type === 'other').reduce((s, t) => s + Number(t.amount || 0), 0);
             const actAnnual = monthTxs.filter(t => t.type === 'annual').reduce((s, t) => s + Number(t.amount || 0), 0);
 
+            // 核對當月實際轉帳預存（3.年支預存、4.預備金儲蓄、5.投資預存）
+            let actAnnualTransfer = 0;
+            let actSavingsTransfer = 0;
+            let actInvestTransfer = 0;
+
+            monthTxs.filter(t => t.type === 'transfer').forEach(t => {
+                const amt = Number(t.amount) || 0;
+                const toAcc = appData.accounts.find(a => a.id === t.toAccountId);
+                const isAnnual = (appData.annualAccountIds || []).includes(t.toAccountId) || (t.title && t.title.includes('年支'));
+                if (isAnnual) {
+                    actAnnualTransfer += amt;
+                } else if (toAcc && toAcc.category === 'investment') {
+                    actInvestTransfer += amt;
+                } else {
+                    actSavingsTransfer += amt;
+                }
+            });
+
             const inc = plan.totalIncome || 1;
-            const labels = ['生活支出', '固定支出', '年支預提', '預備金儲蓄', '投資撥款', '自由金支出'];
-            const planPcts = [
-                Math.round((plan.livingBudget / inc) * 100),
-                Math.round((plan.fixedExp / inc) * 100),
-                Math.round((plan.annualTransfer / inc) * 100),
-                Math.round((plan.savingsTransfer / inc) * 100),
-                Math.round((plan.investTransfer / inc) * 100),
-                Math.round((Math.max(0, plan.freeCash) / inc) * 100)
-            ];
-            const actPcts = [
-                Math.round((actLiving / inc) * 100),
-                Math.round((actFixed / inc) * 100),
-                Math.round((plan.annualTransfer / inc) * 100),
-                Math.round((plan.savingsTransfer / inc) * 100),
-                Math.round((plan.investTransfer / inc) * 100),
-                Math.round((actOther / inc) * 100)
+            const rawBuckets = [
+                { label: '生活支出', planAmt: plan.livingBudget, actAmt: actLiving, isPreDeposit: false },
+                { label: '固定支出', planAmt: plan.fixedExp, actAmt: actFixed, isPreDeposit: false },
+                { label: '年支預存', planAmt: plan.annualTransfer, actAmt: actAnnualTransfer, isPreDeposit: true },
+                { label: '預備金儲蓄', planAmt: plan.savingsTransfer, actAmt: actSavingsTransfer, isPreDeposit: true },
+                { label: '投資預存', planAmt: plan.investTransfer, actAmt: actInvestTransfer, isPreDeposit: true },
+                { label: '自由金', planAmt: Math.max(0, plan.freeCash), actAmt: actOther, isPreDeposit: false }
             ];
 
-            document.getElementById('txActualMatchSummary').textContent = `本月總收入基準：${formatTWD(plan.totalIncome)}`;
+            // 預算沒有的項目（預計金額 <= 0）直接不顯示
+            const activeBuckets = rawBuckets.filter(b => Math.round(b.planAmt) > 0);
+            const labels = activeBuckets.map(b => b.label);
+            const planAmounts = activeBuckets.map(b => b.planAmt);
+            const actAmounts = activeBuckets.map(b => b.actAmt);
+            const planPcts = planAmounts.map(a => Math.round((a / inc) * 100));
+            const actPcts = actAmounts.map(a => Math.round((a / inc) * 100));
+
+            let matchedCount = 0;
+            activeBuckets.forEach(b => {
+                const p = Math.round(b.planAmt);
+                const a = Math.round(b.actAmt);
+                if (b.isPreDeposit ? a >= p : a === p) matchedCount++;
+            });
+
+            document.getElementById('txActualCompTitle').textContent = `${ym} 預計 vs 實際分配對照`;
+            document.getElementById('txActualMatchSummary').textContent = `${matchedCount} / ${activeBuckets.length} 項與預計相符`;
             document.getElementById('txAnnualSummaryStrip').innerHTML = `<span class="text-linen-300">本月年支專戶實際動用</span><span class="font-bold text-amber-400 tabular-nums">${formatTWD(actAnnual)}</span>`;
             document.getElementById('txFreeCashSummaryStrip').innerHTML = `<span class="text-linen-300">本月自由金實際花費</span><span class="font-bold text-emerald-300 tabular-nums">${formatTWD(actOther)}</span>`;
 
@@ -2635,20 +2951,102 @@
                     data: {
                         labels,
                         datasets: [
-                            { label: '預計比例 (%)', data: planPcts, backgroundColor: 'rgba(230, 225, 214, 0.35)', borderRadius: 6 },
-                            { label: '實際佔收入 (%)', data: actPcts, backgroundColor: '#E6B85C', borderRadius: 6 }
+                            {
+                                label: '預計比例 (%)',
+                                data: planPcts,
+                                backgroundColor: 'rgba(213, 206, 192, 0.35)',
+                                borderColor: 'rgba(213, 206, 192, 0.8)',
+                                borderWidth: 1,
+                                borderRadius: 6
+                            },
+                            {
+                                label: '實際佔收入 (%)',
+                                data: actPcts,
+                                backgroundColor: '#E6B85C',
+                                borderRadius: 6
+                            }
                         ]
                     },
                     options: {
+                        indexAxis: 'y',
                         responsive: true,
                         maintainAspectRatio: false,
-                        scales: {
-                            x: { ticks: { color: '#E6E1D6', font: { size: 11 } }, grid: { display: false } },
-                            y: { ticks: { color: '#E6E1D6', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.08)' } }
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: ctx => `${ctx.dataset.label}: ${ctx.raw}%`
+                                }
+                            }
                         },
-                        plugins: { legend: { display: false } }
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: { color: '#D5CEC0', font: { size: 10 }, callback: v => v + '%' },
+                                grid: { color: 'rgba(255,255,255,0.08)' }
+                            },
+                            y: {
+                                ticks: { color: '#F9F8F4', font: { size: 11, weight: '600' } },
+                                grid: { display: false }
+                            }
+                        }
                     }
                 });
+            }
+            // 渲染有效去向「預計 vs 實際」金額、比例與狀態卡片
+            const compContainer = document.getElementById('allocActualComparisonList');
+            if (compContainer) {
+                compContainer.innerHTML = activeBuckets.map((b, idx) => {
+                    const pAmt = Math.round(b.planAmt);
+                    const aAmt = Math.round(b.actAmt);
+                    const pPct = planPcts[idx];
+                    const aPct = actPcts[idx];
+
+                    let cardBgClass = 'bg-forest-900/75 border-forest-800';
+                    let statusHtml = '';
+
+                    if (b.isPreDeposit) {
+                        // 3.年支預存、4.預備金儲蓄、5.投資預存：撥款完成反綠色框打勾已完成；還沒存反紅色框
+                        if (aAmt >= pAmt) {
+                            cardBgClass = 'bg-emerald-950/90 border-emerald-500/60';
+                            statusHtml = `<span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-300"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>已完成</span>`;
+                        } else if (aAmt === 0) {
+                            cardBgClass = 'bg-terracotta-600/25 border-terracotta-500/70';
+                            statusHtml = `<span class="text-[11px] font-bold text-terracotta-500 tabular-nums">尚未預存（NT$ 0）</span>`;
+                        } else {
+                            cardBgClass = 'bg-terracotta-600/25 border-terracotta-500/70';
+                            statusHtml = `<span class="text-[11px] font-bold text-terracotta-500 tabular-nums">未存足・尚差 ${formatTWD(pAmt - aAmt)}</span>`;
+                        }
+                    } else if (pAmt === aAmt) {
+                        // 1.生活支出、2.固定支出、6.自由金：與預計相符 -> 綠色背框＋打勾
+                        cardBgClass = 'bg-emerald-950/90 border-emerald-500/60';
+                        statusHtml = `<span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-300"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>與預計相符</span>`;
+                    } else {
+                        // 1.生活支出、2.固定支出、6.自由金：少於預算綠字告知餘額；超過紅色背框告知超過多少
+                        const diff = pAmt - aAmt;
+                        if (diff > 0) {
+                            cardBgClass = 'bg-forest-900/75 border-forest-800';
+                            statusHtml = `<span class="text-[11px] font-bold text-emerald-400 tabular-nums">還有餘額 ${formatTWD(diff)}</span>`;
+                        } else {
+                            cardBgClass = 'bg-terracotta-600/25 border-terracotta-500/70';
+                            statusHtml = `<span class="text-[11px] font-bold text-terracotta-500 tabular-nums">超過 ${formatTWD(Math.abs(diff))}</span>`;
+                        }
+                    }
+
+                    return `
+                        <div class="${cardBgClass} border rounded-2xl p-3 space-y-1.5 transition-colors">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-linen-50">${idx + 1}. ${b.label}</span>
+                                ${statusHtml}
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] text-linen-300/85">
+                                <span>預計：${formatTWD(pAmt)}（${pPct}%）</span>
+                                <span class="text-amber-400 font-semibold">${b.isPreDeposit ? '已預存' : '已用掉'}：${formatTWD(aAmt)}（${aPct}%）</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
             }
 
             const filtered = monthTxs
@@ -2670,18 +3068,18 @@
                     const [badgeText, badgeCls] = typeBadgeMap[t.type] || ['帳務', 'bg-linen-200 text-forest-950'];
                     const acc = appData.accounts.find(a => a.id === t.accountId);
                     return `
-                        <div class="bg-linen-50 border border-linen-200 rounded-2xl px-3.5 py-3 flex items-center justify-between gap-2 text-xs">
-                            <div class="min-w-0 space-y-0.5">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badgeCls}">${badgeText}</span>
-                                    <p class="font-bold text-sm text-forest-950 truncate">${t.title || badgeText}</p>
+                        <div class="bg-linen-50 border border-linen-200 rounded-2xl px-3 sm:px-3.5 py-2.5 sm:py-3 flex items-center justify-between gap-2 text-xs">
+                            <div class="min-w-0 flex-1 space-y-1">
+                                <p class="font-bold text-xs sm:text-sm text-forest-950 truncate">${t.title || badgeText}</p>
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap shrink-0 ${badgeCls}">${badgeText}</span>
+                                    <span class="text-[11px] text-forest-700 truncate">${t.date.slice(5)}・${acc ? acc.name : ''}</span>
                                 </div>
-                                <p class="text-[11px] text-forest-700">${t.date}・${acc ? acc.name : ''}</p>
                             </div>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <span class="font-bold text-sm tabular-nums ${t.type === 'income' ? 'text-emerald-700' : 'text-forest-950'}">${t.type === 'income' ? '+' : ''}${formatTWD(t.amount)}</span>
-                                <button type="button" onclick="openEditTxModal('${t.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                                <button type="button" onclick="deleteTransaction('${t.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-terracotta-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <span class="font-bold text-xs sm:text-sm tabular-nums whitespace-nowrap ${t.type === 'income' ? 'text-emerald-700' : 'text-forest-950'}">${t.type === 'income' ? '+' : ''}${formatTWD(t.amount)}</span>
+                                <button type="button" onclick="openEditTxModal('${t.id}')" class="p-1 rounded-lg hover:bg-linen-200 text-forest-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                <button type="button" onclick="deleteTransaction('${t.id}')" class="p-1 rounded-lg hover:bg-linen-200 text-terracotta-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                             </div>
                         </div>
                     `;
@@ -3344,11 +3742,15 @@
             renderSettingsRates();
             updateCloudSyncUI();
             updateGeminiKeyUI();
+            updateAppLockSettingsUI();
             lucide.createIcons();
         }
 
         window.addEventListener('DOMContentLoaded', () => {
             setupPwaAppManifest();
+            if (getSavedAppPin()) {
+                lockAppImmediately(true);
+            }
             renderAll();
             refreshAllRatesAndPrices(false);
             pullCloudSyncNow(false);
