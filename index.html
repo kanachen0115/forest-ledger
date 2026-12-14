@@ -1968,9 +1968,17 @@
             const now = new Date();
             const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
             localStorage.setItem(DISMISSED_MONTHLY_REPORT_KEY, ym);
+            if (!appData.dismissedAlertMonths) appData.dismissedAlertMonths = {};
+            appData.dismissedAlertMonths[`${ym}_monthly_report`] = true;
+            saveData();
             renderTopAlertsBanner();
             renderMonthlyReviewReport();
-            if (!silent) showToast('已標記月結報告為已讀');
+            if (!silent) showToast('已標記月結報告為已讀並同步雲端');
+        }
+
+        function handleViewMonthlyReportClick() {
+            markMonthlyReportAsRead(true);
+            document.getElementById('monthlyReviewSection')?.scrollIntoView({ behavior: 'smooth' });
         }
 
         function renderTopAlertsBanner() {
@@ -1982,13 +1990,16 @@
             const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
             const alerts = [];
 
-            if (localStorage.getItem(DISMISSED_MONTHLY_REPORT_KEY) !== ym) {
+            const reportRead = localStorage.getItem(DISMISSED_MONTHLY_REPORT_KEY) === ym ||
+                Boolean(appData.dismissedAlertMonths?.[`${ym}_monthly_report`]);
+
+            if (!reportRead) {
                 alerts.push({
                     kind: 'report',
                     title: '上月收支月結 AI 建議報告已出爐',
                     sub: '檢視上月各分類預算達成率與調整建議',
                     btnText: '查看月報',
-                    onclick: `document.getElementById('monthlyReviewSection')?.scrollIntoView({behavior:'smooth'})`
+                    onclick: `handleViewMonthlyReportClick()`
                 });
             }
 
@@ -2199,7 +2210,8 @@
             const oth = txs.filter(t => t.type === 'other').reduce((s, t) => s + (Number(t.amount) || 0), 0);
 
             document.getElementById('monthlyReviewTitle').textContent = `${prev.getFullYear()}年${prev.getMonth() + 1}月 收支月結 AI 建議報告`;
-            const isRead = localStorage.getItem(DISMISSED_MONTHLY_REPORT_KEY) === curYm;
+            const isRead = localStorage.getItem(DISMISSED_MONTHLY_REPORT_KEY) === curYm ||
+                Boolean(appData.dismissedAlertMonths?.[`${curYm}_monthly_report`]);
             const badge = document.getElementById('monthlyReviewBadge');
             if (badge) {
                 badge.textContent = isRead ? '已讀' : '待閱讀';
