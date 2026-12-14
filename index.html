@@ -2476,20 +2476,20 @@
                         ` : '';
 
                         return `
-                            <div data-acc-id="${acc.id}" data-acc-cat="${acc.category}" class="acc-sortable-card bg-linen-50 rounded-2xl p-3.5 border border-linen-300/90 transition-transform select-none">
-                                <div class="flex items-start justify-between gap-2">
-                                    <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                                        ${logoHtml}
-                                        <div class="min-w-0 flex-1">
-                                            <p class="font-bold text-sm text-forest-950 break-words leading-snug">${escapeHtml(acc.name)}</p>
-                                            <p class="text-[11px] text-forest-700 break-words leading-snug mt-0.5">${acc.currency !== 'TWD' ? `${formatCurrency(acc.balance, acc.currency, true)}・` : ''}${escapeHtml(acc.note || '')}</p>
-                                        </div>
+                            <div data-acc-id="${acc.id}" data-acc-cat="${acc.category}" class="acc-sortable-card bg-linen-50 rounded-2xl p-3.5 border border-linen-300/90 transition-transform select-none space-y-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    ${logoHtml}
+                                    <div class="min-w-0 flex-1">
+                                        <p class="font-bold text-sm text-forest-950 break-words leading-snug">${escapeHtml(acc.name)}</p>
+                                        ${(acc.currency !== 'TWD' || acc.note) ? `<p class="text-[11px] text-forest-700 break-words leading-snug mt-0.5">${acc.currency !== 'TWD' ? `${formatCurrency(acc.balance, acc.currency, true)}・` : ''}${escapeHtml(acc.note || '')}</p>` : ''}
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-linen-200/70">
+                                    <div>
+                                        ${isInvest ? `<button type="button" onclick="toggleInvestExpand('${acc.id}')" class="text-[11px] font-semibold text-emerald-700 hover:underline">${isExpanded ? '收合標的 ▲' : '展開標的 ▼'}</button>` : '<span class="text-[10px] text-forest-700/60">長按卡片可上下調整順序</span>'}
                                     </div>
                                     <div class="flex items-center gap-1.5 shrink-0">
-                                        <div class="text-right">
-                                            <p class="font-bold text-sm ${acc.category === 'liability' ? 'text-terracotta-600' : 'text-forest-950'} tabular-nums whitespace-nowrap">${formatCurrency(twdVal)}</p>
-                                            ${isInvest ? `<button type="button" onclick="toggleInvestExpand('${acc.id}')" class="text-[11px] font-semibold text-emerald-700 hover:underline">${isExpanded ? '收合標的 ▲' : '展開標的 ▼'}</button>` : ''}
-                                        </div>
+                                        <p class="font-bold text-sm ${acc.category === 'liability' ? 'text-terracotta-600' : 'text-forest-950'} tabular-nums whitespace-nowrap mr-1">${formatCurrency(twdVal)}</p>
                                         <button type="button" onclick="openAccountModal('${acc.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-800" title="編輯帳戶">
                                             <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                         </button>
