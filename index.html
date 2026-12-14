@@ -1995,7 +1995,7 @@
                         <i data-lucide="eye-off" class="w-4 h-4"></i>
                         <span>放開略過提醒</span>
                     </div>
-                    <div data-alert-key="${a.key}" class="swipe-top-alert relative bg-linen-50 border border-amber-500/35 rounded-xl p-2.5 flex items-center justify-between gap-2 touch-pan-y">
+                    <div data-alert-key="${a.key}" style="touch-action: pan-y;" class="swipe-top-alert relative bg-linen-50 border border-amber-500/35 rounded-xl p-2.5 flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2 min-w-0">
                             <span class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-600 flex items-center justify-center shrink-0">
                                 <i data-lucide="${a.icon}" class="w-4 h-4"></i>
@@ -2014,34 +2014,33 @@
 
             listEl.querySelectorAll('.swipe-top-alert').forEach(card => {
                 let startX = 0, startY = 0, dx = 0, dragging = false, horiz = false;
-                card.addEventListener('touchstart', e => {
-                    if (e.target.closest('button') || !e.touches[0]) return;
-                    startX = e.touches[0].clientX;
-                    startY = e.touches[0].clientY;
+                const onStart = (x, y) => {
+                    startX = x;
+                    startY = y;
                     dx = 0;
                     dragging = true;
                     horiz = false;
                     card.style.transition = 'none';
-                }, { passive: true });
-                card.addEventListener('touchmove', e => {
-                    if (!dragging || !e.touches[0]) return;
-                    const mx = e.touches[0].clientX - startX;
-                    const my = e.touches[0].clientY - startY;
+                };
+                const onMove = (x, y, e) => {
+                    if (!dragging) return;
+                    const mx = x - startX;
+                    const my = y - startY;
                     if (!horiz) {
                         if (Math.abs(my) > Math.abs(mx) && Math.abs(my) > 6) { dragging = false; return; }
-                        if (Math.abs(mx) > 6) horiz = true;
+                        if (Math.abs(mx) > 5) horiz = true;
                     }
                     if (horiz) {
-                        if (e.cancelable) e.preventDefault();
+                        if (e && e.cancelable) e.preventDefault();
                         dx = Math.min(0, mx);
                         card.style.transform = `translateX(${dx}px)`;
                     }
-                }, { passive: false });
+                };
                 const finishSwipe = () => {
                     if (!dragging) return;
                     dragging = false;
                     card.style.transition = 'transform 0.2s ease-out';
-                    if (dx <= -70) {
+                    if (dx <= -45) {
                         card.style.transform = 'translateX(-110%)';
                         const k = card.dataset.alertKey;
                         setTimeout(() => dismissTopAlertItem(k), 180);
@@ -2049,8 +2048,28 @@
                         card.style.transform = 'translateX(0px)';
                     }
                 };
+                card.addEventListener('touchstart', e => {
+                    if (e.target.closest('button') || !e.touches[0]) return;
+                    onStart(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: true });
+                card.addEventListener('touchmove', e => {
+                    if (!e.touches[0]) return;
+                    onMove(e.touches[0].clientX, e.touches[0].clientY, e);
+                }, { passive: false });
                 card.addEventListener('touchend', finishSwipe);
                 card.addEventListener('touchcancel', finishSwipe);
+                card.addEventListener('mousedown', e => {
+                    if (e.target.closest('button')) return;
+                    onStart(e.clientX, e.clientY);
+                    const mm = ev => onMove(ev.clientX, ev.clientY, ev);
+                    const mu = () => {
+                        window.removeEventListener('mousemove', mm);
+                        window.removeEventListener('mouseup', mu);
+                        finishSwipe();
+                    };
+                    window.addEventListener('mousemove', mm);
+                    window.addEventListener('mouseup', mu);
+                });
             });
         }
 
@@ -2738,14 +2757,16 @@
                             amtCls = 'text-terracotta-500';
                             statusTag = `<span class="text-[10px] font-bold text-terracotta-500">超過 ${formatCurrency(b.actualAmt - b.planAmt)}</span>`;
                         } else {
-                            statusTag = `<span class="text-[10px] font-semibold text-emerald-300">餘 ${formatCurrency(b.planAmt - b.actualAmt)}</span>`;
+                            cardCls = 'bg-emerald-950/55 border-emerald-400';
+                            amtCls = 'text-emerald-300';
+                            statusTag = `<span class="text-[10px] font-bold text-emerald-300">✓ 符合（餘 ${formatCurrency(b.planAmt - b.actualAmt)}）</span>`;
                         }
                     } else {
                         const isMatched = Math.round(b.actualAmt) === Math.round(b.planAmt);
                         if (isMatched) {
                             cardCls = 'bg-emerald-950/55 border-emerald-400';
                             amtCls = 'text-emerald-300';
-                            statusTag = `<span class="text-[10px] font-bold text-emerald-300">✓ 金額相符</span>`;
+                            statusTag = `<span class="text-[10px] font-bold text-emerald-300">✓ 符合</span>`;
                         } else {
                             cardCls = 'bg-terracotta-600/20 border-terracotta-500';
                             amtCls = 'text-terracotta-500';
