@@ -2774,12 +2774,12 @@
             document.getElementById('txIncomeBasisSubtitle').textContent = `核算基準總收入：${formatCurrency(basisIncome)}（六大去向實際比例）`;
 
             const sixBuckets = [
-                { name: '生活支出', planAmt: plan.livingBudget, actualAmt: actualLiving },
-                { name: '固定支出', planAmt: plan.fixedExpense, actualAmt: actualFixed },
-                { name: '年支撥款', planAmt: plan.annualAlloc, actualAmt: actualAnnualTrf },
-                { name: '儲蓄預備', planAmt: plan.savingsAlloc, actualAmt: actualSavingsTrf },
-                { name: '投資定期', planAmt: plan.investAlloc, actualAmt: actualInvestTrf },
-                { name: '自由金花費', planAmt: plan.freeCash, actualAmt: actualOther }
+                { name: '生活支出', kind: 'expense', planAmt: plan.livingBudget, actualAmt: actualLiving },
+                { name: '固定支出', kind: 'expense', planAmt: plan.fixedExpense, actualAmt: actualFixed },
+                { name: '年支撥款', kind: 'transfer', planAmt: plan.annualAlloc, actualAmt: actualAnnualTrf },
+                { name: '儲蓄撥款', kind: 'transfer', planAmt: plan.savingsAlloc, actualAmt: actualSavingsTrf },
+                { name: '定期投資', kind: 'transfer', planAmt: plan.investAlloc, actualAmt: actualInvestTrf },
+                { name: '自由金支出', kind: 'expense', planAmt: plan.freeCash, actualAmt: actualOther }
             ];
 
             const pctPlan = amt => plan.totalIncome > 0 ? Number(((amt / plan.totalIncome) * 100).toFixed(1)) : 0;
@@ -2847,16 +2847,45 @@
                 compListEl.innerHTML = sixBuckets.map(b => {
                     const pP = pctPlan(b.planAmt);
                     const pA = pctActual(b.actualAmt);
-                    const over = b.actualAmt > b.planAmt && b.planAmt > 0;
+                    let cardCls = 'bg-forest-900/75 border-forest-800';
+                    let statusTag = '';
+                    let amtCls = 'text-amber-400';
+
+                    if (b.kind === 'expense') {
+                        const isOver = b.actualAmt > b.planAmt;
+                        if (isOver) {
+                            cardCls = 'bg-terracotta-600/20 border-terracotta-500';
+                            amtCls = 'text-terracotta-500';
+                            statusTag = `<span class="text-[10px] font-bold text-terracotta-500">超過 ${formatCurrency(b.actualAmt - b.planAmt)}</span>`;
+                        } else {
+                            statusTag = `<span class="text-[10px] font-semibold text-emerald-300">餘 ${formatCurrency(b.planAmt - b.actualAmt)}</span>`;
+                        }
+                    } else {
+                        const isMatched = Math.round(b.actualAmt) === Math.round(b.planAmt);
+                        if (isMatched) {
+                            cardCls = 'bg-emerald-950/55 border-emerald-400';
+                            amtCls = 'text-emerald-300';
+                            statusTag = `<span class="text-[10px] font-bold text-emerald-300">✓ 金額相符</span>`;
+                        } else {
+                            cardCls = 'bg-terracotta-600/20 border-terracotta-500';
+                            amtCls = 'text-terracotta-500';
+                            const diff = b.actualAmt - b.planAmt;
+                            statusTag = `<span class="text-[10px] font-bold text-terracotta-500">${diff > 0 ? '多撥 ' + formatCurrency(diff) : '差額 ' + formatCurrency(Math.abs(diff))}</span>`;
+                        }
+                    }
+
                     return `
-                        <div class="bg-forest-900/75 border border-forest-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <div class="${cardCls} border rounded-xl p-2.5 flex items-center justify-between gap-2">
                             <div class="min-w-0">
-                                <span class="font-bold text-linen-50 block truncate">${b.name}</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-bold text-linen-50 truncate">${b.name}</span>
+                                    ${statusTag}
+                                </div>
                                 <span class="text-[10px] text-linen-300/75">預計 ${formatCurrency(b.planAmt)} (${pP}%)</span>
                             </div>
                             <div class="text-right shrink-0">
-                                <span class="font-bold ${over ? 'text-terracotta-500' : 'text-amber-400'} tabular-nums block">${formatCurrency(b.actualAmt)}</span>
-                                <span class="text-[10px] font-semibold ${over ? 'text-terracotta-500' : 'text-emerald-300'}">實際 ${pA}%</span>
+                                <span class="font-bold ${amtCls} tabular-nums block">${formatCurrency(b.actualAmt)}</span>
+                                <span class="text-[10px] font-semibold text-linen-300/85">實際 ${pA}%</span>
                             </div>
                         </div>
                     `;
