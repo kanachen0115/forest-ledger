@@ -2382,9 +2382,12 @@
                         const twdVal = getAccountTWDValue(acc);
                         const isInv = acc.category === 'investment';
                         const isExpanded = !!expandedInvestAccounts[acc.id];
+                        const rawName = (acc.name || '帳戶').trim();
+                        const cleanTextOnly = rawName.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\s]+/u, '').trim();
+                        const avatarChar = Array.from(cleanTextOnly || rawName)[0] || '帳';
                         const logoHtml = acc.logoUrl
                             ? `<img src="${escapeHtml(acc.logoUrl)}" alt="" class="w-9 h-9 rounded-xl object-cover border border-linen-300 shrink-0">`
-                            : `<div class="w-9 h-9 rounded-xl bg-linen-200 text-forest-900 flex items-center justify-center font-bold text-xs shrink-0">${escapeHtml((acc.name || '帳').slice(0, 1))}</div>`;
+                            : `<div class="w-9 h-9 rounded-xl bg-linen-200 text-forest-900 flex items-center justify-center font-bold text-sm shrink-0">${escapeHtml(avatarChar)}</div>`;
 
                         let holdingsHtml = '';
                         if (isInv) {
@@ -2400,14 +2403,14 @@
                                         const unitCur = (h.market === 'US' || h.market === 'CRYPTO') ? 'USD' : 'TWD';
                                         return `
                                             <div class="bg-linen-100 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
-                                                <div class="min-w-0">
+                                                <div class="min-w-0 flex-1">
                                                     <div class="flex items-center gap-1.5">
-                                                        <span class="px-1.5 py-0.5 rounded bg-forest-950 text-amber-400 text-[10px] font-bold">${escapeHtml(h.market)}</span>
-                                                        <span class="font-bold text-forest-950">${escapeHtml(h.symbol)}</span>
+                                                        <span class="px-1.5 py-0.5 rounded bg-forest-950 text-amber-400 text-[10px] font-bold shrink-0">${escapeHtml(h.market)}</span>
+                                                        <span class="font-bold text-forest-950 truncate">${escapeHtml(h.symbol)}</span>
                                                     </div>
                                                     <p class="text-[11px] text-forest-700 mt-0.5">${fmtNum(h.shares, 4)} 單位 × ${fmtNum(h.price, 2)} ${unitCur}</p>
                                                 </div>
-                                                <div class="flex items-center gap-1.5 shrink-0">
+                                                <div class="flex items-center gap-1 shrink-0">
                                                     <span class="font-bold text-forest-950 tabular-nums">${fmtTWD(hTwd)}</span>
                                                     <button type="button" onclick="openHoldingModal('${acc.id}', '${h.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-800" title="編輯標的">
                                                         <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -2423,27 +2426,29 @@
                             `;
                         }
 
+                        const subInfoText = `${acc.currency !== 'TWD' ? `${fmtNum(acc.balance, 2)} ${acc.currency}` : ''}${acc.currency !== 'TWD' && acc.note ? '・' : ''}${acc.note || ''}`;
+
                         return `
-                            <div class="bg-linen-50 rounded-2xl p-3.5 border border-linen-300/90">
+                            <div class="bg-linen-50 rounded-2xl p-3.5 border border-linen-300/90 space-y-2">
                                 <div class="flex items-center justify-between gap-2">
-                                    <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
                                         ${logoHtml}
-                                        <div class="min-w-0">
-                                            <p class="font-bold text-sm text-forest-950 truncate">${escapeHtml(acc.name)}</p>
-                                            <p class="text-[11px] text-forest-700 truncate">${acc.currency !== 'TWD' ? `${fmtNum(acc.balance, 2)} ${acc.currency}・` : ''}${escapeHtml(acc.note || '')}</p>
-                                        </div>
+                                        <p class="font-bold text-sm text-forest-950 leading-snug break-words">${escapeHtml(rawName)}</p>
                                     </div>
-                                    <div class="flex items-center gap-1.5 shrink-0">
-                                        <div class="text-right">
-                                            <p class="font-bold text-sm ${acc.category === 'liability' ? 'text-terracotta-600' : 'text-forest-950'} tabular-nums">${fmtTWD(twdVal)}</p>
-                                            ${isInv ? `<button type="button" onclick="toggleInvestExpand('${acc.id}')" class="text-[11px] font-semibold text-emerald-700 hover:underline">${isExpanded ? '收合標的 ▲' : '展開標的 ▼'}</button>` : ''}
-                                        </div>
+                                    <div class="flex items-center gap-1 shrink-0">
                                         <button type="button" onclick="openAccountModal('${acc.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-800" title="編輯帳戶">
                                             <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                         </button>
                                         <button type="button" onclick="deleteAccount('${acc.id}')" class="p-1.5 rounded-lg hover:bg-terracotta-500/15 text-terracotta-600" title="刪除帳戶">
                                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                         </button>
+                                    </div>
+                                </div>
+                                <div class="flex items-end justify-between gap-2 pl-[46px]">
+                                    <p class="text-[11px] text-forest-700 truncate min-w-0 flex-1">${escapeHtml(subInfoText)}</p>
+                                    <div class="text-right shrink-0">
+                                        <p class="font-bold text-base ${acc.category === 'liability' ? 'text-terracotta-600' : 'text-forest-950'} tabular-nums whitespace-nowrap">${fmtTWD(twdVal)}</p>
+                                        ${isInv ? `<button type="button" onclick="toggleInvestExpand('${acc.id}')" class="text-[11px] font-semibold text-emerald-700 hover:underline mt-0.5 inline-block">${isExpanded ? '收合標的 ▲' : '展開標的 ▼'}</button>` : ''}
                                     </div>
                                 </div>
                                 ${holdingsHtml}
@@ -3220,6 +3225,8 @@
         function bindSwipeableAlertCards() {
             const cards = document.querySelectorAll('.swipe-alert-card');
             cards.forEach(card => {
+                card.style.touchAction = 'pan-y';
+                card.style.userSelect = 'none';
                 let startX = 0;
                 let startY = 0;
                 let currentDx = 0;
@@ -3240,11 +3247,11 @@
                     const dx = x - startX;
                     const dy = y - startY;
                     if (!lockedHorizontal) {
-                        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
+                        if (Math.abs(dy) > Math.abs(dx) + 6) {
                             dragging = false;
                             return;
                         }
-                        if (Math.abs(dx) > 8) {
+                        if (Math.abs(dx) > 4) {
                             lockedHorizontal = true;
                         }
                     }
@@ -3258,8 +3265,8 @@
                 const onEnd = () => {
                     if (!dragging) return;
                     dragging = false;
-                    card.style.transition = 'transform 0.22s ease-out';
-                    if (currentDx <= -85) {
+                    card.style.transition = 'transform 0.2s ease-out';
+                    if (currentDx <= -60) {
                         card.style.transform = 'translateX(-110%)';
                         const kind = card.dataset.swipeKind;
                         const ruleId = card.dataset.ruleId;
@@ -3276,6 +3283,7 @@
                 };
 
                 card.addEventListener('touchstart', e => {
+                    if (e.target.closest('button')) return;
                     if (e.touches && e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY);
                 }, { passive: true });
                 card.addEventListener('touchmove', e => {
@@ -3284,7 +3292,6 @@
                 card.addEventListener('touchend', onEnd);
                 card.addEventListener('touchcancel', onEnd);
 
-                // 同步支援電腦滑鼠按住往左拖曳
                 card.addEventListener('mousedown', e => {
                     if (e.target.closest('button')) return;
                     onStart(e.clientX, e.clientY);
@@ -3298,6 +3305,120 @@
                     window.addEventListener('mouseup', handleMouseUp);
                 });
             });
+        }
+
+        // ==================== 12. 理財分身討論與超支試算框 ====================
+        function openManualInterrogateFromForm() {
+            const draft = {
+                editId: document.getElementById('txEditId').value,
+                ruleId: document.getElementById('txRuleIdInput').value,
+                type: document.getElementById('txTypeInput').value,
+                amount: Number(document.getElementById('txAmountInput').value) || 0,
+                date: document.getElementById('txDateInput').value || getTodayStr(),
+                title: document.getElementById('txTitleInput').value.trim(),
+                accountId: document.getElementById('txAccountInput').value,
+                cryptoSymbol: document.getElementById('txCryptoHoldingInput')?.value || '',
+                toAccountId: document.getElementById('txToAccountInput').value
+            };
+            pendingTxDraft = draft;
+            closeModal('quickTxModal');
+            openAiInterrogateModal(draft, '我們一起來看看這筆開銷放在哪個預算池最合適！', false);
+        }
+
+        function openAiInterrogateModal(draft, reasonText, isOverspend = false) {
+            const typeNames = { living: '生活支出', fixed: '固定支出', annual: '年支出', other: '自由金支出', income: '收入', transfer: '轉帳' };
+            document.getElementById('aiInterrogateSubtitle').textContent = isOverspend
+                ? '⚠️ 偵測到超出當前預算上限，跟你討論調整方式'
+                : '陪你試算這筆帳務的最適分類與預算影響';
+
+            document.getElementById('aiInterrogateSummaryBar').innerHTML = `
+                <div class="flex items-center justify-between font-bold text-forest-950">
+                    <span>${escapeHtml(draft.title || typeNames[draft.type] || '待討論項目')}（${typeNames[draft.type] || draft.type}）</span>
+                    <span class="text-terracotta-600 tabular-nums">${fmtTWD(draft.amount)}</span>
+                </div>
+                <p class="text-[11px] text-forest-800">${escapeHtml(reasonText)}</p>
+            `;
+
+            const forceBtn = document.getElementById('aiInterrogateForceSaveBtn');
+            if (forceBtn) forceBtn.classList.toggle('hidden', !isOverspend || !draft.amount);
+
+            interrogateMessages = [
+                {
+                    role: 'ai',
+                    text: `${reasonText}\n\n你可以告訴我這筆消費的背景（例如：是不是 2 個月扣一次的水電費、幫朋友代墊、或是旅遊／大筆年支），我幫你直接調整最順的記法！`
+                }
+            ];
+            renderInterrogateChatHistory();
+            openModal('aiSpendInterrogationModal');
+        }
+
+        function renderInterrogateChatHistory() {
+            const box = document.getElementById('aiInterrogateChatHistory');
+            if (!box) return;
+            box.innerHTML = interrogateMessages.map(m => {
+                const isAi = m.role === 'ai';
+                return `
+                    <div class="flex ${isAi ? 'justify-start' : 'justify-end'}">
+                        <div class="max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line ${isAi ? 'bg-linen-100 border border-linen-300 text-forest-950' : 'bg-forest-950 text-linen-50'}">
+                            ${escapeHtml(m.text)}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function sendQuickInterrogateReply(text) {
+            const input = document.getElementById('aiInterrogateInput');
+            if (input) input.value = text;
+            submitInterrogateChat(new Event('submit'));
+        }
+
+        async function submitInterrogateChat(e) {
+            if (e) e.preventDefault();
+            const input = document.getElementById('aiInterrogateInput');
+            const userText = (input ? input.value : '').trim();
+            if (!userText) return;
+            input.value = '';
+            interrogateMessages.push({ role: 'user', text: userText });
+            renderInterrogateChatHistory();
+
+            const apiKey = getGeminiApiKey();
+            const draft = pendingTxDraft || { type: 'living', amount: 0, title: '' };
+            const sendBtn = document.getElementById('aiInterrogateSendBtn');
+            if (sendBtn) sendBtn.disabled = true;
+
+            try {
+                if (apiKey) {
+                    const prompt = `你是「Kの記帳」的專屬個人理財分身，語氣溫暖務實、簡潔直接（120字以內）。\n目前使用者準備記一筆帳：類型=${draft.type}，金額=${draft.amount}元，項目=${draft.title || '未填'}。\n使用者說：「${userText}」\n請給出具體建議（例如：改記自由金、改記年支專戶、或分攤到下週）。`;
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    const data = await res.json();
+                    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+                    if (reply) {
+                        interrogateMessages.push({ role: 'ai', text: reply });
+                        renderInterrogateChatHistory();
+                        return;
+                    }
+                }
+                // 離線智慧回覆
+                let offlineReply = '了解！如果是臨時聚餐或犒賞，建議改選「自由金支出」就不會壓縮到本週日常三餐額度；若是年度大筆開銷，則建議改記「年支出」從年支專戶扣款。';
+                if (userText.includes('2個月') || userText.includes('雙月')) {
+                    offlineReply = '原來是雙月帳單！因為上個月沒扣款，兩個月加起來金額較高是正常的。你可以直接按下方強制記帳，並到「預算分配」把這項改為單數月或雙數月一次！';
+                } else if (userText.includes('代墊')) {
+                    offlineReply = '如果是幫人代墊之後會收回，建議暫時記在「自由金支出」，等對方轉帳還你時再記一筆「收入」回補即可，這樣不會干擾你真實的生活費統計！';
+                }
+                interrogateMessages.push({ role: 'ai', text: offlineReply });
+                renderInterrogateChatHistory();
+            } catch (err) {
+                interrogateMessages.push({ role: 'ai', text: '收到！建議你可以依實際用途將這筆改記到「自由金支出」或「年支出」，或直接點下方強制入帳。' });
+                renderInterrogateChatHistory();
+            } finally {
+                if (sendBtn) sendBtn.disabled = false;
+            }
         }
 
         function closeInterrogateAndReturn() {
