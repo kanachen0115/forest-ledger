@@ -3467,18 +3467,83 @@
 
         function openAiInterrogateModal(tx, subtitle) {
             document.getElementById('aiInterrogateSubtitle').textContent = subtitle;
+            const week = getWeekRangeInfo();
+            const weeklyLimit = Number(appData.weeklyLivingBudget) || 3000;
+            const spent = (appData.transactions || [])
+                .filter(t => t.type === 'living' && t.date >= week.startStr && t.date <= week.endStr)
+                .reduce((s, t) => s + Number(t.amount || 0), 0);
+            const remainLimit = Math.max(0, weeklyLimit - spent);
+            const overAmt = Math.max(0, (Number(tx.amount) || 0) - remainLimit);
+
             document.getElementById('aiInterrogateSummaryBar').innerHTML = `
                 <div class="flex items-center justify-between font-bold text-forest-950">
-                    <span>討論項目：${escapeHtml(tx.title || '消費紀錄')}</span>
-                    <span>${formatCurrency(tx.amount)}</span>
+                    <span>討論項目：${escapeHtml(tx.title || '生活費支出')}</span>
+                    <span class="text-terracotta-600">${formatCurrency(tx.amount)}</span>
                 </div>
+                <p class="text-[11px] text-forest-800">本週生活費剩餘 ${formatCurrency(remainLimit)}，這筆將超出 ${formatCurrency(overAmt)}</p>
             `;
             document.getElementById('aiInterrogateForceSaveBtn').classList.toggle('hidden', !pendingTxDraft);
+
+            const actionWrap = document.getElementById('aiInterrogateActionWrapper');
+            const splitWrap = document.getElementById('aiInterrogateAutoSplitWrapper');
+            const splitText = document.getElementById('aiInterrogateAutoSplitText');
+            if (tx.type === 'living' && overAmt > 0 && actionWrap && splitWrap && splitText) {
+                actionWrap.classList.remove('hidden');
+                splitWrap.classList.remove('hidden');
+                splitText.textContent = remainLimit > 0
+                    ? `一鍵拆帳：${formatCurrency(remainLimit)} 記生活費 ＋ ${formatCurrency(overAmt)} 記自由金`
+                    : `一鍵改記為「自由金支出 ${formatCurrency(tx.amount)}」（不超支生活費）`;
+            }
+
             interrogateMessages = [
-                { role: 'ai', text: `這筆「${tx.title || '支出'}」金額 ${formatCurrency(tx.amount)}，如果是臨時大筆開銷、代墊款或雙月帳單，我們可以改記在自由金或年支專戶，才不會卡住本週生活費！你想怎麼處理？` }
+                { role: 'ai', text: `這筆「${tx.title || '生活費支出'}」金額 ${formatCurrency(tx.amount)} 會讓本週生活費超出 ${formatCurrency(overAmt)}。你可以直接按下方金色按鈕自動拆帳入帳，或按最下方按鈕直接強制記在生活費！` }
             ];
             renderInterrogateChat();
+            closeModal('quickTxModal');
             document.getElementById('aiSpendInterrogationModal').classList.remove('hidden');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function executeAutoSplitFromInterrogate() {
+            if (!pendingTxDraft) return;
+            const tx = pendingTxDraft;
+            const week = getWeekRangeInfo();
+            const weeklyLimit = Number(appData.weeklyLivingBudget) || 3000;
+            const spent = (appData.transactions || [])
+                .filter(t => t.type === 'living' && t.date >= week.startStr && t.date <= week.endStr)
+                .reduce((s, t) => s + Number(t.amount || 0), 0);
+            const remainLimit = Math.max(0, weeklyLimit - spent);
+            const overAmt = Math.max(0, (Number(tx.amount) || 0) - remainLimit);
+
+            if (remainLimit > 0) {
+                const part1 = {
+                    ...tx,
+                    id: 'tx_' + Date.now() + '_1',
+                    type: 'living',
+                    amount: remainLimit,
+                    title: `${tx.title || '生活費'}（生活費額度內）`
+                };
+                applyTransactionEffect(part1, 1);
+                appData.transactions.unshift(part1);
+            }
+            if (overAmt > 0) {
+                const part2 = {
+                    ...tx,
+                    id: 'tx_' + Date.now() + '_2',
+                    type: 'other',
+                    amount: overAmt,
+                    title: `${tx.title || '生活費'}（超額自由金分擔）`
+                };
+                applyTransactionEffect(part2, 1);
+                appData.transactions.unshift(part2);
+            }
+
+            pendingTxDraft = null;
+            saveData();
+            closeModal('aiSpendInterrogationModal');
+            closeModal('quickTxModal');
+            renderAll();
+            showToast('已完成自動拆帳並入帳！');
         }
 
         function renderInterrogateChat() {
