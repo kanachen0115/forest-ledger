@@ -1811,12 +1811,13 @@
                 } else if (r.type === 'transfer') {
                     const toAcc = (appData.accounts || []).find(a => a.id === r.toAccountId);
                     const isAnnual = (appData.annualAccountIds || []).includes(r.toAccountId) || (toAcc && toAcc.name.includes('年支'));
+                    const isEmergency = (appData.emergencyAccountIds || []).includes(r.toAccountId);
                     if (isAnnual) {
                         annualAlloc += amt;
+                    } else if (isEmergency) {
+                        savingsAlloc += amt;
                     } else if (toAcc && toAcc.category === 'investment') {
                         investAlloc += amt;
-                    } else {
-                        savingsAlloc += amt;
                     }
                 }
             });
@@ -1989,76 +1990,171 @@
 
             container.classList.remove('hidden');
             listEl.innerHTML = alerts.map(a => `
-                <div class="bg-linen-50/95 border border-amber-500/35 rounded-xl p-2.5 flex items-center justify-between gap-2 transition select-none"
-                     ontouchstart="this._startX = event.touches[0].clientX"
-                     ontouchend="if(this._startX - event.changedTouches[0].clientX > 55) dismissTopAlertItem('${a.key}')">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-600 flex items-center justify-center shrink-0">
-                            <i data-lucide="${a.icon}" class="w-4 h-4"></i>
-                        </span>
-                        <div class="min-w-0">
-                            <p class="text-xs font-bold text-forest-950 truncate">${a.title}</p>
-                            <p class="text-[11px] text-forest-700 truncate">${a.desc}</p>
-                        </div>
+                <div class="relative overflow-hidden rounded-xl bg-terracotta-600 select-none">
+                    <div class="absolute inset-0 flex items-center justify-end pr-4 text-linen-50 text-xs font-bold gap-1 pointer-events-none">
+                        <i data-lucide="eye-off" class="w-4 h-4"></i>
+                        <span>放開略過提醒</span>
                     </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" onclick="${a.onClick}" class="px-2.5 py-1.5 rounded-lg bg-forest-950 hover:bg-forest-800 text-linen-50 text-[11px] font-bold transition">${a.actionText}</button>
-                        <button type="button" onclick="dismissTopAlertItem('${a.key}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-700" title="略過提醒">
-                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                        </button>
+                    <div data-alert-key="${a.key}" class="swipe-top-alert relative bg-linen-50 border border-amber-500/35 rounded-xl p-2.5 flex items-center justify-between gap-2 touch-pan-y">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="${a.icon}" class="w-4 h-4"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-forest-950 truncate">${a.title}</p>
+                                <p class="text-[11px] text-forest-700 truncate">${a.desc}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center shrink-0">
+                            <button type="button" onclick="${a.onClick}" class="px-3 py-1.5 rounded-lg bg-forest-950 hover:bg-forest-800 text-linen-50 text-[11px] font-bold transition">${a.actionText}</button>
+                        </div>
                     </div>
                 </div>
             `).join('');
+
+            listEl.querySelectorAll('.swipe-top-alert').forEach(card => {
+                let startX = 0, startY = 0, dx = 0, dragging = false, horiz = false;
+                card.addEventListener('touchstart', e => {
+                    if (e.target.closest('button') || !e.touches[0]) return;
+                    startX = e.touches[0].clientX;
+                    startY = e.touches[0].clientY;
+                    dx = 0;
+                    dragging = true;
+                    horiz = false;
+                    card.style.transition = 'none';
+                }, { passive: true });
+                card.addEventListener('touchmove', e => {
+                    if (!dragging || !e.touches[0]) return;
+                    const mx = e.touches[0].clientX - startX;
+                    const my = e.touches[0].clientY - startY;
+                    if (!horiz) {
+                        if (Math.abs(my) > Math.abs(mx) && Math.abs(my) > 6) { dragging = false; return; }
+                        if (Math.abs(mx) > 6) horiz = true;
+                    }
+                    if (horiz) {
+                        if (e.cancelable) e.preventDefault();
+                        dx = Math.min(0, mx);
+                        card.style.transform = `translateX(${dx}px)`;
+                    }
+                }, { passive: false });
+                const finishSwipe = () => {
+                    if (!dragging) return;
+                    dragging = false;
+                    card.style.transition = 'transform 0.2s ease-out';
+                    if (dx <= -70) {
+                        card.style.transform = 'translateX(-110%)';
+                        const k = card.dataset.alertKey;
+                        setTimeout(() => dismissTopAlertItem(k), 180);
+                    } else {
+                        card.style.transform = 'translateX(0px)';
+                    }
+                };
+                card.addEventListener('touchend', finishSwipe);
+                card.addEventListener('touchcancel', finishSwipe);
+            });
         }
 
         function quickRecordRule(ruleId) {
             const rule = (appData.rules || []).find(r => r.id === ruleId);
             if (!rule) return;
-            const tx = {
-                id: 'tx_' + Date.now(),
-                type: rule.type === 'transfer' ? 'transfer' : (rule.type === 'income' ? 'income' : 'fixed'),
-                amount: Number(rule.amount) || 0,
-                date: getTodayStr(),
-                title: rule.title,
-                accountId: rule.accountId,
-                toAccountId: rule.toAccountId || '',
-                ruleId: rule.id
-            };
-            applyTransactionEffect(tx, 1);
-            appData.transactions.unshift(tx);
-            saveData();
-            renderAll();
-            showToast(`已快速入帳：${rule.title}`);
+            openQuickTxModal(rule.type);
+            document.getElementById('txRuleIdInput').value = rule.id;
+            document.getElementById('txAmountInput').value = rule.amount;
+            document.getElementById('txTitleInput').value = rule.title;
+            document.getElementById('txAccountInput').value = rule.accountId;
+            if (rule.toAccountId) document.getElementById('txToAccountInput').value = rule.toAccountId;
+        }
+
+        function renderMonthlyReviewCard() {
+            const curYm = getCurrentYearMonth();
+            const prevYm = getPrevYearMonth(curYm);
+            const [py, pm] = prevYm.split('-');
+            const isRead = isMonthlyReportDismissed(prevYm);
+
+            const titleEl = document.getElementById('monthlyReviewTitle');
+            const badgeEl = document.getElementById('monthlyReviewBadge');
+            const statsGrid = document.getElementById('monthlyReviewStatsGrid');
+            const bodyEl = document.getElementById('monthlyReviewBody');
+            const btnRead = document.getElementById('btnMarkMonthlyRead');
+
+            if (titleEl) titleEl.textContent = `${py} 年 ${Number(pm)} 月收支月結 AI 建議報告`;
+            if (badgeEl) {
+                badgeEl.textContent = isRead ? '已閱讀' : '待閱讀';
+                badgeEl.className = isRead
+                    ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-700/15 text-emerald-700'
+                    : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-600 border border-amber-500/30';
+            }
+            if (btnRead) btnRead.classList.toggle('hidden', isRead);
+
+            const prevTxs = (appData.transactions || []).filter(t => (t.date || '').startsWith(prevYm));
+            const plan = calculateMonthlyPlan(prevYm);
+            const livingSpent = prevTxs.filter(t => t.type === 'living').reduce((s, t) => s + Number(t.amount || 0), 0);
+            const fixedSpent = prevTxs.filter(t => t.type === 'fixed').reduce((s, t) => s + Number(t.amount || 0), 0);
+            const otherSpent = prevTxs.filter(t => t.type === 'other').reduce((s, t) => s + Number(t.amount || 0), 0);
+            const annualSpent = prevTxs.filter(t => t.type === 'annual').reduce((s, t) => s + Number(t.amount || 0), 0);
+
+            if (statsGrid) {
+                statsGrid.innerHTML = `
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200 min-w-0">
+                        <span class="text-[10px] text-forest-700 block truncate">生活支出</span>
+                        <p class="font-bold text-xs text-forest-950 mt-0.5 tabular-nums truncate">${formatCurrency(livingSpent)}</p>
+                    </div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200 min-w-0">
+                        <span class="text-[10px] text-forest-700 block truncate">固定支出</span>
+                        <p class="font-bold text-xs text-forest-950 mt-0.5 tabular-nums truncate">${formatCurrency(fixedSpent)}</p>
+                    </div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200 min-w-0">
+                        <span class="text-[10px] text-forest-700 block truncate">自由金支出</span>
+                        <p class="font-bold text-xs text-emerald-700 mt-0.5 tabular-nums truncate">${formatCurrency(otherSpent)}</p>
+                    </div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200 min-w-0">
+                        <span class="text-[10px] text-forest-700 block truncate">年支動用</span>
+                        <p class="font-bold text-xs text-amber-600 mt-0.5 tabular-nums truncate">${formatCurrency(annualSpent)}</p>
+                    </div>
+                `;
+            }
+
+            if (bodyEl) {
+                const netSaved = Math.max(0, plan.totalIncome - livingSpent - fixedSpent - otherSpent);
+                bodyEl.innerHTML = `
+                    <p>• <strong>上月收支結算</strong>：共紀錄 ${prevTxs.length} 筆明細，日常＋固定＋自由金實際支出合計 <strong>${formatCurrency(livingSpent + fixedSpent + otherSpent)}</strong>。</p>
+                    <p>• <strong>生活費節奏觀察</strong>：上月生活支出為 ${formatCurrency(livingSpent)}（月預留上限 ${formatCurrency(plan.livingBudget)}），${livingSpent > plan.livingBudget ? '略高於預留額度，建議本月聚餐改由自由金分擔。' : '控管得相當穩健，未花完的自由金已自動滾存入本年度自由金池！'}</p>
+                    <p>• <strong>本月行動建議</strong>：維持「先撥預備金與投資、剩餘才是自由金」的順序，即可穩步推進緊急預備金與淨資產成長（預估上月淨留存約 ${formatCurrency(netSaved)}）。</p>
+                `;
+            }
+        }
+
+        function refreshMonthlyReviewReport(notify = false) {
+            renderMonthlyReviewCard();
+            if (notify) showToast('已重新整理上月收支月結分析');
         }
 
         function toggleNetWorthBreakdown() {
             netWorthExpanded = !netWorthExpanded;
-            const bd = document.getElementById('netWorthBreakdown');
-            const ch = document.getElementById('netWorthChevron');
-            if (bd) bd.classList.toggle('hidden', !netWorthExpanded);
-            if (ch) ch.style.transform = netWorthExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
+            const panel = document.getElementById('netWorthBreakdown');
+            const chevron = document.getElementById('netWorthChevron');
+            if (panel) panel.classList.toggle('hidden', !netWorthExpanded);
+            if (chevron) chevron.style.transform = netWorthExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
         }
 
         function toggleFreeCashExpensesDropdown() {
             freeCashDropdownOpen = !freeCashDropdownOpen;
             const wrap = document.getElementById('freeCashDropdownWrapper');
             const hint = document.getElementById('freeCashDropdownHintText');
-            const ch = document.getElementById('freeCashDropdownChevron');
+            const chevron = document.getElementById('freeCashDropdownChevron');
             if (wrap) wrap.classList.toggle('hidden', !freeCashDropdownOpen);
             if (hint) hint.textContent = freeCashDropdownOpen ? '收合' : '展開';
-            if (ch) ch.style.transform = freeCashDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+            if (chevron) chevron.style.transform = freeCashDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)';
         }
 
         function setFreeCashFilterMode(mode) {
             freeCashFilterMode = mode;
             const btnM = document.getElementById('btnFreeCashFilterMonth');
             const btnA = document.getElementById('btnFreeCashFilterAll');
-            if (btnM) {
+            if (btnM && btnA) {
                 btnM.className = mode === 'month'
                     ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-950 text-linen-50 transition'
                     : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition';
-            }
-            if (btnA) {
                 btnA.className = mode === 'all'
                     ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-950 text-linen-50 transition'
                     : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition';
@@ -2070,22 +2166,20 @@
             annualDropdownOpen = !annualDropdownOpen;
             const wrap = document.getElementById('annualDropdownWrapper');
             const hint = document.getElementById('annualDropdownHintText');
-            const ch = document.getElementById('annualDropdownChevron');
+            const chevron = document.getElementById('annualDropdownChevron');
             if (wrap) wrap.classList.toggle('hidden', !annualDropdownOpen);
             if (hint) hint.textContent = annualDropdownOpen ? '收合' : '展開';
-            if (ch) ch.style.transform = annualDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+            if (chevron) chevron.style.transform = annualDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)';
         }
 
         function setAnnualFilterMode(mode) {
             annualFilterMode = mode;
             const btnY = document.getElementById('btnAnnualFilterYear');
             const btnM = document.getElementById('btnAnnualFilterMonth');
-            if (btnY) {
+            if (btnY && btnM) {
                 btnY.className = mode === 'year'
                     ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-950 text-linen-50 transition'
                     : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition';
-            }
-            if (btnM) {
                 btnM.className = mode === 'month'
                     ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest-950 text-linen-50 transition'
                     : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-forest-700 hover:bg-linen-300/60 transition';
@@ -2093,328 +2187,147 @@
             renderOverviewPage();
         }
 
-        function renderMonthlyReviewCard() {
-            const prevYm = getPrevYearMonth(getCurrentYearMonth());
-            const [py, pm] = prevYm.split('-');
-            const titleEl = document.getElementById('monthlyReviewTitle');
-            const badgeEl = document.getElementById('monthlyReviewBadge');
-            const gridEl = document.getElementById('monthlyReviewStatsGrid');
-            const bodyEl = document.getElementById('monthlyReviewBody');
-            const btnRead = document.getElementById('btnMarkMonthlyRead');
-
-            if (titleEl) titleEl.textContent = `${py} 年 ${Number(pm)} 月收支月結 AI 建議報告`;
-
-            const dismissed = isMonthlyReportDismissed(prevYm);
-            if (badgeEl) {
-                if (dismissed) {
-                    badgeEl.textContent = '已閱讀';
-                    badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-700/15 text-emerald-700 border border-emerald-700/30';
-                } else {
-                    badgeEl.textContent = '待閱讀';
-                    badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-600 border border-amber-500/30';
-                }
-            }
-            if (btnRead) btnRead.classList.toggle('hidden', dismissed);
-
-            const prevTxs = (appData.transactions || []).filter(t => (t.date || '').startsWith(prevYm));
-            const inc = prevTxs.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
-            const liv = prevTxs.filter(t => t.type === 'living').reduce((s, t) => s + Number(t.amount || 0), 0);
-            const fix = prevTxs.filter(t => t.type === 'fixed').reduce((s, t) => s + Number(t.amount || 0), 0);
-            const oth = prevTxs.filter(t => t.type === 'other').reduce((s, t) => s + Number(t.amount || 0), 0);
-            const totalOut = liv + fix + oth;
-
-            if (gridEl) {
-                gridEl.innerHTML = `
-                    <div class="bg-linen-50 p-2 sm:p-2.5 rounded-xl border border-linen-200">
-                        <span class="text-[10px] text-forest-700 block">上月總收入</span>
-                        <p class="font-bold text-forest-950 mt-0.5 tabular-nums truncate">${formatCurrency(inc)}</p>
-                    </div>
-                    <div class="bg-linen-50 p-2 sm:p-2.5 rounded-xl border border-linen-200">
-                        <span class="text-[10px] text-forest-700 block">生活支出</span>
-                        <p class="font-bold text-forest-800 mt-0.5 tabular-nums truncate">${formatCurrency(liv)}</p>
-                    </div>
-                    <div class="bg-linen-50 p-2 sm:p-2.5 rounded-xl border border-linen-200">
-                        <span class="text-[10px] text-forest-700 block">固定＋自由金</span>
-                        <p class="font-bold text-amber-600 mt-0.5 tabular-nums truncate">${formatCurrency(fix + oth)}</p>
-                    </div>
-                    <div class="bg-linen-50 p-2 sm:p-2.5 rounded-xl border border-linen-200">
-                        <span class="text-[10px] text-forest-700 block">上月淨結餘</span>
-                        <p class="font-bold ${inc - totalOut >= 0 ? 'text-emerald-700' : 'text-terracotta-600'} mt-0.5 tabular-nums truncate">${formatCurrency(inc - totalOut)}</p>
-                    </div>
-                `;
-            }
-
-            if (bodyEl) {
-                const monthlyLivLimit = (Number(appData.weeklyLivingBudget) || 3000) * 4.3;
-                const livAdvice = liv > monthlyLivLimit
-                    ? `上月生活費合計 <strong>${formatCurrency(liv)}</strong>，略高於月均參考值（約 ${formatCurrency(monthlyLivLimit)}），建議本月優先控管外食與零星消費。`
-                    : `上月生活費控管在 <strong>${formatCurrency(liv)}</strong>，節奏非常穩健，未花完的額度可安心留作安全緩衝。`;
-                bodyEl.innerHTML = `
-                    <p>📊 <strong>收支結算總評：</strong>${py} 年 ${Number(pm)} 月共登錄 <strong>${prevTxs.length}</strong> 筆帳務，日常總支出為 <strong>${formatCurrency(totalOut)}</strong>。</p>
-                    <p>💡 <strong>AI 預算調整建議：</strong>${livAdvice}</p>
-                `;
-            }
-        }
-
-        function refreshMonthlyReviewReport(notify = false) {
-            renderMonthlyReviewCard();
-            if (notify) showToast('已重新整理上月收支月結分析報告');
-        }
-
         function renderOverviewPage() {
-            renderTopAlertsBanner();
-
-            // 1. 計算總淨資產與各類佔比
-            let liquid = 0, savings = 0, investments = 0, liabilities = 0;
+            let liquid = 0, savings = 0, invest = 0, liability = 0;
             (appData.accounts || []).forEach(acc => {
-                const twdVal = getAccountValueInTWD(acc);
-                if (acc.category === 'liquid') liquid += twdVal;
-                else if (acc.category === 'savings') savings += twdVal;
-                else if (acc.category === 'investment') investments += twdVal;
-                else if (acc.category === 'liability') liabilities += Math.abs(twdVal);
+                const val = getAccountValueInTWD(acc);
+                if (acc.category === 'liquid') liquid += val;
+                else if (acc.category === 'savings') savings += val;
+                else if (acc.category === 'investment') invest += val;
+                else if (acc.category === 'liability') liability += val;
             });
-            const grossAssets = liquid + savings + investments;
-            const netWorth = grossAssets - liabilities;
 
+            const grossAssets = Math.max(0, liquid + savings + invest);
+            const netWorth = liquid + savings + invest - liability;
             document.getElementById('overviewNetWorth').textContent = formatCurrency(netWorth);
             document.getElementById('bdLiquidCash').textContent = formatCurrency(liquid);
             document.getElementById('bdSavings').textContent = formatCurrency(savings);
-            document.getElementById('bdInvestments').textContent = formatCurrency(investments);
-            document.getElementById('bdLiabilities').textContent = '-' + formatCurrency(liabilities);
+            document.getElementById('bdInvestments').textContent = formatCurrency(invest);
+            document.getElementById('bdLiabilities').textContent = `-${formatCurrency(liability)}`;
 
-            const pct = v => grossAssets > 0 ? Math.round((v / grossAssets) * 100) : 0;
-            document.getElementById('bdLiquidPct').textContent = pct(liquid) + '%';
-            document.getElementById('bdSavingsPct').textContent = pct(savings) + '%';
-            document.getElementById('bdInvestmentsPct').textContent = pct(investments) + '%';
-            document.getElementById('bdLiabilitiesPct').textContent = `負債比 ${pct(liabilities)}%`;
+            const pct = v => grossAssets > 0 ? Math.round((Math.max(0, v) / grossAssets) * 100) : 0;
+            document.getElementById('bdLiquidPct').textContent = `${pct(liquid)}%`;
+            document.getElementById('bdSavingsPct').textContent = `${pct(savings)}%`;
+            document.getElementById('bdInvestmentsPct').textContent = `${pct(invest)}%`;
+            document.getElementById('bdLiabilitiesPct').textContent = `負債比 ${pct(liability)}%`;
 
-            // 2. 本週生活費卡片
+            // 本週生活費預算
             const week = getWeekRangeInfo();
             const weeklyLimit = Number(appData.weeklyLivingBudget) || 3000;
             const weeklySpent = (appData.transactions || [])
                 .filter(t => t.type === 'living' && t.date >= week.startStr && t.date <= week.endStr)
-                .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+                .reduce((s, t) => s + Number(t.amount || 0), 0);
             const weeklyRemain = weeklyLimit - weeklySpent;
-            const weeklyPct = Math.max(0, Math.min(100, (weeklyRemain / weeklyLimit) * 100));
+            const weeklyPct = weeklyLimit > 0 ? Math.max(0, Math.min(100, (weeklyRemain / weeklyLimit) * 100)) : 0;
 
-            document.getElementById('weeklySpentSummary').textContent = `已花費 ${formatCurrency(weeklySpent)}`;
             const remEl = document.getElementById('weeklyRemainingAmount');
             remEl.textContent = formatCurrency(weeklyRemain);
-            remEl.className = `text-xl sm:text-2xl font-bold tabular-nums whitespace-nowrap ${weeklyRemain < 0 ? 'text-terracotta-600' : 'text-forest-950'}`;
+            remEl.className = weeklyRemain < 0
+                ? 'text-xl sm:text-2xl font-bold text-terracotta-600 tabular-nums whitespace-nowrap'
+                : 'text-xl sm:text-2xl font-bold text-forest-950 tabular-nums whitespace-nowrap';
+            document.getElementById('weeklySpentSummary').textContent = `已花費 ${formatCurrency(weeklySpent)}`;
             document.getElementById('weeklyCycleBadge').textContent = `上限 ${formatCurrency(weeklyLimit)}`;
             document.getElementById('weeklyDateRange').textContent = week.label;
-
             const wBar = document.getElementById('weeklyProgressBar');
             wBar.style.width = `${weeklyPct}%`;
-            wBar.className = `h-full rounded-full transition-all duration-300 ${weeklyRemain < 0 ? 'bg-terracotta-500' : (weeklyPct < 25 ? 'bg-amber-500' : 'bg-forest-600')}`;
+            wBar.className = weeklyRemain < 0 ? 'h-full bg-terracotta-500 rounded-full transition-all duration-300' : 'h-full bg-forest-600 rounded-full transition-all duration-300';
 
-            const aiTipEl = document.getElementById('weeklyAiTip');
-            if (weeklyRemain < 0) {
-                aiTipEl.textContent = `AI 提醒：本週生活費已超支 ${formatCurrency(Math.abs(weeklyRemain))}，建議這幾天減少外食或從自由金彈性調度。`;
-            } else if (weeklyPct < 30) {
-                aiTipEl.textContent = `AI 提醒：本週僅剩 ${formatCurrency(weeklyRemain)} 可花費，請留意週末餐飲與交通預算。`;
-            } else {
-                aiTipEl.textContent = `AI 建議：目前生活費餘額充裕，維持每日花費節奏即可。`;
-            }
+            const dayOfWeek = new Date().getDay();
+            const daysLeft = dayOfWeek === 0 ? 1 : (8 - dayOfWeek);
+            document.getElementById('weeklyAiTip').textContent = weeklyRemain < 0
+                ? `AI 提醒：本週生活費已超支 ${formatCurrency(Math.abs(weeklyRemain))}，建議改用累積自由金平衡或減少外食。`
+                : `AI 建議：本週剩餘 ${daysLeft} 天，平均每日可安心花費 ${formatCurrency(Math.floor(weeklyRemain / daysLeft))}。`;
 
-            // 3. 累計自由金池卡片
-            const fcPool = calculateCumulativeFreeCashPool();
-            document.getElementById('overviewCumFreeCash').textContent = formatCurrency(fcPool.available);
-            document.getElementById('freeCashSubStats').textContent = `累計撥入 ${formatCurrency(fcPool.totalIn)}・累計已花 ${formatCurrency(fcPool.totalSpent)}`;
-            const fcPct = fcPool.totalIn > 0 ? Math.max(0, Math.min(100, (fcPool.available / fcPool.totalIn) * 100)) : 100;
+            // 累計自由金池
+            const fc = calculateCumulativeFreeCashPool();
+            const curYm = getCurrentYearMonth();
+            const curYear = curYm.slice(0, 4);
+            const fcNames = (appData.freeCashAccountIds || []).map(id => (appData.accounts || []).find(a => a.id === id)?.name).filter(Boolean);
+            document.getElementById('freeCashAccountsHint').textContent = fcNames.length > 0
+                ? `指定帳戶：${fcNames.join('、')}`
+                : `計算模式：每月預算自動滾存（${appData.freeCashStartMonth || curYm} 起）`;
+
+            const fcAmtEl = document.getElementById('overviewCumFreeCash');
+            fcAmtEl.textContent = formatCurrency(fc.available);
+            fcAmtEl.className = fc.available < 0
+                ? 'text-lg sm:text-xl font-bold text-terracotta-600 tabular-nums whitespace-nowrap'
+                : 'text-lg sm:text-xl font-bold text-emerald-700 tabular-nums whitespace-nowrap';
+            document.getElementById('freeCashSubStats').textContent = `累計撥入 ${formatCurrency(fc.totalIn)}・累計已花 ${formatCurrency(fc.totalSpent)}`;
+            const fcPct = fc.totalIn > 0 ? Math.max(0, Math.min(100, (fc.available / fc.totalIn) * 100)) : 0;
             document.getElementById('freeCashProgressBar').style.width = `${fcPct}%`;
 
-            const fcHint = document.getElementById('freeCashAccountsHint');
-            if (fcPool.isDesignated) {
-                const names = (appData.freeCashAccountIds || [])
-                    .map(id => (appData.accounts || []).find(a => a.id === id)?.name)
-                    .filter(Boolean).join('、');
-                fcHint.textContent = `指定帳戶：${names || '未設定'}`;
-            } else {
-                fcHint.textContent = `計算模式：自 ${appData.freeCashStartMonth || '今年1月'} 起每月自動滾存`;
-            }
-
-            const curYm = getCurrentYearMonth();
-            const curYear = String(new Date().getFullYear());
-            const monthOtherTxs = (appData.transactions || []).filter(t => t.type === 'other' && (t.date || '').startsWith(curYm));
-            const monthOtherSum = monthOtherTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
-            document.getElementById('freeCashExpenseSummaryLabel').textContent = `本月自由金明細（${monthOtherTxs.length}筆・${formatCurrency(monthOtherSum)}）`;
-
-            const listFcTxs = (appData.transactions || []).filter(t =>
-                t.type === 'other' && (freeCashFilterMode === 'month' ? (t.date || '').startsWith(curYm) : (t.date || '').startsWith(curYear))
-            );
-            const fcListEl = document.getElementById('freeCashExpensesList');
-            if (fcListEl) {
-                fcListEl.innerHTML = listFcTxs.length === 0
-                    ? `<p class="text-[11px] text-forest-700 text-center py-2">尚無自由金支出紀錄</p>`
-                    : listFcTxs.map(t => `
-                        <div class="bg-linen-50 px-3 py-2 rounded-xl border border-linen-200 flex items-center justify-between gap-2 text-xs">
-                            <div class="min-w-0">
-                                <p class="font-semibold text-forest-950 truncate">${escapeHtml(t.title || '自由金支出')}</p>
-                                <p class="text-[10px] text-forest-700">${t.date}</p>
-                            </div>
-                            <span class="font-bold text-terracotta-600 tabular-nums shrink-0">-${formatCurrency(t.amount)}</span>
+            const fcTxs = (appData.transactions || [])
+                .filter(t => t.type === 'other' && (freeCashFilterMode === 'all' ? (t.date || '').startsWith(curYear) : (t.date || '').startsWith(curYm)));
+            const fcSum = fcTxs.reduce((s, t) => s + Number(t.amount || 0), 0);
+            document.getElementById('freeCashExpenseSummaryLabel').textContent = `${freeCashFilterMode === 'all' ? '本年度自由金明細' : '本月自由金明細'}（${fcTxs.length}筆・${formatCurrency(fcSum)}）`;
+            document.getElementById('freeCashExpensesList').innerHTML = fcTxs.length === 0
+                ? `<p class="text-[11px] text-forest-700 text-center py-2">尚無自由金支出紀錄</p>`
+                : fcTxs.map(t => `
+                    <div class="bg-linen-50 px-3 py-2 rounded-xl border border-linen-200 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-forest-950 truncate">${escapeHtml(t.title || '自由金消費')}</p>
+                            <p class="text-[10px] text-forest-700">${t.date}</p>
                         </div>
-                    `).join('');
-            }
+                        <span class="font-bold text-forest-900 tabular-nums shrink-0">${formatCurrency(t.amount)}</span>
+                    </div>
+                `).join('');
 
-            // 4. 年支預算與紀錄卡片
-            const annualTarget = Number(appData.annualTarget) || 157000;
-            const annualAccIds = appData.annualAccountIds || [];
-            let annualBal = 0;
-            const annualNames = [];
-            annualAccIds.forEach(id => {
+            // 年支預算與紀錄
+            const annualIds = appData.annualAccountIds || [];
+            const annualNames = annualIds.map(id => (appData.accounts || []).find(a => a.id === id)?.name).filter(Boolean);
+            document.getElementById('annualAccountsHint').textContent = `指定帳戶：${annualNames.join('、') || '尚未指定'}`;
+            const annualBal = annualIds.reduce((s, id) => {
                 const acc = (appData.accounts || []).find(a => a.id === id);
-                if (acc) {
-                    annualBal += getAccountValueInTWD(acc);
-                    annualNames.push(acc.name);
-                }
-            });
+                return s + (acc ? getAccountValueInTWD(acc) : 0);
+            }, 0);
+            const annualTarget = Number(appData.annualTarget) || 157000;
             const annualPct = annualTarget > 0 ? Math.min(100, Math.round((annualBal / annualTarget) * 100)) : 0;
-            document.getElementById('annualAccountsHint').textContent = `指定帳戶：${annualNames.join('、') || '尚未指定帳戶'}`;
             document.getElementById('annualAccountBalance').textContent = formatCurrency(annualBal);
             document.getElementById('annualProgressBar').style.width = `${annualPct}%`;
             document.getElementById('annualProgressLabel').textContent = `目標 ${formatCurrency(annualTarget)}（${annualPct}%）`;
 
-            const yearAnnualTxs = (appData.transactions || []).filter(t => t.type === 'annual' && (t.date || '').startsWith(curYear));
-            const yearAnnualSum = yearAnnualTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
-            document.getElementById('annualExpenseSummaryLabel').textContent = `${curYear}年支（${yearAnnualTxs.length}筆・${formatCurrency(yearAnnualSum)}）`;
-
-            const displayAnnualTxs = (appData.transactions || []).filter(t =>
-                t.type === 'annual' && (annualFilterMode === 'year' ? (t.date || '').startsWith(curYear) : (t.date || '').startsWith(curYm))
-            );
-            const annualListEl = document.getElementById('annualExpensesList');
-            if (annualListEl) {
-                annualListEl.innerHTML = displayAnnualTxs.length === 0
-                    ? `<p class="text-[11px] text-forest-700 text-center py-2">尚無年支出紀錄</p>`
-                    : displayAnnualTxs.map(t => `
-                        <div class="bg-linen-50 px-3 py-2 rounded-xl border border-linen-200 flex items-center justify-between gap-2 text-xs">
-                            <div class="min-w-0">
-                                <p class="font-semibold text-forest-950 truncate">${escapeHtml(t.title || '年度支出')}</p>
-                                <p class="text-[10px] text-forest-700">${t.date}</p>
-                            </div>
-                            <span class="font-bold text-forest-950 tabular-nums shrink-0">-${formatCurrency(t.amount)}</span>
+            const annualTxs = (appData.transactions || [])
+                .filter(t => t.type === 'annual' && (annualFilterMode === 'month' ? (t.date || '').startsWith(curYm) : (t.date || '').startsWith(curYear)));
+            const annualSum = annualTxs.reduce((s, t) => s + Number(t.amount || 0), 0);
+            document.getElementById('annualExpenseSummaryLabel').textContent = `${annualFilterMode === 'month' ? '本月' : curYear}年支（${annualTxs.length}筆・${formatCurrency(annualSum)}）`;
+            document.getElementById('annualExpensesList').innerHTML = annualTxs.length === 0
+                ? `<p class="text-[11px] text-forest-700 text-center py-2">尚無年支紀錄</p>`
+                : annualTxs.map(t => `
+                    <div class="bg-linen-50 px-3 py-2 rounded-xl border border-linen-200 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-forest-950 truncate">${escapeHtml(t.title || '年度支出')}</p>
+                            <p class="text-[10px] text-forest-700">${t.date}</p>
                         </div>
-                    `).join('');
-            }
+                        <span class="font-bold text-forest-900 tabular-nums shrink-0">${formatCurrency(t.amount)}</span>
+                    </div>
+                `).join('');
 
-            // 5. 緊急預備金兩階段防線卡片
-            const st1 = Number(appData.emergencyStage1Target) || 220000;
-            const st2 = Number(appData.emergencyTarget) || 300000;
+            // 緊急預備金兩階段防線
             const emIds = appData.emergencyAccountIds || [];
-            let emBal = 0;
-            const emNames = [];
-            emIds.forEach(id => {
+            const emNames = emIds.map(id => (appData.accounts || []).find(a => a.id === id)?.name).filter(Boolean);
+            document.getElementById('emergencyAccountsHint').textContent = `指定帳戶：${emNames.join('、') || '尚未指定'}`;
+            const emBal = emIds.reduce((s, id) => {
                 const acc = (appData.accounts || []).find(a => a.id === id);
-                if (acc) {
-                    emBal += getAccountValueInTWD(acc);
-                    emNames.push(acc.name);
-                }
-            });
-            document.getElementById('emergencyAccountsHint').textContent = `指定帳戶：${emNames.join('、') || '尚未指定帳戶'}`;
+                return s + (acc ? getAccountValueInTWD(acc) : 0);
+            }, 0);
+            const stage1 = Number(appData.emergencyStage1Target) || 220000;
+            const stage2 = Number(appData.emergencyTarget) || 300000;
+            const activeGoal = emBal < stage1 ? stage1 : stage2;
+            const goalName = emBal < stage1 ? `第一關${Math.round(stage1 / 10000)}萬` : `第二關${Math.round(stage2 / 10000)}萬`;
+            const emPct = activeGoal > 0 ? Math.min(100, Math.round((emBal / activeGoal) * 100)) : 0;
+            const emGap = Math.max(0, activeGoal - emBal);
+
             document.getElementById('emergencyCurrentAmount').textContent = formatCurrency(emBal);
-
-            const activeTarget = emBal < st1 ? st1 : st2;
-            const stageName = emBal < st1 ? `第一關${Math.round(st1 / 10000)}萬` : `第二關${Math.round(st2 / 10000)}萬`;
-            const emPct = activeTarget > 0 ? Math.min(100, Math.round((emBal / activeTarget) * 100)) : 0;
-            const gap = Math.max(0, activeTarget - emBal);
-
-            document.getElementById('emergencyTargetLabel').textContent = `${stageName}（${emPct}%）`;
+            document.getElementById('emergencyTargetLabel').textContent = `${goalName}（${emPct}%）`;
             document.getElementById('emergencyProgressBar').style.width = `${emPct}%`;
-            document.getElementById('emergencyStageSubLabel').textContent = `第一階段${Math.round(st1 / 10000)}萬 → 第二階段${Math.round(st2 / 10000)}萬`;
-            document.getElementById('emergencyGapText').textContent = gap === 0 ? '已完全達標！' : `尚差 ${formatCurrency(gap)}`;
-            document.getElementById('emergencyAiTip').textContent = emBal >= st2
-                ? 'AI 建議：恭喜兩階段緊急預備金全數達標！多餘資金可全力投入長期投資複利。'
-                : (emBal >= st1
-                    ? `AI 建議：已突破第一階段防線！正朝第二階段 ${formatCurrency(st2)} 穩健邁進。`
-                    : `AI 建議：目前每月穩定撥入，距離第一階段${Math.round(st1 / 10000)}萬目標還差 ${formatCurrency(gap)}！`);
+            document.getElementById('emergencyStageSubLabel').textContent = `第一階段${Math.round(stage1 / 10000)}萬 → 第二階段${Math.round(stage2 / 10000)}萬`;
+            document.getElementById('emergencyGapText').textContent = emBal >= stage2 ? '已全數達標！' : `尚差 ${formatCurrency(emGap)}`;
+            document.getElementById('emergencyAiTip').textContent = emBal >= stage2
+                ? 'AI 恭喜：緊急預備金兩階段防線已全數達標，多餘資金可全力投入長期複利資產！'
+                : `AI 建議：目前已完成 ${goalName} 的 ${emPct}%，持續每月自動撥入即可穩健達陣。`;
 
-            // 6. 上月月結報告
+            renderTopAlertsBanner();
             renderMonthlyReviewCard();
-        }
-
-        // ==================== 5. 資產帳戶頁面（完整支援上下移動與拖曳排序） ====================
-        function moveAccountOrder(accountId, direction) {
-            const list = appData.accounts || [];
-            const idx = list.findIndex(a => a.id === accountId);
-            if (idx === -1) return;
-            const cat = list[idx].category;
-
-            // 尋找同分類中的前一個或下一個帳戶位置
-            let targetIdx = -1;
-            if (direction === -1) {
-                for (let i = idx - 1; i >= 0; i--) {
-                    if (list[i].category === cat) {
-                        targetIdx = i;
-                        break;
-                    }
-                }
-            } else {
-                for (let i = idx + 1; i < list.length; i++) {
-                    if (list[i].category === cat) {
-                        targetIdx = i;
-                        break;
-                    }
-                }
-            }
-
-            if (targetIdx === -1) return;
-            const temp = list[idx];
-            list[idx] = list[targetIdx];
-            list[targetIdx] = temp;
-            saveData();
-            renderAccountsPage();
-            renderOverviewPage();
-            showToast('已更新帳戶排序');
-        }
-
-        function handleAccDragStart(e, accountId) {
-            draggedAccountId = accountId;
-            if (e.currentTarget) e.currentTarget.classList.add('acc-dragging');
-            if (e.dataTransfer) {
-                e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', accountId);
-            }
-        }
-
-        function handleAccDragOver(e) {
-            e.preventDefault();
-            if (e.currentTarget) e.currentTarget.classList.add('acc-drag-over');
-        }
-
-        function handleAccDragLeave(e) {
-            if (e.currentTarget) e.currentTarget.classList.remove('acc-drag-over');
-        }
-
-        function handleAccDrop(e, targetAccountId) {
-            e.preventDefault();
-            if (e.currentTarget) e.currentTarget.classList.remove('acc-drag-over');
-            const srcId = draggedAccountId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
-            draggedAccountId = null;
-            if (!srcId || srcId === targetAccountId) {
-                renderAccountsPage();
-                return;
-            }
-            const list = appData.accounts || [];
-            const fromIdx = list.findIndex(a => a.id === srcId);
-            const toIdx = list.findIndex(a => a.id === targetAccountId);
-            if (fromIdx === -1 || toIdx === -1) return;
-            if (list[fromIdx].category !== list[toIdx].category) {
-                showToast('請在同一分類區塊內拖曳調整順序');
-                renderAccountsPage();
-                return;
-            }
-            const [moved] = list.splice(fromIdx, 1);
-            list.splice(toIdx, 0, moved);
-            saveData();
-            renderAccountsPage();
-            renderOverviewPage();
-            showToast('已更新帳戶排序');
-        }
-
-        function handleAccDragEnd(e) {
-            draggedAccountId = null;
-            if (e.currentTarget) e.currentTarget.classList.remove('acc-dragging');
         }
 
         function renderAccountsPage() {
@@ -2422,80 +2335,76 @@
             if (!container) return;
 
             const categories = [
-                { key: 'liquid', title: '流動資產', icon: 'wallet', badgeColor: 'text-forest-800 bg-forest-800/10' },
-                { key: 'savings', title: '儲蓄資產', icon: 'piggy-bank', badgeColor: 'text-amber-600 bg-amber-500/15' },
-                { key: 'investment', title: '投資帳戶', icon: 'trending-up', badgeColor: 'text-emerald-700 bg-emerald-700/15' },
-                { key: 'liability', title: '負債帳戶', icon: 'credit-card', badgeColor: 'text-terracotta-600 bg-terracotta-500/15' }
+                { key: 'liquid', title: '流動資產（日常活存與現金）', badgeColor: 'bg-forest-950 text-linen-50' },
+                { key: 'savings', title: '儲蓄資產（預備金與年支專戶）', badgeColor: 'bg-amber-500 text-forest-950' },
+                { key: 'investment', title: '投資帳戶（台股 / 美股 / 加密貨幣）', badgeColor: 'bg-emerald-700 text-linen-50' },
+                { key: 'liability', title: '負債帳戶（信用卡未繳與貸款）', badgeColor: 'bg-terracotta-500 text-linen-50' }
             ];
 
             container.innerHTML = categories.map(cat => {
-                const items = (appData.accounts || []).filter(a => a.category === cat.key);
-                const subTotal = items.reduce((s, a) => s + getAccountValueInTWD(a), 0);
+                const list = (appData.accounts || []).filter(a => a.category === cat.key);
+                const subtotal = list.reduce((s, a) => s + getAccountValueInTWD(a), 0);
 
-                const cardsHtml = items.length === 0
-                    ? `<p class="text-xs text-forest-700/75 py-3 text-center">此分類尚無帳戶</p>`
-                    : items.map((acc, idxInCat) => {
+                const cardsHtml = list.length === 0
+                    ? `<p class="text-xs text-forest-700 py-2">尚無此分類帳戶</p>`
+                    : list.map(acc => {
                         const twdVal = getAccountValueInTWD(acc);
                         const isInvest = acc.category === 'investment';
-                        const isExpanded = Boolean(expandedInvestAccounts[acc.id]);
+                        const isExpanded = !!expandedInvestAccounts[acc.id];
                         const logoHtml = acc.logoUrl
                             ? `<img src="${escapeHtml(acc.logoUrl)}" alt="" class="w-9 h-9 rounded-xl object-cover border border-linen-300 shrink-0">`
-                            : `<div class="w-9 h-9 rounded-xl bg-forest-950 text-amber-400 flex items-center justify-center font-serif font-bold text-sm shrink-0">${escapeHtml((acc.name || '帳').slice(0, 1))}</div>`;
+                            : `<div class="w-9 h-9 rounded-xl bg-linen-200 text-forest-900 flex items-center justify-center font-bold text-xs shrink-0">${escapeHtml((acc.name || '帳').slice(0, 1))}</div>`;
 
-                        const holdingsHtml = (isInvest && isExpanded) ? `
-                            <div class="mt-3 pt-3 border-t border-linen-200 space-y-2">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-bold text-forest-900">投資標的明細（現金餘額：${formatCurrency(acc.balance, acc.currency, true)}）</span>
-                                    <button type="button" onclick="openHoldingModal('${acc.id}')" class="px-2.5 py-1 rounded-lg bg-forest-950 text-linen-50 text-[11px] font-semibold flex items-center gap-1">
-                                        <i data-lucide="plus" class="w-3 h-3"></i>
-                                        <span>新增標的</span>
-                                    </button>
-                                </div>
-                                ${(acc.holdings || []).length === 0
-                                    ? `<p class="text-[11px] text-forest-700 py-1">尚未新增持股或加密貨幣標的</p>`
-                                    : (acc.holdings || []).map(h => {
-                                        const hCurr = (h.market === 'US' || h.market === 'CRYPTO') ? 'USD' : 'TWD';
-                                        const hVal = (Number(h.shares) || 0) * (Number(h.price) || 0);
+                        let holdingsHtml = '';
+                        if (isInvest) {
+                            const holdings = Array.isArray(acc.holdings) ? acc.holdings : [];
+                            holdingsHtml = `
+                                <div class="${isExpanded ? '' : 'hidden'} mt-3 pt-3 border-t border-linen-200 space-y-2">
+                                    <div class="flex items-center justify-between text-[11px] text-forest-700">
+                                        <span>持有標的明細（${holdings.length} 檔）</span>
+                                        <button type="button" onclick="openHoldingModal('${acc.id}')" class="px-2.5 py-1 rounded-lg bg-forest-950 text-linen-50 font-semibold">+ 新增標的</button>
+                                    </div>
+                                    ${holdings.length === 0 ? '<p class="text-[11px] text-forest-700">尚無持有標的</p>' : holdings.map(h => {
+                                        const unitCur = (h.market === 'US' || h.market === 'CRYPTO') ? 'USD' : 'TWD';
+                                        const hTwd = (Number(h.shares) || 0) * (Number(h.price) || 0) * getRateToTWD(unitCur);
                                         return `
-                                            <div class="bg-linen-100 px-3 py-2 rounded-xl border border-linen-200 flex items-center justify-between gap-2 text-xs">
-                                                <div>
-                                                    <span class="font-bold text-forest-950">${escapeHtml(h.symbol)}</span>
-                                                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-linen-200 text-forest-800 ml-1">${escapeHtml(h.market)}</span>
-                                                    <p class="text-[11px] text-forest-700 mt-0.5">${Number(h.shares).toLocaleString()} 單位 × ${formatCurrency(h.price, hCurr, true)}</p>
+                                            <div class="bg-linen-100 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+                                                <div class="min-w-0">
+                                                    <div class="flex items-center gap-1.5">
+                                                        <span class="px-1.5 py-0.5 rounded bg-forest-950 text-amber-400 text-[10px] font-bold">${escapeHtml(h.market)}</span>
+                                                        <span class="font-bold text-forest-950">${escapeHtml(h.symbol)}</span>
+                                                    </div>
+                                                    <p class="text-[11px] text-forest-700 mt-0.5">${Number(h.shares).toLocaleString()} 單位 × ${Number(h.price).toLocaleString()} ${unitCur}</p>
                                                 </div>
-                                                <div class="flex items-center gap-2">
-                                                    <span class="font-bold text-emerald-700 tabular-nums">${formatCurrency(hVal, hCurr, true)}</span>
-                                                    <button type="button" onclick="openHoldingModal('${acc.id}', '${h.id}')" class="p-1 text-forest-700 hover:text-forest-950"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                                                    <button type="button" onclick="deleteHolding('${acc.id}', '${h.id}')" class="p-1 text-terracotta-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                                <div class="flex items-center gap-1.5 shrink-0">
+                                                    <span class="font-bold text-forest-950 tabular-nums">${formatCurrency(hTwd)}</span>
+                                                    <button type="button" onclick="openHoldingModal('${acc.id}', '${h.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-800"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                                    <button type="button" onclick="deleteHolding('${acc.id}', '${h.id}')" class="p-1.5 rounded-lg hover:bg-terracotta-500/15 text-terracotta-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                                                 </div>
                                             </div>
                                         `;
-                                    }).join('')
-                                }
-                            </div>
-                        ` : '';
+                                    }).join('')}
+                                </div>
+                            `;
+                        }
 
                         return `
-                            <div data-acc-id="${acc.id}" data-acc-cat="${acc.category}" class="acc-sortable-card bg-linen-50 rounded-2xl p-3.5 border border-linen-300/90 transition-transform select-none space-y-2">
-                                <div class="flex items-center gap-2.5 min-w-0">
+                            <div data-acc-id="${acc.id}" data-acc-cat="${acc.category}" class="acc-sortable-card bg-linen-50 rounded-2xl p-3.5 border border-linen-300/90 space-y-2 select-none transition">
+                                <div class="flex items-start gap-2.5">
                                     ${logoHtml}
-                                    <div class="min-w-0 flex-1">
+                                    <div class="flex-1 min-w-0">
                                         <p class="font-bold text-sm text-forest-950 break-words leading-snug">${escapeHtml(acc.name)}</p>
-                                        ${(acc.currency !== 'TWD' || acc.note) ? `<p class="text-[11px] text-forest-700 break-words leading-snug mt-0.5">${acc.currency !== 'TWD' ? `${formatCurrency(acc.balance, acc.currency, true)}・` : ''}${escapeHtml(acc.note || '')}</p>` : ''}
+                                        <p class="text-[11px] text-forest-700 mt-0.5 break-words">${acc.currency !== 'TWD' ? `${Number(acc.balance).toLocaleString()} ${acc.currency}・` : ''}${escapeHtml(acc.note || '')}</p>
                                     </div>
                                 </div>
                                 <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-linen-200/70">
-                                    <div>
-                                        ${isInvest ? `<button type="button" onclick="toggleInvestExpand('${acc.id}')" class="text-[11px] font-semibold text-emerald-700 hover:underline">${isExpanded ? '收合標的 ▲' : '展開標的 ▼'}</button>` : '<span class="text-[10px] text-forest-700/60">長按卡片可上下調整順序</span>'}
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-bold text-sm ${acc.category === 'liability' ? 'text-terracotta-600' : 'text-forest-950'} tabular-nums">${formatCurrency(twdVal)}</span>
+                                        ${isInvest ? `<button type="button" onclick="toggleInvestExpand('${acc.id}')" class="text-[11px] font-semibold text-emerald-700 hover:underline">${isExpanded ? '收合標的 ▲' : '展開標的 ▼'}</button>` : ''}
                                     </div>
-                                    <div class="flex items-center gap-1.5 shrink-0">
-                                        <p class="font-bold text-sm ${acc.category === 'liability' ? 'text-terracotta-600' : 'text-forest-950'} tabular-nums whitespace-nowrap mr-1">${formatCurrency(twdVal)}</p>
-                                        <button type="button" onclick="openAccountModal('${acc.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-800" title="編輯帳戶">
-                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                                        </button>
-                                        <button type="button" onclick="deleteAccount('${acc.id}')" class="p-1.5 rounded-lg hover:bg-terracotta-500/15 text-terracotta-600" title="刪除帳戶">
-                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                        </button>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <button type="button" onclick="openAccountModal('${acc.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-800" title="編輯帳戶"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                        <button type="button" onclick="deleteAccount('${acc.id}')" class="p-1.5 rounded-lg hover:bg-terracotta-500/15 text-terracotta-600" title="刪除帳戶"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                                     </div>
                                 </div>
                                 ${holdingsHtml}
@@ -2507,114 +2416,84 @@
                     <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
                         <div class="flex items-center justify-between gap-2">
                             <span class="px-2.5 py-1 rounded-xl text-xs font-bold ${cat.badgeColor}">${cat.title}</span>
-                            <span class="font-bold text-sm text-forest-950 tabular-nums">${formatCurrency(subTotal)}</span>
+                            <span class="font-bold text-sm text-forest-950 tabular-nums">${formatCurrency(subtotal)}</span>
                         </div>
                         <div class="space-y-2.5">${cardsHtml}</div>
                     </div>
                 `;
             }).join('');
 
-            bindAccountLongPressSort();
+            bindAccountLongPressReorder();
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
-        function bindAccountLongPressSort() {
+        function bindAccountLongPressReorder() {
             const cards = document.querySelectorAll('.acc-sortable-card');
             cards.forEach(card => {
                 let pressTimer = null;
-                let sorting = false;
-                let startY = 0;
-                const srcId = card.dataset.accId;
-                const srcCat = card.dataset.accCat;
+                let activeDrag = false;
 
-                const startSortMode = (clientY) => {
-                    sorting = true;
-                    startY = clientY;
-                    card.style.zIndex = '20';
-                    card.style.boxShadow = '0 10px 24px rgba(11,31,22,0.18)';
-                    card.style.borderColor = '#D49A35';
-                    card.style.transform = 'scale(1.02)';
-                    if (navigator.vibrate) navigator.vibrate(25);
+                const startPress = (clientY) => {
+                    pressTimer = setTimeout(() => {
+                        activeDrag = true;
+                        draggedAccountId = card.dataset.accId;
+                        card.classList.add('acc-dragging');
+                        if (navigator.vibrate) navigator.vibrate(30);
+                    }, 320);
                 };
 
-                const moveSortMode = (clientY, ev) => {
-                    if (!sorting) return;
-                    if (ev && ev.cancelable) ev.preventDefault();
-                    const dy = clientY - startY;
-                    card.style.transform = `translateY(${dy}px) scale(1.02)`;
-
-                    const siblings = Array.from(document.querySelectorAll(`.acc-sortable-card[data-acc-cat="${srcCat}"]`));
-                    for (const sib of siblings) {
-                        if (sib === card) continue;
-                        const rect = sib.getBoundingClientRect();
-                        const midY = rect.top + rect.height / 2;
-                        if ((dy < 0 && clientY < midY && sib.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING) ||
-                            (dy > 0 && clientY > midY && card.compareDocumentPosition(sib) & Node.DOCUMENT_POSITION_FOLLOWING)) {
-                            const targetId = sib.dataset.accId;
-                            const fromIdx = appData.accounts.findIndex(a => a.id === srcId);
-                            const toIdx = appData.accounts.findIndex(a => a.id === targetId);
-                            if (fromIdx !== -1 && toIdx !== -1) {
-                                const [moved] = appData.accounts.splice(fromIdx, 1);
-                                appData.accounts.splice(toIdx, 0, moved);
-                                if (dy < 0) sib.parentNode.insertBefore(card, sib);
-                                else sib.parentNode.insertBefore(card, sib.nextSibling);
-                                startY = clientY;
-                                card.style.transform = 'translateY(0px) scale(1.02)';
-                            }
-                            break;
-                        }
-                    }
-                };
-
-                const endSortMode = () => {
+                const cancelPress = () => {
                     clearTimeout(pressTimer);
-                    if (!sorting) return;
-                    sorting = false;
-                    card.style.zIndex = '';
-                    card.style.boxShadow = '';
-                    card.style.borderColor = '';
-                    card.style.transform = '';
-                    saveData();
-                    showToast('已更新帳戶排序');
+                    if (activeDrag && draggedAccountId) {
+                        activeDrag = false;
+                        document.querySelectorAll('.acc-sortable-card').forEach(c => c.classList.remove('acc-dragging', 'acc-drag-over'));
+                        draggedAccountId = null;
+                    }
                 };
 
                 card.addEventListener('touchstart', e => {
                     if (e.target.closest('button')) return;
-                    const y = e.touches[0].clientY;
-                    pressTimer = setTimeout(() => startSortMode(y), 320);
+                    if (e.touches && e.touches[0]) startPress(e.touches[0].clientY);
                 }, { passive: true });
 
                 card.addEventListener('touchmove', e => {
-                    if (!sorting) {
+                    if (!activeDrag) {
                         clearTimeout(pressTimer);
                         return;
                     }
-                    moveSortMode(e.touches[0].clientY, e);
+                    if (e.cancelable) e.preventDefault();
+                    const touch = e.touches[0];
+                    const targetEl = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.acc-sortable-card');
+                    document.querySelectorAll('.acc-sortable-card').forEach(c => c.classList.remove('acc-drag-over'));
+                    if (targetEl && targetEl !== card && targetEl.dataset.accCat === card.dataset.accCat) {
+                        targetEl.classList.add('acc-drag-over');
+                    }
                 }, { passive: false });
 
-                card.addEventListener('touchend', endSortMode);
-                card.addEventListener('touchcancel', endSortMode);
-
-                card.addEventListener('mousedown', e => {
-                    if (e.target.closest('button')) return;
-                    const y = e.clientY;
-                    pressTimer = setTimeout(() => startSortMode(y), 250);
-                    const onMouseMove = mv => {
-                        if (!sorting) {
-                            clearTimeout(pressTimer);
-                            return;
-                        }
-                        moveSortMode(mv.clientY, mv);
-                    };
-                    const onMouseUp = () => {
-                        window.removeEventListener('mousemove', onMouseMove);
-                        window.removeEventListener('mouseup', onMouseUp);
-                        endSortMode();
-                    };
-                    window.addEventListener('mousemove', onMouseMove);
-                    window.addEventListener('mouseup', onMouseUp);
+                card.addEventListener('touchend', e => {
+                    clearTimeout(pressTimer);
+                    if (!activeDrag) return;
+                    const touch = e.changedTouches && e.changedTouches[0];
+                    const targetEl = touch ? document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.acc-sortable-card') : null;
+                    if (targetEl && targetEl !== card && targetEl.dataset.accCat === card.dataset.accCat) {
+                        reorderAccountsById(card.dataset.accId, targetEl.dataset.accId);
+                    }
+                    cancelPress();
                 });
+
+                card.addEventListener('touchcancel', cancelPress);
             });
+        }
+
+        function reorderAccountsById(fromId, toId) {
+            const fromIdx = appData.accounts.findIndex(a => a.id === fromId);
+            const toIdx = appData.accounts.findIndex(a => a.id === toId);
+            if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+            const [moved] = appData.accounts.splice(fromIdx, 1);
+            appData.accounts.splice(toIdx, 0, moved);
+            saveData();
+            renderAccountsPage();
+            showToast('已更新帳戶排序');
         }
 
         function toggleInvestExpand(accId) {
@@ -2764,9 +2643,10 @@
                 const amt = Number(t.amount) || 0;
                 const toAcc = (appData.accounts || []).find(a => a.id === t.toAccountId);
                 const isAnnual = (appData.annualAccountIds || []).includes(t.toAccountId) || (toAcc && toAcc.name.includes('年支'));
+                const isEmergency = (appData.emergencyAccountIds || []).includes(t.toAccountId);
                 if (isAnnual) actualAnnualTrf += amt;
+                else if (isEmergency) actualSavingsTrf += amt;
                 else if (toAcc && toAcc.category === 'investment') actualInvestTrf += amt;
-                else actualSavingsTrf += amt;
             });
 
             const [ty, tm] = targetYm.split('-');
