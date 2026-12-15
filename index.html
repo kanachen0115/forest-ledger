@@ -1428,6 +1428,9 @@
             }
         }
         function buildGeminiEndpointUrl(modelName, apiKey) {
+            if (String(apiKey || '').startsWith('AQ.')) {
+                return `https://aiplatform.googleapis.com/v1/publishers/google/models/${modelName}:generateContent`;
+            }
             return `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
         }
 
