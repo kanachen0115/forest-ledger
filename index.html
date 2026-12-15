@@ -1428,10 +1428,40 @@
             }
         }
         function buildGeminiEndpointUrl(modelName, apiKey) {
-            if (String(apiKey || '').startsWith('AQ.')) {
-                return `https://aiplatform.googleapis.com/v1/publishers/google/models/${modelName}:generateContent`;
-            }
             return `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+        }
+
+        async function callGeminiWithAutoFallback(apiKey, payloadBody) {
+            const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+            let lastErr = '';
+            for (const modelName of models) {
+                const endpoints = [
+                    `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`
+                ];
+                if (String(apiKey || '').startsWith('AQ.')) {
+                    endpoints.push(`https://aiplatform.googleapis.com/v1/publishers/google/models/${modelName}:generateContent`);
+                }
+                for (const url of endpoints) {
+                    try {
+                        const res = await fetch(url, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'x-goog-api-key': apiKey
+                            },
+                            body: JSON.stringify(payloadBody)
+                        });
+                        const data = await res.json();
+                        if (res.ok && data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+                            return { ok: true, text: data.candidates[0].content.parts[0].text.trim() };
+                        }
+                        lastErr = data?.error?.message || `HTTP ${res.status}`;
+                    } catch (e) {
+                        lastErr = e.message || '連線異常';
+                    }
+                }
+            }
+            return { ok: false, error: lastErr };
         }
 
         async function saveGeminiApiKeyInput(notify = false) {
@@ -1451,23 +1481,13 @@
             updateGeminiKeyUI();
             if (notify) {
                 showToast(`正在測試金鑰 (${val.slice(0, 8)}...共${val.length}碼)...`);
-                try {
-                    const testRes = await fetch(buildGeminiEndpointUrl('gemini-2.5-flash', val), {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'x-goog-api-key': val
-                        },
-                        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'hi' }] }] })
-                    });
-                    const testData = await testRes.json();
-                    if (testRes.ok) {
-                        showToast(`✅ 金鑰測試成功！(${val.slice(0, 8)}...已連線並同步雲端)`);
-                    } else {
-                        showToast(`❌ Google 回報 (${val.slice(0, 8)}...共${val.length}碼)：${testData?.error?.message || testRes.status}`);
-                    }
-                } catch (e) {
-                    showToast('測試連線時網路異常，但已儲存金鑰');
+                const result = await callGeminiWithAutoFallback(val, {
+                    contents: [{ role: 'user', parts: [{ text: 'hi' }] }]
+                });
+                if (result.ok) {
+                    showToast(`✅ 金鑰測試成功！(${val.slice(0, 8)}...已連線並同步雲端)`);
+                } else {
+                    showToast(`❌ Google 回報：${result.error}`);
                 }
             }
         }
@@ -3850,39 +3870,14 @@
                     });
                 }
 
-                const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
-                let aiText = '';
-                let lastErrMsg = '';
-
-                for (const modelName of models) {
-                    try {
-                        const res = await fetch(buildGeminiEndpointUrl(modelName, apiKey), {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'x-goog-api-key': apiKey
-                            },
-                            body: JSON.stringify({
-                                systemInstruction: { parts: [{ text: systemInstruction }] },
-                                contents: rawContents,
-                                generationConfig: { temperature: 0.85 }
-                            })
-                        });
-                        const data = await res.json();
-                        if (res.ok && data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-                            aiText = data.candidates[0].content.parts[0].text.trim();
-                            break;
-                        } else {
-                            lastErrMsg = data?.error?.message || `HTTP ${res.status}`;
-                        }
-                    } catch (innerErr) {
-                        lastErrMsg = innerErr.message || '連線異常';
-                    }
-                }
-
-                if (!aiText) {
-                    aiText = `（Gemini 連線回報：${lastErrMsg}，請到「設定」確認 API Key 是否有效）不過先幫你算一下：你輸入的這筆 NT$ ${pendingTxDraft ? Number(pendingTxDraft.amount).toLocaleString() : 0}，已經遠超你現在年支專戶 ${formatCurrency(annualBal)} 跟自由金池 ${formatCurrency(freePool.available)} 的總和了！確定不是多按了幾個零嗎？`;
-                }
+                const result = await callGeminiWithAutoFallback(apiKey, {
+                    systemInstruction: { parts: [{ text: systemInstruction }] },
+                    contents: rawContents,
+                    generationConfig: { temperature: 0.85 }
+                });
+                const aiText = result.ok
+                    ? result.text
+                    : `（Gemini 連線回報：${result.error}）不過先幫你算一下：你輸入的這筆 NT$ ${pendingTxDraft ? Number(pendingTxDraft.amount).toLocaleString() : 0}，已經遠超你現在年支專戶 ${formatCurrency(annualBal)} 跟自由金池 ${formatCurrency(freePool.available)} 的總和了！確定不是多按了幾個零嗎？`;
                 interrogateMessages.push({ role: 'ai', text: aiText });
                 renderInterrogateChat();
             } catch (err) {
