@@ -760,7 +760,8 @@
                         <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-amber-600 underline hover:text-amber-500">前往 Google AI Studio 免費產生 →</a>
                     </div>
                     <div class="flex gap-2">
-                        <input type="password" id="geminiApiKeyInput" onchange="saveGeminiApiKeyInput()" placeholder="貼上 AIzaSy... 開頭的免費 API Key" class="flex-1 px-3 py-2 rounded-xl bg-linen-50 border border-linen-300 text-xs font-mono text-forest-950 focus:outline-none focus:border-forest-800">
+                        <input type="text" id="geminiApiKeyInput" autocomplete="off" spellcheck="false" onchange="saveGeminiApiKeyInput()" placeholder="貼上 AIzaSy... 開頭的免費 API Key" class="flex-1 px-3 py-2 rounded-xl bg-linen-50 border border-linen-300 text-xs font-mono text-forest-950 focus:outline-none focus:border-forest-800">
+                        <button type="button" onclick="document.getElementById('geminiApiKeyInput').value=''; document.getElementById('geminiApiKeyInput').focus();" class="px-2.5 py-2 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-xs font-semibold shrink-0 transition">清空</button>
                         <button type="button" onclick="saveGeminiApiKeyInput(true)" class="px-3.5 py-2 rounded-xl bg-forest-950 hover:bg-forest-800 text-linen-50 text-xs font-bold shrink-0 transition">儲存連線</button>
                     </div>
                 </div>
@@ -1406,7 +1407,7 @@
         function getGeminiApiKey() {
             const vault = getLockedConnectionsVault();
             const fromAppData = (typeof appData !== 'undefined' && appData && appData.geminiApiKey) ? appData.geminiApiKey : '';
-            const raw = localStorage.getItem(GEMINI_API_KEY_STORAGE) || fromAppData || vault.geminiApiKey || '';
+            const raw = localStorage.getItem(GEMINI_API_KEY_STORAGE) || vault.geminiApiKey || fromAppData || '';
             const cleaned = String(raw).replace(/[^A-Za-z0-9_\-]/g, '');
             if (cleaned) {
                 if (localStorage.getItem(GEMINI_API_KEY_STORAGE) !== cleaned) {
@@ -1429,7 +1430,9 @@
 
         function saveGeminiApiKeyInput(notify = false) {
             const input = document.getElementById('geminiApiKeyInput');
-            const val = (input ? input.value : '').replace(/[^A-Za-z0-9_\-]/g, '');
+            let rawVal = (input ? input.value : '').replace(/[^A-Za-z0-9_\-]/g, '');
+            const matches = rawVal.match(/AIza[A-Za-z0-9_\-]{30,45}/g);
+            const val = matches && matches.length > 0 ? matches[matches.length - 1] : rawVal;
             if (!val) {
                 if (notify) showToast('請先貼上有效的 Gemini API Key');
                 return;
@@ -1441,35 +1444,6 @@
             saveData();
             updateGeminiKeyUI();
             if (notify) showToast(`已更新金鑰 (${val.slice(0, 6)}...${val.slice(-4)}) 並同步雲端！`);
-        }
-                updateLockedConnectionsVault({ geminiApiKey: raw });
-            }
-            return raw.trim();
-        }
-
-        function saveGithubTokenInput() {
-            const input = document.getElementById('cloudGithubTokenInput');
-            const val = (input ? input.value : '').trim();
-            if (val) {
-                localStorage.setItem(CLOUD_GITHUB_TOKEN_KEY, val);
-                updateLockedConnectionsVault({ githubToken: val });
-                updateCloudSyncUI();
-            }
-        }
-
-        function saveGeminiApiKeyInput(notify = false) {
-            const input = document.getElementById('geminiApiKeyInput');
-            const val = (input ? input.value : '').trim();
-            if (!val) {
-                if (notify) showToast('請先貼上有效的 Gemini API Key');
-                return;
-            }
-            localStorage.setItem(GEMINI_API_KEY_STORAGE, val);
-            if (typeof appData !== 'undefined' && appData) appData.geminiApiKey = val;
-            updateLockedConnectionsVault({ geminiApiKey: val });
-            saveData();
-            updateGeminiKeyUI();
-            if (notify) showToast('Gemini API Key 已儲存並永久鎖定！');
         }
 
         function updateGeminiKeyUI() {
