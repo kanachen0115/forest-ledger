@@ -1407,10 +1407,41 @@
             const vault = getLockedConnectionsVault();
             const fromAppData = (typeof appData !== 'undefined' && appData && appData.geminiApiKey) ? appData.geminiApiKey : '';
             const raw = localStorage.getItem(GEMINI_API_KEY_STORAGE) || fromAppData || vault.geminiApiKey || '';
-            if (raw) {
-                if (!localStorage.getItem(GEMINI_API_KEY_STORAGE)) {
-                    localStorage.setItem(GEMINI_API_KEY_STORAGE, raw);
+            const cleaned = String(raw).replace(/[^A-Za-z0-9_\-]/g, '');
+            if (cleaned) {
+                if (localStorage.getItem(GEMINI_API_KEY_STORAGE) !== cleaned) {
+                    localStorage.setItem(GEMINI_API_KEY_STORAGE, cleaned);
                 }
+                updateLockedConnectionsVault({ geminiApiKey: cleaned });
+            }
+            return cleaned;
+        }
+
+        function saveGithubTokenInput() {
+            const input = document.getElementById('cloudGithubTokenInput');
+            const val = (input ? input.value : '').trim();
+            if (val) {
+                localStorage.setItem(CLOUD_GITHUB_TOKEN_KEY, val);
+                updateLockedConnectionsVault({ githubToken: val });
+                updateCloudSyncUI();
+            }
+        }
+
+        function saveGeminiApiKeyInput(notify = false) {
+            const input = document.getElementById('geminiApiKeyInput');
+            const val = (input ? input.value : '').replace(/[^A-Za-z0-9_\-]/g, '');
+            if (!val) {
+                if (notify) showToast('請先貼上有效的 Gemini API Key');
+                return;
+            }
+            if (input) input.value = val;
+            localStorage.setItem(GEMINI_API_KEY_STORAGE, val);
+            if (typeof appData !== 'undefined' && appData) appData.geminiApiKey = val;
+            updateLockedConnectionsVault({ geminiApiKey: val });
+            saveData();
+            updateGeminiKeyUI();
+            if (notify) showToast(`已更新金鑰 (${val.slice(0, 6)}...${val.slice(-4)}) 並同步雲端！`);
+        }
                 updateLockedConnectionsVault({ geminiApiKey: raw });
             }
             return raw.trim();
