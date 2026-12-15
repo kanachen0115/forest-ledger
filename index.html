@@ -3069,7 +3069,7 @@
                     appData.transactions[oldIdx] = tx;
                 }
             } else {
-                // 若為生活費且本週超支，彈出理財分身討論框
+                // 1. 生活費超過本週額度時，彈出理財分身討論框
                 if (tx.type === 'living') {
                     const week = getWeekRangeInfo();
                     const weeklyLimit = Number(appData.weeklyLivingBudget) || 3000;
@@ -3079,6 +3079,52 @@
                     if (spent + tx.amount > weeklyLimit) {
                         pendingTxDraft = tx;
                         openAiInterrogateModal(tx, `本週生活費將超支 ${formatCurrency(spent + tx.amount - weeklyLimit)}`);
+                        return;
+                    }
+                }
+                // 2. 固定支出超過該項目設定金額或當月固定支出預算時，彈出理財分身討論框
+                if (tx.type === 'fixed') {
+                    const matchedRule = (appData.rules || []).find(r =>
+                        r.type === 'fixed' && (r.id === tx.ruleId || (tx.title && r.title === tx.title))
+                    );
+                    const targetYm = (tx.date || getTodayStr()).slice(0, 7);
+                    const plan = calculateMonthlyPlan(targetYm);
+                    const fixedSpent = (appData.transactions || [])
+                        .filter(t => t.type === 'fixed' && (t.date || '').startsWith(targetYm))
+                        .reduce((s, t) => s + Number(t.amount || 0), 0);
+                    const isOverRule = matchedRule && tx.amount > Number(matchedRule.amount || 0);
+                    const isOverTotal = fixedSpent + tx.amount > plan.fixedExpense;
+                    if (isOverRule || isOverTotal) {
+                        const overReason = isOverRule
+                            ? `超過「${matchedRule.title}」原定 ${formatCurrency(matchedRule.amount)}（多出 ${formatCurrency(tx.amount - Number(matchedRule.amount || 0))}）`
+                            : `當月固定支出預算剩餘 ${formatCurrency(Math.max(0, plan.fixedExpense - fixedSpent))}，將超支 ${formatCurrency(fixedSpent + tx.amount - plan.fixedExpense)}`;
+                        pendingTxDraft = tx;
+                        openAiInterrogateModal(tx, overReason);
+                        return;
+                    }
+                }
+                // 3. 年支出超過目前預存的年支專戶總餘額時，彈出理財分身討論框
+                if (tx.type === 'annual') {
+                    const annualIds = appData.annualAccountIds || [];
+                    let annualBal = 0;
+                    annualIds.forEach(id => {
+                        const acc = (appData.accounts || []).find(a => a.id === id);
+                        if (acc) annualBal += getAccountValueInTWD(acc);
+                    });
+                    if (tx.amount > annualBal) {
+                        const over = tx.amount - annualBal;
+                        pendingTxDraft = tx;
+                        openAiInterrogateModal(tx, `年支專戶餘額僅 ${formatCurrency(annualBal)}，將超支 ${formatCurrency(over)}`);
+                        return;
+                    }
+                }
+                // 3. 自由金支出超過目前累計可用自由金池時，彈出理財分身討論框
+                if (tx.type === 'other') {
+                    const freePool = calculateCumulativeFreeCashPool();
+                    if (tx.amount > freePool.available) {
+                        const over = tx.amount - freePool.available;
+                        pendingTxDraft = tx;
+                        openAiInterrogateModal(tx, `目前可用自由金僅 ${formatCurrency(freePool.available)}，將超支 ${formatCurrency(over)}`);
                         return;
                     }
                 }
@@ -3490,37 +3536,120 @@
 
         function openAiInterrogateModal(tx, subtitle) {
             document.getElementById('aiInterrogateSubtitle').textContent = subtitle;
-            const week = getWeekRangeInfo();
-            const weeklyLimit = Number(appData.weeklyLivingBudget) || 3000;
-            const spent = (appData.transactions || [])
-                .filter(t => t.type === 'living' && t.date >= week.startStr && t.date <= week.endStr)
-                .reduce((s, t) => s + Number(t.amount || 0), 0);
-            const remainLimit = Math.max(0, weeklyLimit - spent);
-            const overAmt = Math.max(0, (Number(tx.amount) || 0) - remainLimit);
-
-            document.getElementById('aiInterrogateSummaryBar').innerHTML = `
-                <div class="flex items-center justify-between font-bold text-forest-950">
-                    <span>討論項目：${escapeHtml(tx.title || '生活費支出')}</span>
-                    <span class="text-terracotta-600">${formatCurrency(tx.amount)}</span>
-                </div>
-                <p class="text-[11px] text-forest-800">本週生活費剩餘 ${formatCurrency(remainLimit)}，這筆將超出 ${formatCurrency(overAmt)}</p>
-            `;
-            document.getElementById('aiInterrogateForceSaveBtn').classList.toggle('hidden', !pendingTxDraft);
-
             const actionWrap = document.getElementById('aiInterrogateActionWrapper');
             const splitWrap = document.getElementById('aiInterrogateAutoSplitWrapper');
             const splitText = document.getElementById('aiInterrogateAutoSplitText');
-            if (tx.type === 'living' && overAmt > 0 && actionWrap && splitWrap && splitText) {
-                actionWrap.classList.remove('hidden');
-                splitWrap.classList.remove('hidden');
-                splitText.textContent = remainLimit > 0
-                    ? `一鍵拆帳：${formatCurrency(remainLimit)} 記生活費 ＋ ${formatCurrency(overAmt)} 記自由金`
-                    : `一鍵改記為「自由金支出 ${formatCurrency(tx.amount)}」（不超支生活費）`;
+            const bimonthlyWrap = document.getElementById('aiInterrogateBimonthlyWrapper');
+            const annualWrap = document.getElementById('aiInterrogateAnnualSwitchWrapper');
+            if (actionWrap) actionWrap.classList.add('hidden');
+            if (splitWrap) splitWrap.classList.add('hidden');
+            if (bimonthlyWrap) bimonthlyWrap.classList.add('hidden');
+            if (annualWrap) annualWrap.classList.add('hidden');
+
+            if (tx.type === 'annual') {
+                const annualIds = appData.annualAccountIds || [];
+                let annualBal = 0;
+                annualIds.forEach(id => {
+                    const acc = (appData.accounts || []).find(a => a.id === id);
+                    if (acc) annualBal += getAccountValueInTWD(acc);
+                });
+                const availAnnual = Math.max(0, annualBal);
+                const overAmt = Math.max(0, (Number(tx.amount) || 0) - availAnnual);
+
+                document.getElementById('aiInterrogateSummaryBar').innerHTML = `
+                    <div class="flex items-center justify-between font-bold text-forest-950">
+                        <span>年支出項目：${escapeHtml(tx.title || '年支出')}</span>
+                        <span class="text-terracotta-600">${formatCurrency(tx.amount)}</span>
+                    </div>
+                    <p class="text-[11px] text-forest-800">目前年支專戶預存餘額 ${formatCurrency(availAnnual)}，本次超出 ${formatCurrency(overAmt)}</p>
+                `;
+
+                if (overAmt > 0 && actionWrap && splitWrap && splitText) {
+                    actionWrap.classList.remove('hidden');
+                    splitWrap.classList.remove('hidden');
+                    splitText.textContent = availAnnual > 0
+                        ? `一鍵拆帳：${formatCurrency(availAnnual)} 記年支出 ＋ ${formatCurrency(overAmt)} 記自由金`
+                        : `一鍵改記為「自由金支出 ${formatCurrency(tx.amount)}」（年支餘額不足）`;
+                }
+
+                interrogateMessages = [
+                    { role: 'ai', text: `這筆年支出「${tx.title || '年支出'}」金額 ${formatCurrency(tx.amount)}，超過目前預存的年支專戶餘額 ${formatCurrency(availAnnual)}（超出 ${formatCurrency(overAmt)}）。建議用自由金分擔超出的部分，避免年支專戶透支喔！` }
+                ];
+            } else if (tx.type === 'other') {
+                const freePool = calculateCumulativeFreeCashPool();
+                const availFree = Math.max(0, freePool.available);
+                const overAmt = Math.max(0, (Number(tx.amount) || 0) - availFree);
+
+                document.getElementById('aiInterrogateSummaryBar').innerHTML = `
+                    <div class="flex items-center justify-between font-bold text-forest-950">
+                        <span>自由金支出：${escapeHtml(tx.title || '自由金支出')}</span>
+                        <span class="text-terracotta-600">${formatCurrency(tx.amount)}</span>
+                    </div>
+                    <p class="text-[11px] text-forest-800">目前累計可用自由金 ${formatCurrency(availFree)}，本次超出 ${formatCurrency(overAmt)}</p>
+                `;
+
+                interrogateMessages = [
+                    { role: 'ai', text: `這筆自由金支出「${tx.title || '自由金支出'}」金額 ${formatCurrency(tx.amount)}，已經超過目前累計可用的自由金池（剩餘 ${formatCurrency(availFree)}，將超支 ${formatCurrency(overAmt)}）。這筆是必要花費、還是可以先延後呢？若確定要花，也可以按最下方按鈕直接記帳。` }
+                ];
+            } else if (tx.type === 'fixed') {
+                const matchedRule = (appData.rules || []).find(r =>
+                    r.type === 'fixed' && (r.id === tx.ruleId || (tx.title && r.title === tx.title))
+                );
+                const targetYm = (tx.date || getTodayStr()).slice(0, 7);
+                const plan = calculateMonthlyPlan(targetYm);
+                const fixedSpent = (appData.transactions || [])
+                    .filter(t => t.type === 'fixed' && (t.date || '').startsWith(targetYm))
+                    .reduce((s, t) => s + Number(t.amount || 0), 0);
+                const baseAmt = matchedRule ? Number(matchedRule.amount || 0) : Math.max(0, plan.fixedExpense - fixedSpent);
+                const overAmt = Math.max(0, (Number(tx.amount) || 0) - baseAmt);
+
+                document.getElementById('aiInterrogateSummaryBar').innerHTML = `
+                    <div class="flex items-center justify-between font-bold text-forest-950">
+                        <span>固定支出：${escapeHtml(tx.title || '固定支出')}</span>
+                        <span class="text-terracotta-600">${formatCurrency(tx.amount)}</span>
+                    </div>
+                    <p class="text-[11px] text-forest-800">原定金額 ${formatCurrency(baseAmt)}，本次多出 ${formatCurrency(overAmt)}</p>
+                `;
+
+                if (matchedRule && bimonthlyWrap) {
+                    actionWrap.classList.remove('hidden');
+                    bimonthlyWrap.classList.remove('hidden');
+                }
+
+                interrogateMessages = [
+                    { role: 'ai', text: `這筆固定支出「${tx.title || '固定支出'}」金額 ${formatCurrency(tx.amount)}，比原定金額多了 ${formatCurrency(overAmt)}。如果是 2 個月扣一次的帳單，可直接點下方綠色按鈕轉為雙月扣款；或直接按最下方按鈕依原分類記帳！` }
+                ];
+            } else {
+                const week = getWeekRangeInfo();
+                const weeklyLimit = Number(appData.weeklyLivingBudget) || 3000;
+                const spent = (appData.transactions || [])
+                    .filter(t => t.type === 'living' && t.date >= week.startStr && t.date <= week.endStr)
+                    .reduce((s, t) => s + Number(t.amount || 0), 0);
+                const remainLimit = Math.max(0, weeklyLimit - spent);
+                const overAmt = Math.max(0, (Number(tx.amount) || 0) - remainLimit);
+
+                document.getElementById('aiInterrogateSummaryBar').innerHTML = `
+                    <div class="flex items-center justify-between font-bold text-forest-950">
+                        <span>討論項目：${escapeHtml(tx.title || '生活費支出')}</span>
+                        <span class="text-terracotta-600">${formatCurrency(tx.amount)}</span>
+                    </div>
+                    <p class="text-[11px] text-forest-800">本週生活費剩餘 ${formatCurrency(remainLimit)}，這筆將超出 ${formatCurrency(overAmt)}</p>
+                `;
+
+                if (tx.type === 'living' && overAmt > 0 && actionWrap && splitWrap && splitText) {
+                    actionWrap.classList.remove('hidden');
+                    splitWrap.classList.remove('hidden');
+                    splitText.textContent = remainLimit > 0
+                        ? `一鍵拆帳：${formatCurrency(remainLimit)} 記生活費 ＋ ${formatCurrency(overAmt)} 記自由金`
+                        : `一鍵改記為「自由金支出 ${formatCurrency(tx.amount)}」（不超支生活費）`;
+                }
+
+                interrogateMessages = [
+                    { role: 'ai', text: `這筆「${tx.title || '生活費支出'}」金額 ${formatCurrency(tx.amount)} 會讓本週生活費超出 ${formatCurrency(overAmt)}。你可以直接按下方金色按鈕自動拆帳入帳，或按最下方按鈕直接強制記在生活費！` }
+                ];
             }
 
-            interrogateMessages = [
-                { role: 'ai', text: `這筆「${tx.title || '生活費支出'}」金額 ${formatCurrency(tx.amount)} 會讓本週生活費超出 ${formatCurrency(overAmt)}。你可以直接按下方金色按鈕自動拆帳入帳，或按最下方按鈕直接強制記在生活費！` }
-            ];
+            document.getElementById('aiInterrogateForceSaveBtn').classList.toggle('hidden', !pendingTxDraft);
             renderInterrogateChat();
             closeModal('quickTxModal');
             document.getElementById('aiSpendInterrogationModal').classList.remove('hidden');
@@ -3530,6 +3659,33 @@
         function executeAutoSplitFromInterrogate() {
             if (!pendingTxDraft) return;
             const tx = pendingTxDraft;
+            if (tx.type === 'annual') {
+                const annualIds = appData.annualAccountIds || [];
+                let annualBal = 0;
+                annualIds.forEach(id => {
+                    const acc = (appData.accounts || []).find(a => a.id === id);
+                    if (acc) annualBal += getAccountValueInTWD(acc);
+                });
+                const availAnnual = Math.max(0, annualBal);
+                const overAmt = Math.max(0, (Number(tx.amount) || 0) - availAnnual);
+                if (availAnnual > 0) {
+                    const part1 = { ...tx, id: 'tx_' + Date.now() + '_1', type: 'annual', amount: availAnnual, title: `${tx.title || '年支出'}（年支餘額內）` };
+                    applyTransactionEffect(part1, 1);
+                    appData.transactions.unshift(part1);
+                }
+                if (overAmt > 0) {
+                    const part2 = { ...tx, id: 'tx_' + Date.now() + '_2', type: 'other', amount: overAmt, title: `${tx.title || '年支出'}（超額自由金分擔）` };
+                    applyTransactionEffect(part2, 1);
+                    appData.transactions.unshift(part2);
+                }
+                pendingTxDraft = null;
+                saveData();
+                closeModal('aiSpendInterrogationModal');
+                closeModal('quickTxModal');
+                renderAll();
+                showToast('已完成年支出與自由金自動拆帳！');
+                return;
+            }
             const week = getWeekRangeInfo();
             const weeklyLimit = Number(appData.weeklyLivingBudget) || 3000;
             const spent = (appData.transactions || [])
@@ -3596,52 +3752,102 @@
             interrogateMessages.push({ role: 'user', text: msg });
             renderInterrogateChat();
 
-            const apiKey = getGeminiApiKey();
-            if (apiKey) {
-                try {
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{ parts: [{ text: `你是親切務實的個人理財教練「Kの理財分身」，針對使用者這筆消費（${JSON.stringify(pendingTxDraft)}）與他的說明：「${msg}」，用繁體中文給出100字以內的精準記帳分類建議（例如改記自由金、年支或拆帳）。` }] }]
-                        })
-                    });
-                    const data = await res.json();
-                    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                    if (reply) {
-                        interrogateMessages.push({ role: 'ai', text: reply });
-                        renderInterrogateChat();
-                        return;
-                    }
-                } catch (err) {}
+            const sendBtn = document.getElementById('aiInterrogateSendBtn');
+            if (sendBtn) {
+                sendBtn.disabled = true;
+                sendBtn.textContent = '思考中...';
             }
 
-            interrogateMessages.push({
-                role: 'ai',
-                text: '收到！若這筆屬於「非日常餐飲的彈性大額花費」或「代墊」，建議改選「自由金支出」記帳，這樣本週生活費就能維持正常運作；若屬於年度大開銷，可點下方按鈕改記「年支出」！'
-            });
-            document.getElementById('aiInterrogateActionWrapper').classList.remove('hidden');
-            document.getElementById('aiInterrogateAnnualSwitchWrapper').classList.remove('hidden');
-            renderInterrogateChat();
-        }
+            try {
+                const apiKey = getGeminiApiKey();
+                if (!apiKey) {
+                    const isBimonthlyHint = msg.includes('2個月') || msg.includes('雙月') || msg.includes('上月沒扣');
+                    const reply = isBimonthlyHint
+                        ? '了解！如果是 2 個月扣一次的帳單，建議直接點下方綠色按鈕「一鍵將此項目改為雙月扣款並直接入帳」，系統會自動更新週期並記帳，之後單/雙月計算也會完全精準！'
+                        : '收到你的說明！如果這是必要開銷或超支項目，你可以直接點下方金色按鈕「一鍵自動拆分入帳」，讓超過預算的部分由自由金池分擔，或按最下方按鈕直接依原分類記帳。';
+                    interrogateMessages.push({ role: 'ai', text: reply });
+                    renderInterrogateChat();
+                    return;
+                }
 
-        function convertDraftToAnnualAndSave() {
-            if (!pendingTxDraft) return;
-            pendingTxDraft.type = 'annual';
-            if ((appData.annualAccountIds || []).length > 0) {
-                pendingTxDraft.accountId = appData.annualAccountIds[0];
+                const draftInfo = pendingTxDraft
+                    ? `項目：${pendingTxDraft.title || '未命名'}，類型：${pendingTxDraft.type}，金額：NT$ ${pendingTxDraft.amount}`
+                    : '一般消費預算討論';
+                const prompt = `你是「Kの記帳」的專屬理財分身，請用繁體中文、親切簡潔（80字內）回答使用者的記帳疑問並給出具體建議。\n目前討論帳務：${draftInfo}\n使用者說：${msg}`;
+
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }]
+                    })
+                });
+                const data = await res.json();
+                const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()
+                    || '了解！你可以直接使用下方的自動拆帳或週期調整按鈕，讓帳務與預算保持平衡。';
+                interrogateMessages.push({ role: 'ai', text: aiText });
+                renderInterrogateChat();
+            } catch (err) {
+                interrogateMessages.push({ role: 'ai', text: '目前 AI 連線忙碌中，你仍可直接使用下方的自動拆帳或直接記帳按鈕完成操作！' });
+                renderInterrogateChat();
+            } finally {
+                if (sendBtn) {
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = '討論';
+                }
             }
-            forceSavePendingDraft();
         }
 
         function convertMatchedRuleToBimonthly() {
             if (!pendingTxDraft) return;
-            const rule = (appData.rules || []).find(r => r.id === pendingTxDraft.ruleId || r.title === pendingTxDraft.title);
-            if (rule) {
-                const monthNum = Number((pendingTxDraft.date || getTodayStr()).split('-')[1]);
-                rule.cycle = monthNum % 2 === 1 ? 'bimonthly_odd' : 'bimonthly_even';
+            const tx = pendingTxDraft;
+            const matchedRule = (appData.rules || []).find(r =>
+                r.type === 'fixed' && (r.id === tx.ruleId || (tx.title && r.title === tx.title))
+            );
+            if (matchedRule) {
+                const monthNum = Number((tx.date || getTodayStr()).split('-')[1]) || 1;
+                matchedRule.cycle = monthNum % 2 === 1 ? 'bimonthly_odd' : 'bimonthly_even';
+                matchedRule.amount = Number(tx.amount) || matchedRule.amount;
+                tx.ruleId = matchedRule.id;
             }
-            forceSavePendingDraft();
+            pendingTxDraft = null;
+            appData.transactions.unshift(tx);
+            applyTransactionEffect(tx, 1);
+            saveData();
+            closeModal('aiSpendInterrogationModal');
+            closeModal('quickTxModal');
+            renderAll();
+            showToast('已改為雙月扣款週期並完成記帳！');
+        }
+
+        function convertDraftToAnnualAndSave() {
+            if (!pendingTxDraft) return;
+            const tx = pendingTxDraft;
+            tx.type = 'annual';
+            if ((appData.annualAccountIds || []).length > 0) {
+                tx.accountId = appData.annualAccountIds[0];
+            }
+            pendingTxDraft = null;
+            appData.transactions.unshift(tx);
+            applyTransactionEffect(tx, 1);
+            saveData();
+            closeModal('aiSpendInterrogationModal');
+            closeModal('quickTxModal');
+            renderAll();
+            showToast('已改記為年支出並完成入帳！');
+        }
+
+        function forceSavePendingDraft() {
+            if (!pendingTxDraft) return;
+            const tx = pendingTxDraft;
+            pendingTxDraft = null;
+            appData.transactions.unshift(tx);
+            applyTransactionEffect(tx, 1);
+            saveData();
+            closeModal('aiSpendInterrogationModal');
+            closeModal('quickTxModal');
+            renderAll();
+            showToast('已依原分類完成記帳！');
         }
 
         function closeInterrogateAndReturn() {
