@@ -1434,31 +1434,22 @@
         async function callGeminiWithAutoFallback(apiKey, payloadBody) {
             const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
             let lastErr = '';
+            const cleanKey = String(apiKey || '').trim();
             for (const modelName of models) {
-                const endpoints = [
-                    `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`
-                ];
-                if (String(apiKey || '').startsWith('AQ.')) {
-                    endpoints.push(`https://aiplatform.googleapis.com/v1/publishers/google/models/${modelName}:generateContent`);
-                }
-                for (const url of endpoints) {
-                    try {
-                        const res = await fetch(url, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'x-goog-api-key': apiKey
-                            },
-                            body: JSON.stringify(payloadBody)
-                        });
-                        const data = await res.json();
-                        if (res.ok && data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-                            return { ok: true, text: data.candidates[0].content.parts[0].text.trim() };
-                        }
-                        lastErr = data?.error?.message || `HTTP ${res.status}`;
-                    } catch (e) {
-                        lastErr = e.message || '連線異常';
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+                try {
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payloadBody)
+                    });
+                    const data = await res.json();
+                    if (res.ok && data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+                        return { ok: true, text: data.candidates[0].content.parts[0].text.trim() };
                     }
+                    lastErr = data?.error?.message || `HTTP ${res.status}`;
+                } catch (e) {
+                    lastErr = e.message || '連線異常';
                 }
             }
             return { ok: false, error: lastErr };
