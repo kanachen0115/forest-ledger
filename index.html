@@ -1701,7 +1701,8 @@
             const opts = showDecimals
                 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
                 : { maximumFractionDigits: 0 };
-            return prefix + Math.round(showDecimals ? val * 100 : val) / (showDecimals ? 100 : 1) === 0
+            const isZero = Math.round(showDecimals ? val * 100 : val) / (showDecimals ? 100 : 1) === 0;
+            return isZero
                 ? prefix + (0).toLocaleString('zh-TW', opts)
                 : prefix + val.toLocaleString('zh-TW', opts);
         }
@@ -3554,25 +3555,56 @@
         async function refreshAllRatesAndPrices(manual = false) {
             const icon = document.getElementById('refreshIcon');
             if (icon) icon.classList.add('animate-spin');
+
+            // 絕對強制保險絲：無論任何網路狀況，最多 4 秒必定停止轉圈
+            const stopSpinGuard = setTimeout(() => {
+                const el = document.getElementById('refreshIcon');
+                if (el) el.classList.remove('animate-spin');
+            }, 4000);
+
+            const fetchJsonFast = (url, ms = 3000) => {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), ms);
+                return fetch(url, { signal: ctrl.signal })
+                    .then(r => {
+                        if (!r.ok) throw new Error('HTTP ' + r.status);
+                        return r.json();
+                    })
+                    .finally(() => clearTimeout(timer));
+            };
+
             try {
-                const res = await fetch('https://open.er-api.com/v6/latest/TWD');
-                const data = await res.json();
-                if (data && data.rates) {
+                const s1 = fetchJsonFast('https://open.er-api.com/v6/latest/TWD', 3000)
+                    .then(d => (d && d.rates) ? d.rates : null)
+                    .catch(() => null);
+                const s2 = fetchJsonFast('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/twd.json', 3000)
+                    .then(d => (d && d.twd) ? { USD: d.twd.usd, JPY: d.twd.jpy, EUR: d.twd.eur, CNY: d.twd.cny } : null)
+                    .catch(() => null);
+
+                const [r1, r2] = await Promise.all([s1, s2]);
+                const ratesMap = r1 || r2;
+
+                if (ratesMap) {
                     ['USD', 'JPY', 'EUR', 'CNY'].forEach(c => {
-                        if (data.rates[c]) appData.rates[c] = Number((1 / data.rates[c]).toFixed(4));
+                        if (ratesMap[c]) appData.rates[c] = Number((1 / ratesMap[c]).toFixed(4));
                     });
                     appData.lastRateSync = new Date().toLocaleString('zh-TW');
                 }
                 if (getGithubToken() && getCloudSyncId()) {
-                    await pullCloudSyncNow(false);
+                    await Promise.race([
+                        pullCloudSyncNow(false),
+                        new Promise(resolve => setTimeout(resolve, 3500))
+                    ]);
                 }
                 saveData(true);
                 renderAll();
-                if (manual) showToast('已同步最新多幣別匯率與雲端資料');
+                if (manual) showToast(ratesMap ? '已同步最新多幣別匯率與雲端資料' : '已完成檢查（目前使用最新快取匯率）');
             } catch (e) {
                 if (manual) showToast('匯率更新暫時無法連線，已使用本機快取');
             } finally {
-                if (icon) icon.classList.remove('animate-spin');
+                clearTimeout(stopSpinGuard);
+                const curIcon = document.getElementById('refreshIcon');
+                if (curIcon) curIcon.classList.remove('animate-spin');
             }
         }
 
