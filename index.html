@@ -2859,18 +2859,20 @@
                 const sign = t.type === 'income' ? '+' : (t.type === 'transfer' ? '' : '-');
                 const amtColor = t.type === 'income' ? 'text-emerald-700' : (t.type === 'transfer' ? 'text-forest-900' : 'text-terracotta-600');
                 return `
-                    <div class="bg-linen-50 px-3.5 py-2.5 rounded-xl border border-linen-200 flex items-center justify-between gap-2 text-xs">
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-1.5 min-w-0">
-                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badge.cls} shrink-0 whitespace-nowrap">${badge.label}</span>
-                                <span class="font-bold text-forest-950 truncate">${escapeHtml(t.title || badge.label)}</span>
+                    <div class="bg-linen-50 px-3.5 py-3 rounded-xl border border-linen-200 space-y-2 text-xs">
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex items-start gap-1.5">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badge.cls} shrink-0 whitespace-nowrap mt-0.5">${badge.label}</span>
+                                <span class="font-bold text-forest-950 break-words leading-snug">${escapeHtml(t.title || badge.label)}</span>
                             </div>
-                            <p class="text-[11px] text-forest-700 mt-1 truncate">${t.date}・${escapeHtml(accDesc)}</p>
+                            <p class="text-[11px] text-forest-700 break-words leading-snug">${t.date}${accDesc ? `・${escapeHtml(accDesc)}` : ''}</p>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="font-bold text-sm ${amtColor} tabular-nums whitespace-nowrap mr-1">${sign}${formatCurrency(t.amount)}</span>
-                            <button type="button" onclick="openEditTxModal('${t.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-800"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                            <button type="button" onclick="deleteTransaction('${t.id}')" class="p-1.5 rounded-lg hover:bg-terracotta-500/15 text-terracotta-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-linen-200/70">
+                            <span class="font-bold text-sm ${amtColor} tabular-nums whitespace-nowrap">${sign}${formatCurrency(t.amount)}</span>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="openEditTxModal('${t.id}')" class="p-1.5 rounded-lg hover:bg-linen-200 text-forest-800"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                <button type="button" onclick="deleteTransaction('${t.id}')" class="p-1.5 rounded-lg hover:bg-terracotta-500/15 text-terracotta-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -3759,36 +3761,87 @@
             }
 
             try {
+                // 整理你目前的即時帳本現況給 AI 參考
+                const week = getWeekRangeInfo();
+                const weeklyLimit = Number(appData.weeklyLivingBudget) || 3000;
+                const weeklySpent = (appData.transactions || [])
+                    .filter(t => t.type === 'living' && t.date >= week.startStr && t.date <= week.endStr)
+                    .reduce((s, t) => s + Number(t.amount || 0), 0);
+                const weeklyRemain = Math.max(0, weeklyLimit - weeklySpent);
+                const freePool = calculateCumulativeFreeCashPool();
+                const annualBal = (appData.annualAccountIds || []).reduce((sum, id) => {
+                    const acc = (appData.accounts || []).find(a => a.id === id);
+                    return sum + (acc ? getAccountValueInTWD(acc) : 0);
+                }, 0);
+                const recentTxs = (appData.transactions || []).slice(0, 6).map(t => `${t.date} ${t.title || t.type} NT$${t.amount}`).join('；') || '尚無近期紀錄';
+
                 const apiKey = getGeminiApiKey();
                 if (!apiKey) {
-                    const isBimonthlyHint = msg.includes('2個月') || msg.includes('雙月') || msg.includes('上月沒扣');
-                    const reply = isBimonthlyHint
-                        ? '了解！如果是 2 個月扣一次的帳單，建議直接點下方綠色按鈕「一鍵將此項目改為雙月扣款並直接入帳」，系統會自動更新週期並記帳，之後單/雙月計算也會完全精準！'
-                        : '收到你的說明！如果這是必要開銷或超支項目，你可以直接點下方金色按鈕「一鍵自動拆分入帳」，讓超過預算的部分由自由金池分擔，或按最下方按鈕直接依原分類記帳。';
-                    interrogateMessages.push({ role: 'ai', text: reply });
+                    const draftAmt = pendingTxDraft ? Number(pendingTxDraft.amount) || 0 : 0;
+                    const draftType = pendingTxDraft ? pendingTxDraft.type : 'living';
+                    const overAnnual = Math.max(0, draftAmt - annualBal);
+                    const overLiving = Math.max(0, draftAmt - weeklyRemain);
+                    const overFree = Math.max(0, draftAmt - freePool.available);
+                    let smartReply = '';
+
+                    if (msg.includes('2個月') || msg.includes('雙月') || msg.includes('上月沒扣')) {
+                        smartReply = `原來是 2 個月扣一次的帳單！那這筆多出來就很合理了～你可以直接點下方綠色按鈕「一鍵將此項目改為雙月扣款並直接入帳」，我會幫你把週期改好並直接入帳，以後單/雙月預算就不會再誤報超支囉！`;
+                    } else if (msg.includes('自由金') && (msg.includes('不夠') || msg.includes('不足') || msg.includes('沒錢'))) {
+                        if (freePool.available >= (draftType === 'annual' ? overAnnual : overLiving) && freePool.available > 0) {
+                            const needAmt = draftType === 'annual' ? overAnnual : overLiving;
+                            smartReply = `幫你算過了，別擔心！你目前累計可用自由金池其實有 ${formatCurrency(freePool.available)}，要分擔這次超出的 ${formatCurrency(needAmt)} 是夠用的，分擔完自由金還剩 ${formatCurrency(freePool.available - needAmt)} 喔～如果不想動自由金，也可以先按「直接強制記帳」，等下個月固定撥款進來再補平！`;
+                        } else {
+                            smartReply = `確實，目前自由金池只有 ${formatCurrency(freePool.available)}，也扛不住這筆超額。這樣我們有兩個做法：1. 先按最下方「直接強制記帳」，讓專戶暫時負值、下個月撥款自動回補；2. 接下來幾週把每週生活費（目前剩 ${formatCurrency(weeklyRemain)}）省下一點來補這個缺口，你想選哪一種？`;
+                        }
+                    } else if (msg.includes('那怎辦') || msg.includes('怎麼辦') || msg.includes('怎處理') || msg.includes('建議') || msg.includes('好嗎')) {
+                        if (draftType === 'annual') {
+                            smartReply = `我幫你排好最順的順序：第一步，先用掉年支專戶裡現有的 ${formatCurrency(annualBal)}；第二步，超出的 ${formatCurrency(overAnnual)} ${freePool.available >= overAnnual ? `直接從自由金池（現有 ${formatCurrency(freePool.available)}）補貼，點下方金色「一鍵拆帳」按鈕就能一次記好！` : `先按最下方「直接強制記帳」，等下個月年支撥款進來就會自動補平囉！`}`;
+                        } else {
+                            smartReply = `最輕鬆的做法是按下方金色按鈕「一鍵自動拆分入帳」，把額度內留在原本預算、超出的交給自由金（目前還有 ${formatCurrency(freePool.available)}）分擔；如果你希望這筆全額算在原分類裡警惕自己，直接按最下方黑色按鈕入帳也沒問題！`;
+                        }
+                    } else if (msg.includes('代墊') || msg.includes('拿回來') || msg.includes('先墊')) {
+                        smartReply = `懂了，是幫別人代墊之後會收回來的錢！這筆別擠壓到你這週剩下的 ${formatCurrency(weeklyRemain)} 生活費，建議先用自由金池墊付（目前有 ${formatCurrency(freePool.available)}），等對方還錢時再記一筆收入補回來就剛剛好！`;
+                    } else if (msg.includes('必要') || msg.includes('調漲') || msg.includes('超出預期') || msg.includes('怎麼補')) {
+                        const needAmt = draftType === 'annual' ? overAnnual : (draftType === 'other' ? overFree : overLiving);
+                        smartReply = `既然是必要開銷就別太糾結，我們幫它找最順的去處～超出的 ${formatCurrency(needAmt)} 可以直接從自由金池（現有 ${formatCurrency(freePool.available)}）分擔，點下方金色「一鍵自動拆分入帳」就能兩邊各記一筆，帳面完全不會透支！`;
+                    } else {
+                        smartReply = `我懂你的意思～目前你的年支專戶有 ${formatCurrency(annualBal)}、可用自由金池有 ${formatCurrency(freePool.available)}、本週生活費剩 ${formatCurrency(weeklyRemain)}。（小提醒：到「設定」貼上免費 Gemini API Key 就能開啟完全自由聊天的 AI 模式喔！）這筆你想用自動拆帳，還是直接入帳呢？`;
+                    }
+                    interrogateMessages.push({ role: 'ai', text: smartReply });
                     renderInterrogateChat();
                     return;
                 }
 
-                const draftInfo = pendingTxDraft
-                    ? `項目：${pendingTxDraft.title || '未命名'}，類型：${pendingTxDraft.type}，金額：NT$ ${pendingTxDraft.amount}`
-                    : '一般消費預算討論';
-                const prompt = `你是「Kの記帳」的專屬理財分身，請用繁體中文、親切簡潔（80字內）回答使用者的記帳疑問並給出具體建議。\n目前討論帳務：${draftInfo}\n使用者說：${msg}`;
+                const systemInstruction = `你是「Kの記帳」裡最懂使用者的專屬理財夥伴，說話語氣自然、溫暖、像真人朋友在旁邊幫她看帳本（用繁體中文，語氣親切口語，適度用「～」或「！」但不過度浮誇，回覆控制在 90～140 字內）。
+你手上握有她此刻最真實的帳本數字：
+- 本週生活費上限：NT$ ${weeklyLimit}，已花 NT$ ${weeklySpent}，剩餘 NT$ ${weeklyRemain}
+- 目前累計可用自由金池：NT$ ${freePool.available}
+- 年支專戶目前餘額：NT$ ${annualBal}
+- 近期帳務紀錄：${recentTxs}
+- 正在討論的這筆草稿：${pendingTxDraft ? `項目「${pendingTxDraft.title || '未命名'}」、分類「${pendingTxDraft.type}」、金額 NT$ ${pendingTxDraft.amount}` : '一般預算諮詢'}
+請根據你們前面的完整對話脈絡接話，結合上面的真實數字替她分析最順的處理方式，並自然引導她使用畫面上現有的按鈕（如「一鍵自動拆分入帳」、「改為雙月扣款」或「直接強制記帳」）。`;
 
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                // 將完整對話歷史轉換為 Gemini multi-turn 格式，讓 AI 真正記得上下文
+                const contents = interrogateMessages.map(m => ({
+                    role: m.role === 'user' ? 'user' : 'model',
+                    parts: [{ text: m.text }]
+                }));
+
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }]
+                        systemInstruction: { parts: [{ text: systemInstruction }] },
+                        contents: contents
                     })
                 });
                 const data = await res.json();
                 const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()
-                    || '了解！你可以直接使用下方的自動拆帳或週期調整按鈕，讓帳務與預算保持平衡。';
+                    || `我剛看了一下你的帳本：本週生活費剩 ${formatCurrency(weeklyRemain)}、自由金池還有 ${formatCurrency(freePool.available)}。這筆可以直接用下方的自動拆帳讓自由金分擔超額，或直接入帳喔！`;
                 interrogateMessages.push({ role: 'ai', text: aiText });
                 renderInterrogateChat();
             } catch (err) {
-                interrogateMessages.push({ role: 'ai', text: '目前 AI 連線忙碌中，你仍可直接使用下方的自動拆帳或直接記帳按鈕完成操作！' });
+                interrogateMessages.push({ role: 'ai', text: '剛剛網路有點小波動，不過別擔心～你可以直接用下方的自動拆帳或直接記帳按鈕完成操作！' });
                 renderInterrogateChat();
             } finally {
                 if (sendBtn) {
