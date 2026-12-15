@@ -3787,57 +3787,68 @@
                     if (msg.includes('2個月') || msg.includes('雙月') || msg.includes('上月沒扣')) {
                         smartReply = `原來是 2 個月扣一次的帳單！那這筆多出來就很合理了～你可以直接點下方綠色按鈕「一鍵將此項目改為雙月扣款並直接入帳」，我會幫你把週期改好並直接入帳，以後單/雙月預算就不會再誤報超支囉！`;
                     } else if (msg.includes('自由金') && (msg.includes('不夠') || msg.includes('不足') || msg.includes('沒錢'))) {
-                        if (freePool.available >= (draftType === 'annual' ? overAnnual : overLiving) && freePool.available > 0) {
-                            const needAmt = draftType === 'annual' ? overAnnual : overLiving;
-                            smartReply = `幫你算過了，別擔心！你目前累計可用自由金池其實有 ${formatCurrency(freePool.available)}，要分擔這次超出的 ${formatCurrency(needAmt)} 是夠用的，分擔完自由金還剩 ${formatCurrency(freePool.available - needAmt)} 喔～如果不想動自由金，也可以先按「直接強制記帳」，等下個月固定撥款進來再補平！`;
-                        } else {
-                            smartReply = `確實，目前自由金池只有 ${formatCurrency(freePool.available)}，也扛不住這筆超額。這樣我們有兩個做法：1. 先按最下方「直接強制記帳」，讓專戶暫時負值、下個月撥款自動回補；2. 接下來幾週把每週生活費（目前剩 ${formatCurrency(weeklyRemain)}）省下一點來補這個缺口，你想選哪一種？`;
-                        }
-                    } else if (msg.includes('那怎辦') || msg.includes('怎麼辦') || msg.includes('怎處理') || msg.includes('建議') || msg.includes('好嗎')) {
-                        if (draftType === 'annual') {
-                            smartReply = `我幫你排好最順的順序：第一步，先用掉年支專戶裡現有的 ${formatCurrency(annualBal)}；第二步，超出的 ${formatCurrency(overAnnual)} ${freePool.available >= overAnnual ? `直接從自由金池（現有 ${formatCurrency(freePool.available)}）補貼，點下方金色「一鍵拆帳」按鈕就能一次記好！` : `先按最下方「直接強制記帳」，等下個月年支撥款進來就會自動補平囉！`}`;
-                        } else {
-                            smartReply = `最輕鬆的做法是按下方金色按鈕「一鍵自動拆分入帳」，把額度內留在原本預算、超出的交給自由金（目前還有 ${formatCurrency(freePool.available)}）分擔；如果你希望這筆全額算在原分類裡警惕自己，直接按最下方黑色按鈕入帳也沒問題！`;
-                        }
-                    } else if (msg.includes('代墊') || msg.includes('拿回來') || msg.includes('先墊')) {
-                        smartReply = `懂了，是幫別人代墊之後會收回來的錢！這筆別擠壓到你這週剩下的 ${formatCurrency(weeklyRemain)} 生活費，建議先用自由金池墊付（目前有 ${formatCurrency(freePool.available)}），等對方還錢時再記一筆收入補回來就剛剛好！`;
-                    } else if (msg.includes('必要') || msg.includes('調漲') || msg.includes('超出預期') || msg.includes('怎麼補')) {
-                        const needAmt = draftType === 'annual' ? overAnnual : (draftType === 'other' ? overFree : overLiving);
-                        smartReply = `既然是必要開銷就別太糾結，我們幫它找最順的去處～超出的 ${formatCurrency(needAmt)} 可以直接從自由金池（現有 ${formatCurrency(freePool.available)}）分擔，點下方金色「一鍵自動拆分入帳」就能兩邊各記一筆，帳面完全不會透支！`;
+                        smartReply = `目前可用自由金池為 ${formatCurrency(freePool.available)}。如果這筆真的非買不可，建議先從下週生活費（每週 ${formatCurrency(weeklyLimit)}）省一點回來補，或按最下方按鈕直接記帳之後再慢慢補平！`;
                     } else {
-                        smartReply = `我懂你的意思～目前你的年支專戶有 ${formatCurrency(annualBal)}、可用自由金池有 ${formatCurrency(freePool.available)}、本週生活費剩 ${formatCurrency(weeklyRemain)}。（小提醒：到「設定」貼上免費 Gemini API Key 就能開啟完全自由聊天的 AI 模式喔！）這筆你想用自動拆帳，還是直接入帳呢？`;
+                        const overTip = draftType === 'annual' ? `超出年支餘額 ${formatCurrency(overAnnual)}` : (draftType === 'other' ? `超出可用自由金 ${formatCurrency(overFree)}` : `超出生活費餘額 ${formatCurrency(overLiving)}`);
+                        smartReply = `目前尚未偵測到 Gemini API Key（請到「設定 → 理財分身 AI 對話連線」貼上金鑰）。這筆 NT$ ${draftAmt.toLocaleString()} 會${overTip}，建議確認是否拆帳或先延後消費，也可以按最下方按鈕直接入帳！`;
                     }
+
                     interrogateMessages.push({ role: 'ai', text: smartReply });
                     renderInterrogateChat();
                     return;
                 }
 
-                const systemInstruction = `你是「Kの記帳」裡最懂使用者的專屬理財夥伴，說話語氣自然、溫暖、像真人朋友在旁邊幫她看帳本（用繁體中文，語氣親切口語，適度用「～」或「！」但不過度浮誇，回覆控制在 90～140 字內）。
+                const systemInstruction = `你是「Kの記帳」裡最懂使用者的專屬理財夥伴，說話語氣自然、溫暖、像真人朋友在旁邊幫她看帳本（用繁體中文，語氣親切口語，適度用「～」或「！」但不過度浮誇，回覆控制在 90～150 字內，絕對不要制式化重複同樣的話）。
 你手上握有她此刻最真實的帳本數字：
 - 本週生活費上限：NT$ ${weeklyLimit}，已花 NT$ ${weeklySpent}，剩餘 NT$ ${weeklyRemain}
 - 目前累計可用自由金池：NT$ ${freePool.available}
 - 年支專戶目前餘額：NT$ ${annualBal}
 - 近期帳務紀錄：${recentTxs}
 - 正在討論的這筆草稿：${pendingTxDraft ? `項目「${pendingTxDraft.title || '未命名'}」、分類「${pendingTxDraft.type}」、金額 NT$ ${pendingTxDraft.amount}` : '一般預算諮詢'}
-請根據你們前面的完整對話脈絡接話，結合上面的真實數字替她分析最順的處理方式，並自然引導她使用畫面上現有的按鈕（如「一鍵自動拆分入帳」、「改為雙月扣款」或「直接強制記帳」）。`;
+請針對她這筆金額有多誇張、對她現在帳戶餘額的真實衝擊、以及你們前面的對話脈絡自然接話分析，給出具體可行的建議（例如從哪個帳戶調度、拆帳、或先別買），就像我本人在跟她聊天一樣！`;
 
-                // 將完整對話歷史轉換為 Gemini multi-turn 格式，讓 AI 真正記得上下文
-                const contents = interrogateMessages.map(m => ({
+                // Gemini API 規定 contents 第一則必須是 user 角色，若第一則是 model 會直接 400 失敗
+                const rawContents = interrogateMessages.map(m => ({
                     role: m.role === 'user' ? 'user' : 'model',
                     parts: [{ text: m.text }]
                 }));
+                if (rawContents.length > 0 && rawContents[0].role === 'model') {
+                    rawContents.unshift({
+                        role: 'user',
+                        parts: [{ text: `我正準備記一筆帳：${pendingTxDraft ? `「${pendingTxDraft.title || pendingTxDraft.type}」金額 NT$ ${pendingTxDraft.amount}` : '想討論預算'}，請幫我看看。` }]
+                    });
+                }
 
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        systemInstruction: { parts: [{ text: systemInstruction }] },
-                        contents: contents
-                    })
-                });
-                const data = await res.json();
-                const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()
-                    || `我剛看了一下你的帳本：本週生活費剩 ${formatCurrency(weeklyRemain)}、自由金池還有 ${formatCurrency(freePool.available)}。這筆可以直接用下方的自動拆帳讓自由金分擔超額，或直接入帳喔！`;
+                const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+                let aiText = '';
+                let lastErrMsg = '';
+
+                for (const modelName of models) {
+                    try {
+                        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                systemInstruction: { parts: [{ text: systemInstruction }] },
+                                contents: rawContents,
+                                generationConfig: { temperature: 0.85 }
+                            })
+                        });
+                        const data = await res.json();
+                        if (res.ok && data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+                            aiText = data.candidates[0].content.parts[0].text.trim();
+                            break;
+                        } else {
+                            lastErrMsg = data?.error?.message || `HTTP ${res.status}`;
+                        }
+                    } catch (innerErr) {
+                        lastErrMsg = innerErr.message || '連線異常';
+                    }
+                }
+
+                if (!aiText) {
+                    aiText = `（Gemini 連線回報：${lastErrMsg}，請到「設定」確認 API Key 是否有效）不過先幫你算一下：你輸入的這筆 NT$ ${pendingTxDraft ? Number(pendingTxDraft.amount).toLocaleString() : 0}，已經遠超你現在年支專戶 ${formatCurrency(annualBal)} 跟自由金池 ${formatCurrency(freePool.available)} 的總和了！確定不是多按了幾個零嗎？`;
+                }
                 interrogateMessages.push({ role: 'ai', text: aiText });
                 renderInterrogateChat();
             } catch (err) {
