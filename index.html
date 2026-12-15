@@ -760,9 +760,9 @@
                         <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-amber-600 underline hover:text-amber-500">前往 Google AI Studio 免費產生 →</a>
                     </div>
                     <div class="flex gap-2">
-                        <input type="text" id="geminiApiKeyInput" autocomplete="off" spellcheck="false" onchange="saveGeminiApiKeyInput()" placeholder="貼上 AIzaSy... 開頭的免費 API Key" class="flex-1 px-3 py-2 rounded-xl bg-linen-50 border border-linen-300 text-xs font-mono text-forest-950 focus:outline-none focus:border-forest-800">
+                        <input type="password" id="geminiApiKeyInput" autocomplete="off" spellcheck="false" placeholder="貼上 AIzaSy... 開頭的免費 API Key" class="flex-1 px-3 py-2 rounded-xl bg-linen-50 border border-linen-300 text-xs font-mono text-forest-950 focus:outline-none focus:border-forest-800">
                         <button type="button" onclick="document.getElementById('geminiApiKeyInput').value=''; document.getElementById('geminiApiKeyInput').focus();" class="px-2.5 py-2 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-xs font-semibold shrink-0 transition">清空</button>
-                        <button type="button" onclick="saveGeminiApiKeyInput(true)" class="px-3.5 py-2 rounded-xl bg-forest-950 hover:bg-forest-800 text-linen-50 text-xs font-bold shrink-0 transition">儲存連線</button>
+                        <button type="button" onclick="saveGeminiApiKeyInput(true)" class="px-3.5 py-2 rounded-xl bg-forest-950 hover:bg-forest-800 text-linen-50 text-xs font-bold shrink-0 transition">儲存並測試</button>
                     </div>
                 </div>
             </div>
@@ -1427,8 +1427,7 @@
                 updateCloudSyncUI();
             }
         }
-
-        function saveGeminiApiKeyInput(notify = false) {
+        async function saveGeminiApiKeyInput(notify = false) {
             const input = document.getElementById('geminiApiKeyInput');
             let rawVal = (input ? input.value : '').replace(/[^A-Za-z0-9_\-]/g, '');
             const matches = rawVal.match(/AIza[A-Za-z0-9_\-]{30,45}/g);
@@ -1443,21 +1442,22 @@
             updateLockedConnectionsVault({ geminiApiKey: val });
             saveData();
             updateGeminiKeyUI();
-            if (notify) showToast(`已更新金鑰 (${val.slice(0, 6)}...${val.slice(-4)}) 並同步雲端！`);
-        }
-
-        function updateGeminiKeyUI() {
-            const key = getGeminiApiKey();
-            const badge = document.getElementById('geminiKeyStatusBadge');
-            const input = document.getElementById('geminiApiKeyInput');
-            if (input && key && !input.value) input.value = key;
-            if (badge) {
-                if (key) {
-                    badge.textContent = '已連線並鎖定';
-                    badge.className = 'text-xs font-bold text-emerald-700';
-                } else {
-                    badge.textContent = '尚未設定';
-                    badge.className = 'text-xs font-bold text-amber-600';
+            if (notify) {
+                showToast(`正在測試金鑰 (${val.slice(0, 8)}...共${val.length}碼)...`);
+                try {
+                    const testRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(val)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'hi' }] }] })
+                    });
+                    const testData = await testRes.json();
+                    if (testRes.ok) {
+                        showToast(`✅ 金鑰測試成功！(${val.slice(0, 8)}...已連線並同步雲端)`);
+                    } else {
+                        showToast(`❌ Google 回報 (${val.slice(0, 8)}...共${val.length}碼)：${testData?.error?.message || testRes.status}`);
+                    }
+                } catch (e) {
+                    showToast('測試連線時網路異常，但已儲存金鑰');
                 }
             }
         }
