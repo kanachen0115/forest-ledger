@@ -2749,11 +2749,11 @@
                         if (isOver) {
                             cardCls = 'bg-terracotta-600/20 border-terracotta-500';
                             amtCls = 'text-terracotta-500';
-                            statusTag = `<span class="text-[10px] font-bold text-terracotta-500">超過 ${formatCurrency(b.actualAmt - b.planAmt)}</span>`;
+                            statusTag = `<span class="text-[10px] font-bold text-terracotta-500">已超支 ${formatCurrency(b.actualAmt - b.planAmt)}</span>`;
                         } else {
-                            cardCls = 'bg-emerald-950/55 border-emerald-400';
-                            amtCls = 'text-emerald-300';
-                            statusTag = `<span class="text-[10px] font-bold text-emerald-300">✓ 符合（餘 ${formatCurrency(b.planAmt - b.actualAmt)}）</span>`;
+                            cardCls = 'bg-forest-900/75 border-forest-800';
+                            amtCls = 'text-amber-400';
+                            statusTag = `<span class="text-[10px] font-semibold text-linen-300/85">餘額 ${formatCurrency(b.planAmt - b.actualAmt)}</span>`;
                         }
                     } else {
                         const isMatched = Math.round(b.actualAmt) === Math.round(b.planAmt);
