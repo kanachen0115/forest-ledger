@@ -1428,10 +1428,7 @@
             }
         }
         function buildGeminiEndpointUrl(modelName, apiKey) {
-            if (apiKey.startsWith('AQ.')) {
-                return `https://aiplatform.googleapis.com/v1/publishers/google/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-            }
-            return `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            return `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
         }
 
         async function saveGeminiApiKeyInput(notify = false) {
@@ -1454,7 +1451,10 @@
                 try {
                     const testRes = await fetch(buildGeminiEndpointUrl('gemini-2.5-flash', val), {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'x-goog-api-key': val
+                        },
                         body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'hi' }] }] })
                     });
                     const testData = await testRes.json();
@@ -3855,7 +3855,10 @@
                     try {
                         const res = await fetch(buildGeminiEndpointUrl(modelName, apiKey), {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'x-goog-api-key': apiKey
+                            },
                             body: JSON.stringify({
                                 systemInstruction: { parts: [{ text: systemInstruction }] },
                                 contents: rawContents,
