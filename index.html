@@ -3556,9 +3556,10 @@
             try {
                 let cache = {};
                 try { cache = JSON.parse(localStorage.getItem('senhuo_tokenized_ids') || '{}'); } catch (e) {}
-                let id = cache[sym];
+                const knownIds = { 'BRK.B':'berkshire-hathaway-xstock', 'BRK-B':'berkshire-hathaway-xstock', 'NVDA':'nvidia-xstock', 'TSLA':'tesla-xstock', 'VOO':'vanguard-s-p-500-xstock', 'AAPL':'apple-xstock', 'MSFT':'microsoft-xstock', 'AMZN':'amazon-xstock', 'GOOGL':'alphabet-xstock', 'META':'meta-xstock', 'SPY':'spdr-s-p-500-etf-xstock', 'QQQ':'invesco-qqq-xstock' };
+                let id = knownIds[sym] || cache[sym];
                 if (!id) {
-                    const res = await fetchWithTimeout(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(sym)}`, 6000);
+                    const res = await fetchWithTimeout(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(sym)}`, 15000);
                     if (!res.ok) return 0;
                     const data = await res.json();
                     const coins = (data && data.coins) || [];
@@ -3569,7 +3570,7 @@
                     cache[sym] = id;
                     localStorage.setItem('senhuo_tokenized_ids', JSON.stringify(cache));
                 }
-                const res = await fetchWithTimeout(`https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(id)}&vs_currencies=usd`, 6000);
+                const res = await fetchWithTimeout(`https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(id)}&vs_currencies=usd`, 15000);
                 if (!res.ok) return 0;
                 const data = await res.json();
                 const price = data && data[id] && Number(data[id].usd);
