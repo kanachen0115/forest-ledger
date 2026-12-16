@@ -1097,7 +1097,7 @@
                 </div>
                 <div id="holdSymbolWrapper">
                     <label class="block text-xs font-semibold text-forest-800 mb-1">標的代號</label>
-                    <input type="text" id="holdSymbolInput" required placeholder="例如：006208、VOO、BTC" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm uppercase">
+                    <input type="text" id="holdSymbolInput" required placeholder="例如：006208、VOO、SCH044、BTC" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm uppercase">
                 </div>
                 <div id="holdFieldsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -1105,11 +1105,11 @@
                         <input type="number" id="holdSharesInput" required step="any" placeholder="例如：1000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                     </div>
                     <div id="holdPriceWrapper">
-                        <label id="holdPriceLabel" class="block text-xs font-semibold text-forest-800 mb-1">目前單價</label>
+                        <label id="holdPriceLabel" class="block text-xs font-semibold text-forest-800 mb-1">目前單價 / 淨值</label>
                         <input type="number" id="holdPriceInput" step="any" value="0" placeholder="填 0 自動抓現價" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                     </div>
                 </div>
-                <div id="holdAdjustAmountWrapper" class="hidden space-y-1">
+                <div id="holdAdjustAmountWrapper" class="space-y-1">
                     <label class="block text-xs font-semibold text-forest-800">本次交割總金額（含手續費，自動扣掉原本的餘額）</label>
                     <input type="number" id="holdAdjustAmountInput" step="any" min="0" placeholder="輸入本次成交交割金額（選填）" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                 </div>
@@ -3354,29 +3354,32 @@
             document.getElementById('holdAdjustInfoBox').classList.toggle('hidden', !isAdjust);
             document.getElementById('holdMarketWrapper').classList.toggle('hidden', isAdjust);
             document.getElementById('holdSymbolWrapper').classList.toggle('hidden', isAdjust);
-            document.getElementById('holdPriceWrapper').classList.toggle('hidden', isAdjust);
-            document.getElementById('holdAdjustAmountWrapper').classList.toggle('hidden', !isAdjust);
-            document.getElementById('holdFieldsGrid').className = isAdjust ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+            document.getElementById('holdPriceWrapper').classList.remove('hidden');
+            document.getElementById('holdAdjustAmountWrapper').classList.toggle('hidden', Boolean(h) && !isAdjust);
+            document.getElementById('holdFieldsGrid').className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
 
             if (isAdjust) {
-                document.getElementById('holdingModalTitle').textContent = `增減庫存・${h.symbol}`;
+                document.getElementById('holdingModalTitle').textContent = `增減庫存 / 更新淨值・${h.symbol}`;
                 document.getElementById('holdAdjustSymbolLabel').textContent = `標的代號：${h.symbol}`;
                 document.getElementById('holdAdjustCurrentLabel').textContent = `目前持有：${h.shares} 單位`;
-                document.getElementById('holdSharesLabel').textContent = '增減庫存（正數增加、負數減少）';
+                document.getElementById('holdSharesLabel').textContent = '增減庫存（正數買進、負數賣出、0僅改淨值）';
+                document.getElementById('holdPriceLabel').textContent = h.market === 'FUND' ? '目前最新淨值' : '目前最新單價';
                 document.getElementById('holdSubmitBtn').textContent = '確認更新庫存與餘額';
                 document.getElementById('holdMarketInput').value = h.market;
                 document.getElementById('holdSymbolInput').value = h.symbol;
-                document.getElementById('holdSharesInput').value = '';
+                document.getElementById('holdSharesInput').value = '0';
                 document.getElementById('holdPriceInput').value = h.price || '0';
                 document.getElementById('holdAdjustAmountInput').value = '';
             } else {
                 document.getElementById('holdingModalTitle').textContent = h ? '編輯投資標的' : '新增投資標的';
                 document.getElementById('holdSharesLabel').textContent = '持有股數 / 單位';
+                document.getElementById('holdPriceLabel').textContent = '目前單價 / 淨值';
                 document.getElementById('holdSubmitBtn').textContent = '儲存標的';
                 document.getElementById('holdMarketInput').value = h ? h.market : 'TW';
                 document.getElementById('holdSymbolInput').value = h ? h.symbol : '';
                 document.getElementById('holdSharesInput').value = h ? h.shares : '';
                 document.getElementById('holdPriceInput').value = h ? h.price : '0';
+                document.getElementById('holdAdjustAmountInput').value = '';
             }
             document.getElementById('holdingModal').classList.remove('hidden');
         }
@@ -3394,27 +3397,39 @@
                 const target = acc.holdings.find(x => x.id === holdId);
                 if (target) {
                     const deltaShares = Number(document.getElementById('holdSharesInput').value) || 0;
+                    const newPrice = Number(document.getElementById('holdPriceInput').value);
                     const dealAmount = Number(document.getElementById('holdAdjustAmountInput').value) || 0;
                     target.shares = Math.max(0, Number(((Number(target.shares) || 0) + deltaShares).toFixed(8)));
-                    if (dealAmount > 0) {
-                        acc.balance = deltaShares >= 0
-                            ? (Number(acc.balance) || 0) - dealAmount
-                            : (Number(acc.balance) || 0) + dealAmount;
+                    if (!Number.isNaN(newPrice) && newPrice > 0) {
+                        target.price = newPrice;
+                    }
+                    const effectivePrice = (!Number.isNaN(newPrice) && newPrice > 0) ? newPrice : (Number(target.price) || 0);
+                    const hCurr = (target.market === 'US' || target.market === 'CRYPTO') ? 'USD' : 'TWD';
+                    const autoCostInAccCurr = (Math.abs(deltaShares) * effectivePrice * getRateToTWD(hCurr)) / getRateToTWD(acc.currency);
+                    const finalDeduct = dealAmount > 0 ? dealAmount : autoCostInAccCurr;
+                    if (finalDeduct > 0 && deltaShares !== 0) {
+                        acc.balance = deltaShares > 0
+                            ? Number(((Number(acc.balance) || 0) - finalDeduct).toFixed(4))
+                            : Number(((Number(acc.balance) || 0) + finalDeduct).toFixed(4));
                     }
                 }
                 saveData();
                 closeModal('holdingModal');
                 renderAll();
-                showToast('已更新庫存並調整帳戶餘額');
+                showToast('已更新庫存並從帳戶餘額扣除');
                 return;
             }
 
+            const dealAmount = Number(document.getElementById('holdAdjustAmountInput')?.value) || 0;
+            const market = document.getElementById('holdMarketInput').value;
+            const shares = Number(document.getElementById('holdSharesInput').value) || 0;
+            const price = Number(document.getElementById('holdPriceInput').value) || 0;
             const item = {
                 id: holdId || ('hold_' + Date.now()),
-                market: document.getElementById('holdMarketInput').value,
+                market,
                 symbol: document.getElementById('holdSymbolInput').value.trim().toUpperCase(),
-                shares: Number(document.getElementById('holdSharesInput').value) || 0,
-                price: Number(document.getElementById('holdPriceInput').value) || 0
+                shares,
+                price
             };
 
             if (holdId) {
@@ -3422,11 +3437,17 @@
                 if (idx !== -1) acc.holdings[idx] = item;
             } else {
                 acc.holdings.push(item);
+                const hCurr = (market === 'US' || market === 'CRYPTO') ? 'USD' : 'TWD';
+                const autoCostInAccCurr = (shares * price * getRateToTWD(hCurr)) / getRateToTWD(acc.currency);
+                const finalDeduct = dealAmount > 0 ? dealAmount : autoCostInAccCurr;
+                if (finalDeduct > 0) {
+                    acc.balance = Number(((Number(acc.balance) || 0) - finalDeduct).toFixed(4));
+                }
             }
             saveData();
             closeModal('holdingModal');
             renderAll();
-            showToast('已儲存投資標的');
+            showToast('已儲存投資標的並扣除帳戶現金餘額');
         }
 
         function deleteHolding(accId, holdId) {
@@ -4048,6 +4069,117 @@
                             });
                         }
                     } catch (e) {}
+                }
+
+                // 4. 平行更新台股、美股與基富通基金最新市價／淨值（多重公開代理競速備援）
+                const parseProxyJson = (rawText) => {
+                    const txt = String(rawText || '').trim();
+                    if (!txt) return null;
+                    const obj = JSON.parse(txt);
+                    if (obj && typeof obj.contents === 'string') {
+                        return JSON.parse(obj.contents);
+                    }
+                    return obj;
+                };
+
+                const fetchJsonWithFallback = async (targetUrl) => {
+                    const proxyUrls = [
+                        `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`,
+                        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
+                        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+                    ];
+                    const attempts = proxyUrls.map(async (pUrl) => {
+                        const ctrl = new AbortController();
+                        const timer = setTimeout(() => ctrl.abort(), 3200);
+                        try {
+                            const res = await fetch(pUrl, { signal: ctrl.signal });
+                            if (!res.ok) throw new Error('HTTP ' + res.status);
+                            const rawText = await res.text();
+                            const parsed = parseProxyJson(rawText);
+                            if (!parsed) throw new Error('Empty');
+                            return parsed;
+                        } finally {
+                            clearTimeout(timer);
+                        }
+                    });
+                    try {
+                        return await Promise.any(attempts);
+                    } catch (e) {
+                        return null;
+                    }
+                };
+
+                const fetchFastPrice = async (ticker) => {
+                    const urls = [
+                        `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=1d`,
+                        `https://query2.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(ticker)}`
+                    ];
+                    for (const targetUrl of urls) {
+                        const sData = await fetchJsonWithFallback(targetUrl);
+                        const meta = sData?.chart?.result?.[0]?.meta;
+                        const p1 = meta?.regularMarketPrice || meta?.previousClose || meta?.chartPreviousClose;
+                        if (p1 && Number(p1) > 0) return Number(p1);
+
+                        const qRes = sData?.quoteResponse?.result?.[0];
+                        const p2 = qRes?.regularMarketPrice || qRes?.regularMarketPreviousClose || qRes?.navPrice;
+                        if (p2 && Number(p2) > 0) return Number(p2);
+                    }
+                    return 0;
+                };
+
+                const fetchFundrichNav = async (code) => {
+                    const cleanCode = String(code || '').trim().toUpperCase();
+                    if (!cleanCode) return 0;
+
+                    const knownMap = {
+                        'SCH044': ['0P0001U20J.TW', 'TW000T4209C6'],
+                        'TW000T4209C6': ['0P0001U20J.TW', 'TW000T4209C6']
+                    };
+
+                    const candidates = knownMap[cleanCode] || [cleanCode];
+                    for (const item of candidates) {
+                        if (item.endsWith('.TW') || item.startsWith('0P')) {
+                            const p = await fetchFastPrice(item);
+                            if (p > 0) return p;
+                        }
+                        const searchUrl = `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(item)}&quotesCount=5&newsCount=0`;
+                        const sData = await fetchJsonWithFallback(searchUrl);
+                        const quote = (sData?.quotes || []).find(q => q.symbol && (q.quoteType === 'MUTUALFUND' || q.symbol.startsWith('0P')));
+                        if (quote && quote.symbol) {
+                            const p = await fetchFastPrice(quote.symbol);
+                            if (p > 0) return p;
+                        }
+                    }
+                    return 0;
+                };
+
+                const stockTasks = [];
+                for (const acc of (appData.accounts || [])) {
+                    if (acc.category === 'investment' && Array.isArray(acc.holdings)) {
+                        for (const h of acc.holdings) {
+                            if (h.market === 'CRYPTO') continue;
+                            const sym = String(h.symbol || '').trim().toUpperCase();
+                            if (!sym) continue;
+                            stockTasks.push((async () => {
+                                if (h.market === 'FUND') {
+                                    const nav = await fetchFundrichNav(sym);
+                                    if (nav > 0) { h.price = nav; }
+                                    return;
+                                }
+                                if (h.market === 'TW') {
+                                    const pTw = await fetchFastPrice(`${sym}.TW`);
+                                    if (pTw > 0) { h.price = pTw; return; }
+                                    const pTwo = await fetchFastPrice(`${sym}.TWO`);
+                                    if (pTwo > 0) { h.price = pTwo; return; }
+                                }
+                                const pRaw = await fetchFastPrice(sym);
+                                if (pRaw > 0) h.price = pRaw;
+                            })());
+                        }
+                    }
+                }
+                if (stockTasks.length > 0) {
+                    await Promise.allSettled(stockTasks);
                 }
 
                 const now = new Date();
