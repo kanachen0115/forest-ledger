@@ -2560,14 +2560,14 @@
                                                             return `
                                                                 <div class="bg-linen-100 px-3 py-2 rounded-xl border border-linen-200 text-xs space-y-1.5">
                                                                     <div class="min-w-0">
-                                                                        <span class="font-bold text-forest-950">${escapeHtml(h.symbol)}</span>
+                                                                        <span class="font-bold text-forest-950">${escapeHtml((FUND_CODE_MAP.find(f => f.match.every(k => String(h.symbol).toUpperCase().includes(k.toUpperCase()))) || {}).name || h.symbol)}</span>
                                                                         <div class="text-[10px] text-forest-700 mt-0.5 leading-relaxed"><span class="whitespace-nowrap">${h.shares} 股</span> · <span class="whitespace-nowrap">目前單價 ${formatCurrency(h.price, hCurr, true)}</span> · <span class="whitespace-nowrap">總價格 ${formatCurrency((Number(h.shares)||0)*(Number(h.price)||0), hCurr, true)}</span>${h.priceStale ? ' · <span class="text-amber-600">沿用舊價</span>' : (h.priceUpdatedAt ? ` · 單價 ${h.priceUpdatedAt}` : '')}</div>${Number(h.costTotal) > 0 ? `<div class="text-[10px] ml-1 ${((Number(h.shares)||0)*(Number(h.price)||0) - Number(h.costTotal)) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">成本 ${formatCurrency(Number(h.costTotal), hCurr, true)} · 損益 ${formatCurrency((Number(h.shares)||0)*(Number(h.price)||0) - Number(h.costTotal), hCurr, true)}（${(((Number(h.shares)||0)*(Number(h.price)||0) - Number(h.costTotal)) / Number(h.costTotal) * 100).toFixed(1)}%）</div>` : ''}
                                                                     </div>
                                                                     <div class="flex items-center justify-end gap-1">
                                                                         <span class="font-bold text-emerald-700 tabular-nums mr-1 whitespace-nowrap">${formatCurrency(hTwd)}</span>
                                                                         <button type="button" onclick="openHoldingModal('${acc.id}', '${h.id}', 'adjust')" class="px-2 py-0.5 rounded-lg bg-emerald-700/15 hover:bg-emerald-700/25 text-emerald-700 text-[11px] font-bold transition" title="增減庫存">±增減</button>
-                                                                        <button type="button" onclick="openHoldingModal('${acc.id}', '${h.id}', 'set')" class="p-1 rounded-lg hover:bg-linen-200 text-forest-800"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-                                                                        <button type="button" onclick="deleteHolding('${acc.id}', '${h.id}')" class="p-1 rounded-lg hover:bg-terracotta-500/15 text-terracotta-600"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+                                                                        <button type="button" onclick="openHoldingModal('${acc.id}', '${h.id}', 'set')" class="px-2 py-0.5 rounded-lg bg-linen-200 hover:bg-linen-300 text-forest-800 text-[11px] font-bold transition" title="編輯標的">編輯</button>
+                                                                        <button type="button" onclick="deleteHolding('${acc.id}', '${h.id}')" class="px-2 py-0.5 rounded-lg bg-terracotta-500/15 hover:bg-terracotta-500/25 text-terracotta-600 text-[11px] font-bold transition" title="刪除標的">刪除</button>
                                                                     </div>
                                                                 </div>
                                                             `;
@@ -3585,7 +3585,8 @@
         // 基金名稱對照表：名稱關鍵字 -> Morningstar 代號（查不到代碼的基金加在這裡）
         const FUND_CODE_MAP = [
             { match: ['施羅德台灣樂活中小', 'TISA'], code: '0P0001WE5R', name: '【TISA級別】施羅德台灣樂活中小基金' },
-            { match: ['A42126'], code: '0P0001WE5R', name: '【TISA級別】施羅德台灣樂活中小基金' }
+            { match: ['A42126'], code: '0P0001WE5R', name: '【TISA級別】施羅德台灣樂活中小基金' },
+            { match: ['TW000T4209C6'], code: '0P0001WE5R', name: '施羅德台灣樂活中小基金 TISA' }
         ];
 
         async function fetchFundPrice(symbol) {
@@ -3869,6 +3870,7 @@
         function deleteHolding(accId, holdId) {
             const acc = (appData.accounts || []).find(a => a.id === accId);
             if (!acc) return;
+            if (!confirm('確定刪除這個標的嗎？現金餘額不會自動加回。')) return;
             acc.holdings = (acc.holdings || []).filter(x => x.id !== holdId);
             saveData();
             renderAll();
