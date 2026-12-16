@@ -3400,7 +3400,7 @@
                     const newPrice = Number(document.getElementById('holdPriceInput').value);
                     const dealAmount = Number(document.getElementById('holdAdjustAmountInput').value) || 0;
                     target.shares = Math.max(0, Number(((Number(target.shares) || 0) + deltaShares).toFixed(8)));
-                    if (!Number.isNaN(newPrice) && newPrice > 0) {
+                    if (!Number.isNaN(newPrice) && newPrice >= 0) {
                         target.price = newPrice;
                     }
                     const effectivePrice = (!Number.isNaN(newPrice) && newPrice > 0) ? newPrice : (Number(target.price) || 0);
@@ -3416,7 +3416,7 @@
                 saveData();
                 closeModal('holdingModal');
                 renderAll();
-                showToast('已更新庫存並從帳戶餘額扣除');
+                showToast('已更新庫存與帳戶現金餘額');
                 return;
             }
 
@@ -4131,24 +4131,41 @@
                     const cleanCode = String(code || '').trim().toUpperCase();
                     if (!cleanCode) return 0;
 
-                    const knownMap = {
-                        'SCH044': ['0P0001U20J.TW', 'TW000T4209C6'],
-                        'TW000T4209C6': ['0P0001U20J.TW', 'TW000T4209C6']
-                    };
+                    // 直接向基富通基金頁與國內基金淨值頁抓取最新淨值
+                    const urls = [
+                        `https://www.fundrich.com.tw/fundCenter/fundOverview/fundContent/${encodeURIComponent(cleanCode)}`,
+                        `https://tbb.moneydj.com/w/wr/wr02_${encodeURIComponent(cleanCode)}-.djhtm`
+                    ];
 
-                    const candidates = knownMap[cleanCode] || [cleanCode];
-                    for (const item of candidates) {
-                        if (item.endsWith('.TW') || item.startsWith('0P')) {
-                            const p = await fetchFastPrice(item);
-                            if (p > 0) return p;
-                        }
-                        const searchUrl = `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(item)}&quotesCount=5&newsCount=0`;
-                        const sData = await fetchJsonWithFallback(searchUrl);
-                        const quote = (sData?.quotes || []).find(q => q.symbol && (q.quoteType === 'MUTUALFUND' || q.symbol.startsWith('0P')));
-                        if (quote && quote.symbol) {
-                            const p = await fetchFastPrice(quote.symbol);
-                            if (p > 0) return p;
-                        }
+                    for (const targetUrl of urls) {
+                        const proxyUrls = [
+                            `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
+                            `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+                            `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`
+                        ];
+                        try {
+                            const htmlText = await Promise.any(proxyUrls.map(async (pUrl) => {
+                                const ctrl = new AbortController();
+                                const timer = setTimeout(() => ctrl.abort(), 3500);
+                                try {
+                                    const res = await fetch(pUrl, { signal: ctrl.signal });
+                                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                                    const txt = await res.text();
+                                    if (!txt || txt.length < 100) throw new Error('Empty');
+                                    return txt;
+                                } finally {
+                                    clearTimeout(timer);
+                                }
+                            }));
+
+                            const navMatch =
+                                htmlText.match(/最新淨值[：:\s<>/a-zA-Z"=-]*?(\d+\.\d{2,4})/) ||
+                                htmlText.match(/淨值\s*\(TWD\)[\s\S]{0,120}?(\d+\.\d{2,4})/) ||
+                                htmlText.match(/(\d{2,3}\.\d{4})\s*（?TWD）?/);
+                            if (navMatch && Number(navMatch[1]) > 0) {
+                                return Number(navMatch[1]);
+                            }
+                        } catch (e) {}
                     }
                     return 0;
                 };
