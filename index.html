@@ -4502,28 +4502,8 @@
                         acc.holdings.forEach(h => allHoldings.push(h));
                     }
                 });
-                // 優先用 Gemini 即時查詢（需已填金鑰），抓不到再用收盤價來源
-                const geminiPrices = {};
-                const geminiKey = getGeminiApiKey();
-                const stockHoldings = allHoldings.filter(h => h.market === 'TW' || h.market === 'US');
-                if (geminiKey && stockHoldings.length) {
-                    try {
-                        const list = stockHoldings.map(h => `${h.market}:${h.symbol}`).join(', ');
-                        const result = await callGeminiWithAutoFallback(geminiKey, {
-                            contents: [{ role: 'user', parts: [{ text: `查詢以下股票/ETF目前最新成交價（盤中即時價，休市則最新收盤價）。台股代號為台灣上市櫃，美股代號為美國市場。只回傳JSON物件，key用我給的代號原文，value為數字價格，不要其他文字：${list}` }] }],
-                            tools: [{ google_search: {} }]
-                        });
-                        if (result.ok) {
-                            const m = result.text.match(/\{[\s\S]*\}/);
-                            if (m) Object.assign(geminiPrices, JSON.parse(m[0]));
-                        }
-                    } catch (e) {}
-                }
                 for (const h of allHoldings) {
-                    let price = Number(geminiPrices[h.symbol]) || 0;
-                    // 合理性檢查：與原單價差超過30%視為查詢錯誤，改用收盤價來源
-                    if (price > 0 && Number(h.price) > 0 && Math.abs(price - Number(h.price)) / Number(h.price) > 0.3) price = 0;
-                    if (!(price > 0)) price = await fetchHoldingPrice(h.market, h.symbol);
+                    const price = await fetchHoldingPrice(h.market, h.symbol);
                     if (price > 0) {
                         h.price = price;
                         h.priceUpdatedAt = getTodayStr();
