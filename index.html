@@ -2478,9 +2478,8 @@
                                             ${isInvest && isExpanded ? `
                                                 <div class="pt-2.5 border-t border-linen-200 space-y-2">
                                                     <div class="flex items-center justify-between text-xs">
-                                                        <span class="font-bold text-forest-900">現金：${formatCurrency(cashTwd)}${acc.currency !== 'TWD' ? `（原幣 ${formatCurrency(acc.balance, acc.currency, true)}）` : ''} · 投資價值：${formatCurrency(investTwd)}</span>
+                                                        <span class="font-bold text-forest-900">現金餘額：${formatCurrency(acc.balance, acc.currency, acc.currency !== 'TWD')}</span>
                                                         <span class="flex items-center gap-1.5">
-                                                        <button type="button" onclick="mergeDuplicateHoldings('${acc.id}')" class="px-2.5 py-1 rounded-lg bg-linen-200 hover:bg-linen-300 text-forest-900 text-[11px] font-bold">合併重複標的</button>
                                                         <button type="button" onclick="openHoldingModal('${acc.id}')" class="px-2.5 py-1 rounded-lg bg-forest-950 text-linen-50 text-[11px] font-bold flex items-center gap-1">
                                                             <i data-lucide="plus" class="w-3 h-3"></i>
                                                             <span>新增標的</span>
@@ -3466,6 +3465,22 @@
             return 0;
         }
 
+        // FinMind 開放資料（允許跨網域）：台股/美股最新收盤價
+        async function fetchFinMindPrice(dataset, dataId) {
+            const start = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+            const url = `https://api.finmindtrade.com/api/v4/data?dataset=${dataset}&data_id=${encodeURIComponent(dataId)}&start_date=${start}`;
+            try {
+                const res = await fetchWithTimeout(url, 6000);
+                if (!res.ok) return 0;
+                const json = await res.json();
+                const rows = (json && json.data) || [];
+                if (!rows.length) return 0;
+                const last = rows[rows.length - 1];
+                const price = Number(last.close || last.Close || last.Adj_Close);
+                return price > 0 ? price : 0;
+            } catch (e) { return 0; }
+        }
+
         async function fetchHoldingPrice(market, symbol) {
             const sym = String(symbol || '').trim().toUpperCase();
             if (!sym) return 0;
@@ -3488,14 +3503,15 @@
                 return 0;
             }
             if (market === 'TW') {
-                // 上市 .TW、上櫃 .TWO 依序試
-                return (await fetchYahooPrice(sym + '.TW')) || (await fetchYahooPrice(sym + '.TWO'));
+                return (await fetchFinMindPrice('TaiwanStockPrice', sym))
+                    || (await fetchYahooPrice(sym + '.TW'))
+                    || (await fetchYahooPrice(sym + '.TWO'));
             }
             if (market === 'FUND') {
                 return fetchFundPrice(symbol);
             }
-            // US：直接用代號查 Yahoo
-            return fetchYahooPrice(sym);
+            // US：FinMind 美股收盤價優先，Yahoo 備援
+            return (await fetchFinMindPrice('USStockPrice', sym)) || (await fetchYahooPrice(sym));
         }
 
         // 基金名稱對照表：名稱關鍵字 -> Morningstar 代號（查不到代碼的基金加在這裡）
@@ -3516,6 +3532,32 @@
                 if (hit) code = hit.code;
             }
             if (!code) return fetchYahooPrice(raw.toUpperCase());
+            // 鉅亨買基金 API（對照表代碼 A42126）
+            const anueId = raw.toUpperCase().includes('A42126') || code === '0P0001WE5R' ? 'A42126' : '';
+            if (anueId) {
+                try {
+                    const end = new Date().toISOString().slice(0, 10);
+                    const start = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 6000);
+                    const res = await fetch('https://www.anuefund.com/anuefundApi/FundDetail/Price', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ FundID: anueId, strDate: start, endDate: end, priceENUM: 'NAVHIS' }),
+                        signal: controller.signal
+                    });
+                    clearTimeout(timer);
+                    if (res.ok) {
+                        const json = await res.json();
+                        const rows = typeof json.data === 'string' ? JSON.parse(json.data) : json.data;
+                        if (Array.isArray(rows) && rows.length) {
+                            const last = rows[rows.length - 1];
+                            const price = Number(Array.isArray(last) ? last[1] : (last.nav || last.Nav || last.price || last.value));
+                            if (price > 0) return price;
+                        }
+                    }
+                } catch (e) {}
+            }
             const url = `https://ww2.money-link.com.tw/Fund/FundBasicData.aspx?FundCode=${code}`;
             const urls = [url, `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`];
             for (const u of urls) {
