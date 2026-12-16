@@ -3624,6 +3624,10 @@
                 if (target) {
                     const latestPrice = 0; // 單價改背景更新，不擋儲存
                     const deltaShares = Number(document.getElementById('holdSharesInput').value) || 0;
+                    if (applyBalance && deltaShares !== 0 && inputAmount <= 0) {
+                        showToast('請填扣款／加回金額（含手續費）；只是修正紀錄請取消同步勾選');
+                        return;
+                    }
                     const before = Number(target.shares) || 0;
                     const oldTotal = before * (Number(target.price) || 0);
                     target.shares = Math.max(0, Number((before + deltaShares).toFixed(8)));
@@ -3657,14 +3661,15 @@
             const shares = Number(document.getElementById('holdSharesInput').value) || 0;
             let marketInput = document.getElementById('holdMarketInput').value;
             const symbolRaw = document.getElementById('holdSymbolInput').value.trim();
-            if (FUND_CODE_MAP.some(f => f.match.every(k => symbolRaw.toUpperCase().includes(k.toUpperCase())))) {
+            const isKnownFund = FUND_CODE_MAP.some(f => f.match.every(k => symbolRaw.toUpperCase().includes(k.toUpperCase())));
+            if (isKnownFund) {
                 marketInput = 'FUND';
             }
             const symbolInput = document.getElementById('holdSymbolInput').value.trim().toUpperCase();
             const latestPrice = 0; // 單價改背景更新，不擋儲存
             const existing = holdId
                 ? acc.holdings.find(x => x.id === holdId)
-                : acc.holdings.find(x => x.market === marketInput && String(x.symbol).toUpperCase() === symbolInput);
+                : acc.holdings.find(x => String(x.symbol).toUpperCase() === symbolInput && (x.market === marketInput || isKnownFund));
             const isMergeAdd = !holdId && Boolean(existing);
             if (isMergeAdd) {
                 // 同標的新增視為加碼：股數累加，不建立重複列
@@ -3677,6 +3682,10 @@
             const deltaShares = effectiveShares - oldShares;
             if (!existing && effectiveShares > 0 && inputAmount <= 0 && inputTotal <= 0 && latestPrice <= 0) {
                 showToast('請填扣款金額（含手續費）');
+                return;
+            }
+            if (existing && applyBalance && deltaShares !== 0 && inputAmount <= 0) {
+                showToast('請填扣款／加回金額（含手續費）；只是修正紀錄請取消同步勾選');
                 return;
             }
             // 目前總值（最新淨值）：有填用填的；沒填依扣款/加回金額推算
@@ -3732,7 +3741,9 @@
             let removed = 0;
             let refundTwd = 0;
             acc.holdings.forEach(h => {
-                const key = `${h.market}|${String(h.symbol).toUpperCase()}|${h.shares}`;
+                const symbolUpper = String(h.symbol).toUpperCase();
+                const isKnownFund = FUND_CODE_MAP.some(f => f.match.every(k => symbolUpper.includes(k.toUpperCase())));
+                const key = `${isKnownFund ? 'FUND' : h.market}|${symbolUpper}|${h.shares}`;
                 if (seen.has(key)) {
                     removed++;
                     const first = seen.get(key);
@@ -3749,6 +3760,10 @@
                 return;
             }
             if (!confirm(`找到 ${removed} 列重複標的，移除後把約 NT$ ${Math.round(refundTwd).toLocaleString()} 加回現金，確定嗎？`)) return;
+            kept.forEach(h => {
+                const symbolUpper = String(h.symbol).toUpperCase();
+                if (FUND_CODE_MAP.some(f => f.match.every(k => symbolUpper.includes(k.toUpperCase())))) h.market = 'FUND';
+            });
             acc.holdings = kept;
             acc.balance = (Number(acc.balance) || 0) + refundTwd / getRateToTWD(acc.currency);
             saveData();
