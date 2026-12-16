@@ -3549,6 +3549,34 @@
             } catch (e) { return 0; }
         }
 
+        // 美股代幣化股票（xStock）即時價：CoinGecko 允許跨網域，價格與美股一致
+        async function fetchTokenizedUsPrice(symbol) {
+            const sym = String(symbol || '').trim().toUpperCase();
+            if (!sym) return 0;
+            try {
+                let cache = {};
+                try { cache = JSON.parse(localStorage.getItem('senhuo_tokenized_ids') || '{}'); } catch (e) {}
+                let id = cache[sym];
+                if (!id) {
+                    const res = await fetchWithTimeout(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(sym)}`, 6000);
+                    if (!res.ok) return 0;
+                    const data = await res.json();
+                    const coins = (data && data.coins) || [];
+                    const hit = coins.find(c => String(c.symbol).toUpperCase() === sym + 'X' && /xstock/i.test(c.id))
+                        || coins.find(c => String(c.symbol).toUpperCase() === sym + 'X');
+                    if (!hit) return 0;
+                    id = hit.id;
+                    cache[sym] = id;
+                    localStorage.setItem('senhuo_tokenized_ids', JSON.stringify(cache));
+                }
+                const res = await fetchWithTimeout(`https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(id)}&vs_currencies=usd`, 6000);
+                if (!res.ok) return 0;
+                const data = await res.json();
+                const price = data && data[id] && Number(data[id].usd);
+                return price > 0 ? price : 0;
+            } catch (e) { return 0; }
+        }
+
         async function fetchHoldingPrice(market, symbol) {
             const sym = String(symbol || '').trim().toUpperCase();
             if (!sym) return 0;
@@ -3580,7 +3608,9 @@
             }
             // US：FinMind 美股收盤價優先，Yahoo 備援
             const usSym = sym.replace('.', '-');
-            return (await fetchFinMindPrice('USStockPrice', usSym)) || (await fetchYahooPrice(usSym));
+            return (await fetchTokenizedUsPrice(sym))
+                || (await fetchFinMindPrice('USStockPrice', usSym))
+                || (await fetchYahooPrice(usSym));
         }
 
         // 基金名稱對照表：名稱關鍵字 -> Morningstar 代號（查不到代碼的基金加在這裡）
