@@ -95,7 +95,17 @@
         .acc-drag-over {
             border-top: 3px solid #2E6F4E !important;
         }
-    </style>
+    
+        /* 手機易讀易按：字放大、按鈕加大 */
+        @media (max-width: 640px) {
+            body { font-size: 16px; }
+            button { min-height: 40px; }
+            input, select, textarea { font-size: 16px !important; min-height: 44px; }
+            .text-\[10px\] { font-size: 12px !important; line-height: 1.5 !important; }
+            .text-\[11px\] { font-size: 13px !important; line-height: 1.5 !important; }
+            .text-xs { font-size: 13px !important; line-height: 1.5 !important; }
+        }
+</style>
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-forest-950 selection:text-linen-50">
 
@@ -1113,6 +1123,10 @@
                     <label id="holdAdjustAmountLabel" class="block text-xs font-semibold text-forest-800">扣款金額（含手續費，從本帳戶餘額扣除）</label>
                     <input type="number" id="holdAdjustAmountInput" step="any" min="0" placeholder="填實際扣款金額，含手續費" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                     <p class="text-[11px] text-forest-700">只看總價值：買進扣款、賣出加回；目前總值永遠以最新淨值為準，股數不變只更新總值視為漲跌，不動餘額。</p>
+                    <div class="space-y-1 pt-1">
+                        <label class="block text-xs font-semibold text-forest-800">總成本（選填，舊標的第一次填投入總額，之後自動累計）</label>
+                        <input type="number" id="holdCostInput" step="any" min="0" placeholder="例如：4000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
+                    </div>
                     <label class="flex items-center gap-2 text-[11px] text-forest-700 pt-1">
                         <input type="checkbox" id="holdApplyBalanceInput" checked class="rounded">
                         <span>同步扣／加回本帳戶餘額（買進扣款、賣出加回；只是修正紀錄時取消勾選）</span>
@@ -1611,6 +1625,7 @@
                     })
                 });
                 if (!res.ok) throw new Error('上傳失敗');
+                localStorage.setItem('senhuo_last_backup_at', new Date().toISOString());
                 updateCloudSyncUI('已同步至雲端');
                 if (manual) showToast('已立即上傳覆蓋雲端資料！');
                 return true;
@@ -1676,10 +1691,21 @@
                 console.error(e);
                 appData = getDefaultAppData();
             }
+            setTimeout(() => {
+                const last = localStorage.getItem('senhuo_last_backup_at');
+                const reminded = localStorage.getItem('senhuo_backup_reminded_date');
+                const today = getTodayStr();
+                const days = last ? (Date.now() - new Date(last).getTime()) / 86400000 : 999;
+                if (days > 7 && reminded !== today) {
+                    localStorage.setItem('senhuo_backup_reminded_date', today);
+                    showToast(last ? `已 ${Math.floor(days)} 天未備份，建議匯出或同步一次` : '尚未備份過，建議匯出 JSON 或開啟雲端同步');
+                }
+            }, 1500);
         }
 
         function saveData(skipCloud = false) {
             try {
+                appData.updatedAt = new Date().toISOString();
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
                 if (!skipCloud && getGithubToken() && getCloudSyncId()) {
                     pushCloudSyncNow(false);
@@ -1708,6 +1734,11 @@
                 const fileObj = gist.files && (gist.files['forest_ledger_sync.json'] || Object.values(gist.files)[0]);
                 if (!fileObj || !fileObj.content) throw new Error('雲端檔案無內容');
                 const remoteData = JSON.parse(fileObj.content);
+                const localUpdated = appData && appData.updatedAt ? new Date(appData.updatedAt).getTime() : 0;
+                const remoteUpdated = remoteData.updatedAt ? new Date(remoteData.updatedAt).getTime() : 0;
+                if (localUpdated && remoteUpdated && localUpdated > remoteUpdated + 60000) {
+                    if (!confirm('本機資料比雲端新，下載會覆蓋本機較新的修改。確定要下載嗎？')) return false;
+                }
                 appData = { ...getDefaultAppData(), ...remoteData };
                 if (remoteData.geminiApiKey) {
                     localStorage.setItem(GEMINI_API_KEY_STORAGE, remoteData.geminiApiKey);
@@ -1721,6 +1752,7 @@
                     });
                 }
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                localStorage.setItem('senhuo_last_backup_at', new Date().toISOString());
                 updateCloudSyncUI('已從雲端同步最新資料');
                 updateGeminiKeyUI();
                 renderAll();
@@ -2495,7 +2527,7 @@
                                                                 <div class="bg-linen-100 px-3 py-2 rounded-xl border border-linen-200 flex items-center justify-between gap-2 text-xs">
                                                                     <div class="min-w-0">
                                                                         <span class="font-bold text-forest-950">${escapeHtml(h.symbol)}</span>
-                                                                        <span class="text-[10px] text-forest-700 ml-1">${h.shares} 股 · 目前單價 ${formatCurrency(h.price, hCurr, true)} · 總價格 ${formatCurrency((Number(h.shares)||0)*(Number(h.price)||0), hCurr, true)}</span>
+                                                                        <span class="text-[10px] text-forest-700 ml-1">${h.shares} 股 · 目前單價 ${formatCurrency(h.price, hCurr, true)} · 總價格 ${formatCurrency((Number(h.shares)||0)*(Number(h.price)||0), hCurr, true)}${h.priceStale ? ' · <span class="text-amber-600">沿用舊價</span>' : (h.priceUpdatedAt ? ` · 單價 ${h.priceUpdatedAt}` : '')}</span>${Number(h.costTotal) > 0 ? `<div class="text-[10px] ml-1 ${((Number(h.shares)||0)*(Number(h.price)||0) - Number(h.costTotal)) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">成本 ${formatCurrency(Number(h.costTotal), hCurr, true)} · 損益 ${formatCurrency((Number(h.shares)||0)*(Number(h.price)||0) - Number(h.costTotal), hCurr, true)}（${(((Number(h.shares)||0)*(Number(h.price)||0) - Number(h.costTotal)) / Number(h.costTotal) * 100).toFixed(1)}%）</div>` : ''}
                                                                     </div>
                                                                     <div class="flex items-center gap-1 shrink-0">
                                                                         <span class="font-bold text-emerald-700 tabular-nums mr-1">${formatCurrency(hTwd)}</span>
@@ -3404,6 +3436,8 @@
                 document.getElementById('holdAdjustAmountInput').value = '';
             }
             document.getElementById('holdPriceInput').value = '';
+            const costHolding = holdId ? ((appData.accounts||[]).flatMap(a=>a.holdings||[]).find(x=>x.id===holdId)) : null;
+            document.getElementById('holdCostInput').value = costHolding && Number(costHolding.costTotal) > 0 ? Number(costHolding.costTotal) : '';
             document.getElementById('holdingModal').classList.remove('hidden');
         }
 
@@ -3582,10 +3616,29 @@
             fetchHoldingPrice(h.market, h.symbol).then(price => {
                 if (price > 0) {
                     h.price = price;
-                    saveData();
-                    renderAll();
+                    h.priceUpdatedAt = getTodayStr();
+                    h.priceStale = false;
+                } else {
+                    h.priceStale = true;
                 }
-            }).catch(() => {});
+                saveData(true);
+                renderAll();
+            }).catch(() => { h.priceStale = true; renderAll(); });
+        }
+
+        // 成本累計：買入加扣款金額，賣出按比例扣成本；舊標的第一次以目前總值起算
+        function updatedCostTotal(holding, beforeShares, deltaShares, amountInHolding) {
+            let cost = Number(holding && holding.costTotal);
+            if (!isFinite(cost) || cost <= 0) {
+                cost = beforeShares > 0 ? beforeShares * (Number(holding.price) || 0) : 0;
+            }
+            if (deltaShares > 0) {
+                cost += amountInHolding || 0;
+            } else if (deltaShares < 0 && beforeShares > 0) {
+                const remaining = Math.max(0, beforeShares + deltaShares);
+                cost = cost * (remaining / beforeShares);
+            }
+            return Math.max(0, Number(cost.toFixed(2)));
         }
 
         let savingHolding = false;
@@ -3644,6 +3697,9 @@
                     } else {
                         newTotal = oldTotal;
                     }
+                    target.costTotal = updatedCostTotal(target, before, actualDelta, inputAmount > 0 ? convertFromAccountCurrency(inputAmount, target.market, acc) : 0);
+                    const costInput = Number(document.getElementById('holdCostInput').value) || 0;
+                    if (costInput > 0 && actualDelta === 0) target.costTotal = costInput;
                     if (target.shares > 0) target.price = newTotal / target.shares;
                     if (applyBalance && actualDelta !== 0) {
                         const unitValue = target.shares > 0 ? target.price : (Number(target.price) || 0);
@@ -3705,8 +3761,13 @@
                 market: marketInput,
                 symbol: symbolInput,
                 shares: effectiveShares,
-                price: effectiveShares > 0 ? totalValue / effectiveShares : 0
+                price: effectiveShares > 0 ? totalValue / effectiveShares : 0,
+                costTotal: updatedCostTotal(existing || { price: 0 }, oldShares, deltaShares, inputAmount > 0 ? convertFromAccountCurrency(inputAmount, marketInput, acc) : 0),
+                priceUpdatedAt: existing ? existing.priceUpdatedAt : undefined,
+                priceStale: existing ? existing.priceStale : undefined
             };
+            const costInput = Number(document.getElementById('holdCostInput').value) || 0;
+            if (costInput > 0 && deltaShares === 0) item.costTotal = costInput;
 
             let dealAmount = 0;
             if (existing) {
@@ -4401,14 +4462,16 @@
         }
 
         function exportBackupJSON() {
-            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const safeData = { ...appData, geminiApiKey: '' };
+            const blob = new Blob([JSON.stringify(safeData, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
             a.download = `Kの記帳備份_${getTodayStr()}.json`;
             a.click();
             URL.revokeObjectURL(url);
-            showToast('已匯出 JSON 備份檔');
+            localStorage.setItem('senhuo_last_backup_at', new Date().toISOString());
+            showToast('已匯出 JSON 備份檔（不含金鑰）');
         }
 
         function importBackupJSON(e) {
