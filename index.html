@@ -4074,16 +4074,18 @@
                 // 4. 平行更新台股、美股與基富通基金最新市價／淨值
                 const fetchFastJson = async (targetUrl) => {
                     const proxies = [
+                        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
                         `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
                         `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
                     ];
                     const tasks = proxies.map(async (pUrl) => {
                         const ctrl = new AbortController();
-                        const timer = setTimeout(() => ctrl.abort(), 3000);
+                        const timer = setTimeout(() => ctrl.abort(), 4000);
                         try {
                             const res = await fetch(pUrl, { signal: ctrl.signal });
                             if (!res.ok) throw new Error('HTTP ' + res.status);
-                            return await res.json();
+                            const text = await res.text();
+                            return JSON.parse(text);
                         } finally {
                             clearTimeout(timer);
                         }
@@ -4108,6 +4110,20 @@
                     const p2 = qRes?.regularMarketPrice || qRes?.regularMarketPreviousClose || qRes?.navPrice;
                     if (p2 && Number(p2) > 0) return Number(p2);
 
+                    return 0;
+                };
+
+                // 台股備援：直接查臺灣證交所即時行情 API（上市 tse / 上櫃 otc）
+                const fetchTwsePrice = async (stockNo) => {
+                    const twseUrl = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_${stockNo}.tw|otc_${stockNo}.tw&json=1&delay=0`;
+                    const data = await fetchFastJson(twseUrl);
+                    const arr = data?.msgArray || [];
+                    for (const item of arr) {
+                        const z = Number(item.z);
+                        if (z > 0) return z;
+                        const y = Number(item.y);
+                        if (y > 0) return y;
+                    }
                     return 0;
                 };
 
@@ -4151,6 +4167,8 @@
                                     if (pTw > 0) { h.price = pTw; return; }
                                     const pTwo = await fetchFastPrice(`${sym}.TWO`);
                                     if (pTwo > 0) { h.price = pTwo; return; }
+                                    const pTwse = await fetchTwsePrice(sym);
+                                    if (pTwse > 0) { h.price = pTwse; return; }
                                 }
                                 const pRaw = await fetchFastPrice(sym);
                                 if (pRaw > 0) h.price = pRaw;
