@@ -1324,7 +1324,7 @@
             <form onsubmit="savePinSetup(event)" class="space-y-3.5">
                 <div>
                     <label class="block text-xs font-semibold text-forest-800 mb-1">請輸入新的 4 位數數字密碼</label>
-                    <input type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" id="newPinInput" required placeholder="例如：1234" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-center text-lg tracking-[0.5em] font-bold text-forest-950">
+                    <input type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" id="newPinInput" required placeholder="例如：0115" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-center text-lg tracking-[0.5em] font-bold text-forest-950">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-forest-800 mb-1">再次確認 4 位數密碼</label>
@@ -2477,11 +2477,11 @@
 
                                             <!-- 下方整行：金額與操作按鈕 -->
                                             <div class="flex items-center justify-between gap-2 pt-2 border-t border-linen-200/80">
-                                                <div>
+                                                <div class="flex-1 min-w-0">
                                                     ${isInvest ? `
-                                                    <p class="text-[11px] text-forest-700">帳戶總價值（現金＋投資）</p>
-                                                    <p class="font-bold text-base sm:text-lg text-forest-950 tabular-nums">${formatCurrency(twdVal)}</p>
-                                                    <p class="text-[11px] text-forest-700 tabular-nums">現金 ${formatCurrency(cashTwd)}${acc.currency !== 'TWD' ? `（原幣 ${formatCurrency(acc.balance, acc.currency, true)}）` : ''} · 投資價值 ${formatCurrency(investTwd)}</p>
+                                                    <p class="text-[11px] text-forest-700 whitespace-nowrap">帳戶總價值（現金＋投資）</p>
+                                                    <p class="font-bold text-base sm:text-lg text-forest-950 tabular-nums whitespace-nowrap">${formatCurrency(twdVal)}</p>
+                                                    <p class="text-[11px] text-forest-700 tabular-nums"><span class="whitespace-nowrap">現金 ${formatCurrency(cashTwd)}${acc.currency !== 'TWD' ? `（原幣 ${formatCurrency(acc.balance, acc.currency, true)}）` : ''}</span> · <span class="whitespace-nowrap">投資價值 ${formatCurrency(investTwd)}</span></p>
                                                     ` : `
                                                     <p class="font-bold text-base sm:text-lg ${acc.category === 'liability' ? 'text-terracotta-600' : 'text-forest-950'} tabular-nums">
                                                         ${acc.category === 'liability' ? '-' : ''}${formatCurrency(twdVal)}
@@ -2524,13 +2524,13 @@
                                                             const hCurr = (h.market === 'US' || h.market === 'CRYPTO') ? 'USD' : 'TWD';
                                                             const hTwd = (Number(h.shares) || 0) * (Number(h.price) || 0) * getRateToTWD(hCurr);
                                                             return `
-                                                                <div class="bg-linen-100 px-3 py-2 rounded-xl border border-linen-200 flex items-center justify-between gap-2 text-xs">
+                                                                <div class="bg-linen-100 px-3 py-2 rounded-xl border border-linen-200 text-xs space-y-1.5">
                                                                     <div class="min-w-0">
                                                                         <span class="font-bold text-forest-950">${escapeHtml(h.symbol)}</span>
-                                                                        <span class="text-[10px] text-forest-700 ml-1">${h.shares} 股 · 目前單價 ${formatCurrency(h.price, hCurr, true)} · 總價格 ${formatCurrency((Number(h.shares)||0)*(Number(h.price)||0), hCurr, true)}${h.priceStale ? ' · <span class="text-amber-600">沿用舊價</span>' : (h.priceUpdatedAt ? ` · 單價 ${h.priceUpdatedAt}` : '')}</span>${Number(h.costTotal) > 0 ? `<div class="text-[10px] ml-1 ${((Number(h.shares)||0)*(Number(h.price)||0) - Number(h.costTotal)) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">成本 ${formatCurrency(Number(h.costTotal), hCurr, true)} · 損益 ${formatCurrency((Number(h.shares)||0)*(Number(h.price)||0) - Number(h.costTotal), hCurr, true)}（${(((Number(h.shares)||0)*(Number(h.price)||0) - Number(h.costTotal)) / Number(h.costTotal) * 100).toFixed(1)}%）</div>` : ''}
+                                                                        <div class="text-[10px] text-forest-700 mt-0.5 leading-relaxed"><span class="whitespace-nowrap">${h.shares} 股</span> · <span class="whitespace-nowrap">目前單價 ${formatCurrency(h.price, hCurr, true)}</span> · <span class="whitespace-nowrap">總價格 ${formatCurrency((Number(h.shares)||0)*(Number(h.price)||0), hCurr, true)}</span>${h.priceStale ? ' · <span class="text-amber-600">沿用舊價</span>' : (h.priceUpdatedAt ? ` · 單價 ${h.priceUpdatedAt}` : '')}</div>${Number(h.costTotal) > 0 ? `<div class="text-[10px] ml-1 ${((Number(h.shares)||0)*(Number(h.price)||0) - Number(h.costTotal)) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">成本 ${formatCurrency(Number(h.costTotal), hCurr, true)} · 損益 ${formatCurrency((Number(h.shares)||0)*(Number(h.price)||0) - Number(h.costTotal), hCurr, true)}（${(((Number(h.shares)||0)*(Number(h.price)||0) - Number(h.costTotal)) / Number(h.costTotal) * 100).toFixed(1)}%）</div>` : ''}
                                                                     </div>
-                                                                    <div class="flex items-center gap-1 shrink-0">
-                                                                        <span class="font-bold text-emerald-700 tabular-nums mr-1">${formatCurrency(hTwd)}</span>
+                                                                    <div class="flex items-center justify-end gap-1">
+                                                                        <span class="font-bold text-emerald-700 tabular-nums mr-1 whitespace-nowrap">${formatCurrency(hTwd)}</span>
                                                                         <button type="button" onclick="openHoldingModal('${acc.id}', '${h.id}', 'adjust')" class="px-2 py-0.5 rounded-lg bg-emerald-700/15 hover:bg-emerald-700/25 text-emerald-700 text-[11px] font-bold transition" title="增減庫存">±增減</button>
                                                                         <button type="button" onclick="openHoldingModal('${acc.id}', '${h.id}', 'set')" class="p-1 rounded-lg hover:bg-linen-200 text-forest-800"><i data-lucide="pencil" class="w-3 h-3"></i></button>
                                                                         <button type="button" onclick="deleteHolding('${acc.id}', '${h.id}')" class="p-1 rounded-lg hover:bg-terracotta-500/15 text-terracotta-600"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
@@ -2940,7 +2940,7 @@
                 const badge = typeBadgeMap[t.type] || { label: t.type, cls: 'bg-linen-200 text-forest-900' };
                 const acc = (appData.accounts || []).find(a => a.id === t.accountId);
                 const toAcc = t.toAccountId ? (appData.accounts || []).find(a => a.id === t.toAccountId) : null;
-                const accDesc = toAcc ? `${acc ? acc.name : ''} → ${toAcc.name}` : (acc ? acc.name : '');
+                const accDesc = (t.type === 'transfer' && toAcc && toAcc.id !== t.accountId) ? `${acc ? acc.name : ''} → ${toAcc.name}` : (acc ? acc.name : '');
                 const sign = t.type === 'income' ? '+' : (t.type === 'transfer' ? '' : '-');
                 const amtColor = t.type === 'income' ? 'text-emerald-700' : (t.type === 'transfer' ? 'text-forest-900' : 'text-terracotta-600');
                 return `
@@ -4404,7 +4404,10 @@
             if (icon) icon.classList.add('animate-spin');
             try {
                 // 1. 若有綁定雲端同步，先從雲端拉取最新資料
-                if (getGithubToken() && getCloudSyncId()) {
+                if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
+            }
+            if (getGithubToken() && getCloudSyncId()) {
                     await pullCloudSyncNow(false);
                 }
 
