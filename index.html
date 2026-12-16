@@ -1084,7 +1084,7 @@
                         <span id="holdAdjustSymbolLabel">標的：006208</span>
                         <span id="holdAdjustCurrentLabel" class="text-emerald-700">目前持有 0 單位</span>
                     </div>
-                    <p class="text-[11px] text-forest-700">正數為增加庫存（買進）、負數為減少庫存（賣出），交割金額將自動從帳戶餘額扣除或加回。</p>
+                    <p class="text-[11px] text-forest-700">正數為增加庫存（買進）、負數為減少庫存（賣出），交割金額將自動從帳戶餘額扣除或加回；若無增減庫存、只想更新最新淨值／股價，增減欄填 0 即可。</p>
                 </div>
                 <div id="holdMarketWrapper">
                     <label class="block text-xs font-semibold text-forest-800 mb-1">市場類型</label>
@@ -1105,8 +1105,8 @@
                         <input type="number" id="holdSharesInput" required step="any" placeholder="例如：1000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                     </div>
                     <div id="holdPriceWrapper">
-                        <label id="holdPriceLabel" class="block text-xs font-semibold text-forest-800 mb-1">目前單價</label>
-                        <input type="number" id="holdPriceInput" step="any" value="0" placeholder="填 0 自動抓現價" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
+                        <label id="holdPriceLabel" class="block text-xs font-semibold text-forest-800 mb-1">目前單價 / 淨值</label>
+                        <input type="number" id="holdPriceInput" step="any" value="0" placeholder="輸入最新單價或淨值" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                     </div>
                 </div>
                 <div id="holdAdjustAmountWrapper" class="hidden space-y-1">
@@ -3354,24 +3354,26 @@
             document.getElementById('holdAdjustInfoBox').classList.toggle('hidden', !isAdjust);
             document.getElementById('holdMarketWrapper').classList.toggle('hidden', isAdjust);
             document.getElementById('holdSymbolWrapper').classList.toggle('hidden', isAdjust);
-            document.getElementById('holdPriceWrapper').classList.toggle('hidden', isAdjust);
+            document.getElementById('holdPriceWrapper').classList.remove('hidden');
             document.getElementById('holdAdjustAmountWrapper').classList.toggle('hidden', !isAdjust);
-            document.getElementById('holdFieldsGrid').className = isAdjust ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+            document.getElementById('holdFieldsGrid').className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
 
             if (isAdjust) {
-                document.getElementById('holdingModalTitle').textContent = `增減庫存・${h.symbol}`;
+                document.getElementById('holdingModalTitle').textContent = `增減庫存 / 更新淨值・${h.symbol}`;
                 document.getElementById('holdAdjustSymbolLabel').textContent = `標的代號：${h.symbol}`;
                 document.getElementById('holdAdjustCurrentLabel').textContent = `目前持有：${h.shares} 單位`;
-                document.getElementById('holdSharesLabel').textContent = '增減庫存（正數增加、負數減少）';
-                document.getElementById('holdSubmitBtn').textContent = '確認更新庫存與餘額';
+                document.getElementById('holdSharesLabel').textContent = '增減庫存（填 0 僅更新淨值）';
+                document.getElementById('holdPriceLabel').textContent = h.market === 'FUND' ? '目前最新淨值' : '目前最新單價';
+                document.getElementById('holdSubmitBtn').textContent = '確認更新庫存與淨值';
                 document.getElementById('holdMarketInput').value = h.market;
                 document.getElementById('holdSymbolInput').value = h.symbol;
-                document.getElementById('holdSharesInput').value = '';
+                document.getElementById('holdSharesInput').value = '0';
                 document.getElementById('holdPriceInput').value = h.price || '0';
                 document.getElementById('holdAdjustAmountInput').value = '';
             } else {
                 document.getElementById('holdingModalTitle').textContent = h ? '編輯投資標的' : '新增投資標的';
                 document.getElementById('holdSharesLabel').textContent = '持有股數 / 單位';
+                document.getElementById('holdPriceLabel').textContent = '目前單價 / 淨值';
                 document.getElementById('holdSubmitBtn').textContent = '儲存標的';
                 document.getElementById('holdMarketInput').value = h ? h.market : 'TW';
                 document.getElementById('holdSymbolInput').value = h ? h.symbol : '';
@@ -3394,8 +3396,12 @@
                 const target = acc.holdings.find(x => x.id === holdId);
                 if (target) {
                     const deltaShares = Number(document.getElementById('holdSharesInput').value) || 0;
+                    const newPrice = Number(document.getElementById('holdPriceInput').value);
                     const dealAmount = Number(document.getElementById('holdAdjustAmountInput').value) || 0;
                     target.shares = Math.max(0, Number(((Number(target.shares) || 0) + deltaShares).toFixed(8)));
+                    if (!Number.isNaN(newPrice) && newPrice >= 0) {
+                        target.price = newPrice;
+                    }
                     if (dealAmount > 0) {
                         acc.balance = deltaShares >= 0
                             ? (Number(acc.balance) || 0) - dealAmount
@@ -3405,7 +3411,7 @@
                 saveData();
                 closeModal('holdingModal');
                 renderAll();
-                showToast('已更新庫存並調整帳戶餘額');
+                showToast('已更新庫存、淨值與帳戶餘額');
                 return;
             }
 
