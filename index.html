@@ -1084,7 +1084,7 @@
                         <span id="holdAdjustSymbolLabel">標的：006208</span>
                         <span id="holdAdjustCurrentLabel" class="text-emerald-700">目前持有 0 單位</span>
                     </div>
-                    <p class="text-[11px] text-forest-700">正數為增加庫存（買進）、負數為減少庫存（賣出），交割金額將自動從帳戶餘額扣除或加回。</p>
+                    <p class="text-[11px] text-forest-700">正數為增加庫存（買進）、負數為減少庫存（賣出），交割金額將從本帳戶餘額扣除或加回。</p>
                 </div>
                 <div id="holdMarketWrapper">
                     <label class="block text-xs font-semibold text-forest-800 mb-1">市場類型</label>
@@ -1097,7 +1097,7 @@
                 </div>
                 <div id="holdSymbolWrapper">
                     <label class="block text-xs font-semibold text-forest-800 mb-1">標的代號</label>
-                    <input type="text" id="holdSymbolInput" required placeholder="例如：006208、VOO、SCH044、BTC" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm uppercase">
+                    <input type="text" id="holdSymbolInput" required placeholder="例如：006208、VOO、BTC" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm uppercase">
                 </div>
                 <div id="holdFieldsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -1105,13 +1105,18 @@
                         <input type="number" id="holdSharesInput" required step="any" placeholder="例如：1000" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                     </div>
                     <div id="holdPriceWrapper">
-                        <label id="holdPriceLabel" class="block text-xs font-semibold text-forest-800 mb-1">目前單價 / 淨值</label>
-                        <input type="number" id="holdPriceInput" step="any" value="0" placeholder="填 0 自動抓現價" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
+                        <label id="holdPriceLabel" class="block text-xs font-semibold text-forest-800 mb-1">目前總值（最新淨值，選填）</label>
+                        <input type="number" id="holdPriceInput" step="any" min="0" placeholder="選填，留空以扣款金額計算" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
                     </div>
                 </div>
                 <div id="holdAdjustAmountWrapper" class="space-y-1">
-                    <label class="block text-xs font-semibold text-forest-800">本次交割總金額（含手續費，自動扣掉原本的餘額）</label>
-                    <input type="number" id="holdAdjustAmountInput" step="any" min="0" placeholder="輸入本次成交交割金額（選填）" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
+                    <label id="holdAdjustAmountLabel" class="block text-xs font-semibold text-forest-800">扣款金額（含手續費，從本帳戶餘額扣除）</label>
+                    <input type="number" id="holdAdjustAmountInput" step="any" min="0" placeholder="填實際扣款金額，含手續費" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm font-bold">
+                    <p class="text-[11px] text-forest-700">只看總價值：買進扣款、賣出加回；目前總值永遠以最新淨值為準，股數不變只更新總值視為漲跌，不動餘額。</p>
+                    <label class="flex items-center gap-2 text-[11px] text-forest-700 pt-1">
+                        <input type="checkbox" id="holdApplyBalanceInput" checked class="rounded">
+                        <span>同步扣／加回本帳戶餘額（買進扣款、賣出加回；只是修正紀錄時取消勾選）</span>
+                    </label>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-2">
                     <button type="button" onclick="closeModal('holdingModal')" class="py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
@@ -2365,7 +2370,7 @@
 
         // ==================== 5. 資產與帳戶頁面渲染（全寬名稱 + 長按拖曳排序） ====================
         function toggleInvestExpand(accId) {
-            expandedInvestAccounts[accId] = !expandedInvestAccounts[accId];
+            expandedInvestAccounts[accId] = expandedInvestAccounts[accId] === false ? true : false;
             renderAccountsPage();
         }
 
@@ -2413,8 +2418,13 @@
                                 ${items.map(acc => {
                                     const twdVal = getAccountValueInTWD(acc);
                                     const isInvest = acc.category === 'investment';
-                                    const isExpanded = Boolean(expandedInvestAccounts[acc.id]);
+                                    const isExpanded = expandedInvestAccounts[acc.id] !== false;
                                     const holdings = Array.isArray(acc.holdings) ? acc.holdings : [];
+                                    const cashTwd = (Number(acc.balance) || 0) * getRateToTWD(acc.currency);
+                                    const investTwd = holdings.reduce((sum, h) => {
+                                        const hCurr = (h.market === 'US' || h.market === 'CRYPTO') ? 'USD' : 'TWD';
+                                        return sum + (Number(h.shares) || 0) * (Number(h.price) || 0) * getRateToTWD(hCurr);
+                                    }, 0);
                                     const logoHtml = acc.logoUrl
                                         ? `<img src="${escapeHtml(acc.logoUrl)}" alt="" class="w-9 h-9 rounded-xl object-cover border border-linen-300 shrink-0">`
                                         : `<div class="w-9 h-9 rounded-xl bg-linen-200/90 border border-linen-300 text-forest-800 flex items-center justify-center shrink-0"><i data-lucide="landmark" class="w-4 h-4"></i></div>`;
@@ -2436,12 +2446,18 @@
                                             <!-- 下方整行：金額與操作按鈕 -->
                                             <div class="flex items-center justify-between gap-2 pt-2 border-t border-linen-200/80">
                                                 <div>
+                                                    ${isInvest ? `
+                                                    <p class="text-[11px] text-forest-700">帳戶總價值（現金＋投資）</p>
+                                                    <p class="font-bold text-base sm:text-lg text-forest-950 tabular-nums">${formatCurrency(twdVal)}</p>
+                                                    <p class="text-[11px] text-forest-700 tabular-nums">現金 ${formatCurrency(cashTwd)}${acc.currency !== 'TWD' ? `（原幣 ${formatCurrency(acc.balance, acc.currency, true)}）` : ''} · 投資價值 ${formatCurrency(investTwd)}</p>
+                                                    ` : `
                                                     <p class="font-bold text-base sm:text-lg ${acc.category === 'liability' ? 'text-terracotta-600' : 'text-forest-950'} tabular-nums">
                                                         ${acc.category === 'liability' ? '-' : ''}${formatCurrency(twdVal)}
                                                     </p>
                                                     ${acc.currency !== 'TWD'
                                                         ? `<p class="text-[11px] text-forest-700 tabular-nums">原幣 ${formatCurrency(acc.balance, acc.currency, true)}</p>`
                                                         : ''}
+                                                    `}
                                                 </div>
                                                 <div class="flex items-center gap-1 shrink-0">
                                                     ${isInvest
@@ -2462,7 +2478,7 @@
                                             ${isInvest && isExpanded ? `
                                                 <div class="pt-2.5 border-t border-linen-200 space-y-2">
                                                     <div class="flex items-center justify-between text-xs">
-                                                        <span class="font-bold text-forest-900">現金餘額：${formatCurrency(acc.balance, acc.currency, acc.currency !== 'TWD')}</span>
+                                                        <span class="font-bold text-forest-900">現金：${formatCurrency(cashTwd)}${acc.currency !== 'TWD' ? `（原幣 ${formatCurrency(acc.balance, acc.currency, true)}）` : ''} · 投資價值：${formatCurrency(investTwd)}</span>
                                                         <button type="button" onclick="openHoldingModal('${acc.id}')" class="px-2.5 py-1 rounded-lg bg-forest-950 text-linen-50 text-[11px] font-bold flex items-center gap-1">
                                                             <i data-lucide="plus" class="w-3 h-3"></i>
                                                             <span>新增標的</span>
@@ -2477,7 +2493,7 @@
                                                                 <div class="bg-linen-100 px-3 py-2 rounded-xl border border-linen-200 flex items-center justify-between gap-2 text-xs">
                                                                     <div class="min-w-0">
                                                                         <span class="font-bold text-forest-950">${escapeHtml(h.symbol)}</span>
-                                                                        <span class="text-[10px] text-forest-700 ml-1">${h.shares} 單位 × ${formatCurrency(h.price, hCurr, true)}</span>
+                                                                        <span class="text-[10px] text-forest-700 ml-1">${h.shares} 股 · 目前單價 ${formatCurrency(h.price, hCurr, true)} · 總價格 ${formatCurrency((Number(h.shares)||0)*(Number(h.price)||0), hCurr, true)}</span>
                                                                     </div>
                                                                     <div class="flex items-center gap-1 shrink-0">
                                                                         <span class="font-bold text-emerald-700 tabular-nums mr-1">${formatCurrency(hTwd)}</span>
@@ -3355,36 +3371,148 @@
             document.getElementById('holdMarketWrapper').classList.toggle('hidden', isAdjust);
             document.getElementById('holdSymbolWrapper').classList.toggle('hidden', isAdjust);
             document.getElementById('holdPriceWrapper').classList.remove('hidden');
-            document.getElementById('holdAdjustAmountWrapper').classList.toggle('hidden', Boolean(h) && !isAdjust);
+            document.getElementById('holdAdjustAmountWrapper').classList.remove('hidden');
+            document.getElementById('holdApplyBalanceInput').checked = true;
             document.getElementById('holdFieldsGrid').className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
 
             if (isAdjust) {
-                document.getElementById('holdingModalTitle').textContent = `增減庫存 / 更新淨值・${h.symbol}`;
+                document.getElementById('holdingModalTitle').textContent = `增減庫存・${h.symbol}`;
                 document.getElementById('holdAdjustSymbolLabel').textContent = `標的代號：${h.symbol}`;
                 document.getElementById('holdAdjustCurrentLabel').textContent = `目前持有：${h.shares} 單位`;
-                document.getElementById('holdSharesLabel').textContent = '增減庫存（正數買進、負數賣出、0僅改淨值）';
-                document.getElementById('holdPriceLabel').textContent = h.market === 'FUND' ? '目前最新淨值' : '目前最新單價';
+                document.getElementById('holdSharesLabel').textContent = '增減庫存（正數增加、負數減少）';
                 document.getElementById('holdSubmitBtn').textContent = '確認更新庫存與餘額';
                 document.getElementById('holdMarketInput').value = h.market;
                 document.getElementById('holdSymbolInput').value = h.symbol;
-                document.getElementById('holdSharesInput').value = '0';
-                document.getElementById('holdPriceInput').value = h.price || '0';
+                document.getElementById('holdSharesInput').value = '';
+                document.getElementById('holdPriceLabel').textContent = '更新後目前總值（最新淨值，選填）';
+                document.getElementById('holdAdjustAmountLabel').textContent = '扣款／加回金額（含手續費，增加扣款、減少加回）';
+                document.getElementById('holdPriceInput').value = (Number(h.shares) || 0) * (Number(h.price) || 0) || '';
                 document.getElementById('holdAdjustAmountInput').value = '';
             } else {
                 document.getElementById('holdingModalTitle').textContent = h ? '編輯投資標的' : '新增投資標的';
                 document.getElementById('holdSharesLabel').textContent = '持有股數 / 單位';
-                document.getElementById('holdPriceLabel').textContent = '目前單價 / 淨值';
                 document.getElementById('holdSubmitBtn').textContent = '儲存標的';
                 document.getElementById('holdMarketInput').value = h ? h.market : 'TW';
                 document.getElementById('holdSymbolInput').value = h ? h.symbol : '';
                 document.getElementById('holdSharesInput').value = h ? h.shares : '';
-                document.getElementById('holdPriceInput').value = h ? h.price : '0';
+                document.getElementById('holdPriceLabel').textContent = '目前總值（最新淨值，選填）';
+                document.getElementById('holdAdjustAmountLabel').textContent = h ? '扣款／加回金額（含手續費，增股扣款、減股加回）' : '扣款金額（含手續費，從本帳戶餘額扣除）';
+                document.getElementById('holdPriceInput').value = h ? ((Number(h.shares) || 0) * (Number(h.price) || 0) || '') : '';
                 document.getElementById('holdAdjustAmountInput').value = '';
             }
             document.getElementById('holdingModal').classList.remove('hidden');
         }
 
-        function saveHolding(e) {
+        function getHoldingCurrency(market) {
+            return (market === 'US' || market === 'CRYPTO') ? 'USD' : 'TWD';
+        }
+
+        // 把標的計價幣別的金額換算成帳戶幣別（經台幣中介）
+        function convertToAccountCurrency(amount, fromCurrency, acc) {
+            const twd = (Number(amount) || 0) * getRateToTWD(fromCurrency);
+            return twd / getRateToTWD(acc.currency);
+        }
+
+        // 把帳戶幣別的扣款金額換算成標的計價幣別（推算總值用）
+        function convertFromAccountCurrency(amount, market, acc) {
+            const twd = (Number(amount) || 0) * getRateToTWD(acc.currency);
+            return twd / getRateToTWD(getHoldingCurrency(market));
+        }
+
+        // 買進從本帳戶餘額扣款、賣出加回；金額留空時以 |股數變動| × 單價估算
+        function applyHoldingBalanceChange(acc, market, deltaShares, price, inputAmount) {
+            if (!deltaShares) return 0;
+            let dealAmount = Number(inputAmount) || 0;
+            if (dealAmount <= 0) {
+                dealAmount = convertToAccountCurrency(Math.abs(deltaShares) * (Number(price) || 0), getHoldingCurrency(market), acc);
+            }
+            if (dealAmount <= 0) return 0;
+            acc.balance = deltaShares > 0
+                ? (Number(acc.balance) || 0) - dealAmount
+                : (Number(acc.balance) || 0) + dealAmount;
+            return dealAmount;
+        }
+
+        // 即時抓最新單價：台股/美股/基金走 Yahoo Finance，加密貨幣走 CoinGecko；抓不到回傳 0
+        async function fetchYahooPrice(yahooSymbol) {
+            const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=1d&range=1d`;
+            const urls = [url, `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`];
+            for (const u of urls) {
+                try {
+                    const res = await fetch(u);
+                    if (!res.ok) continue;
+                    const data = await res.json();
+                    const meta = data && data.chart && data.chart.result && data.chart.result[0] && data.chart.result[0].meta;
+                    const price = meta && Number(meta.regularMarketPrice);
+                    if (price > 0) return price;
+                } catch (e) {}
+            }
+            return 0;
+        }
+
+        async function fetchHoldingPrice(market, symbol) {
+            const sym = String(symbol || '').trim().toUpperCase();
+            if (!sym) return 0;
+            if (market === 'CRYPTO') {
+                const cryptoMap = { BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', USDT: 'tether', USDC: 'usd-coin', BNB: 'binancecoin', XRP: 'ripple', DOGE: 'dogecoin' };
+                const id = cryptoMap[sym];
+                if (!id) return 0;
+                try {
+                    const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${id}&vs_currencies=usd`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const price = data && data[id] && Number(data[id].usd);
+                        if (price > 0) return price;
+                    }
+                } catch (e) {}
+                return 0;
+            }
+            if (market === 'TW') {
+                // 上市 .TW、上櫃 .TWO 依序試
+                return (await fetchYahooPrice(sym + '.TW')) || (await fetchYahooPrice(sym + '.TWO'));
+            }
+            if (market === 'FUND') {
+                return fetchFundPrice(symbol);
+            }
+            // US：直接用代號查 Yahoo
+            return fetchYahooPrice(sym);
+        }
+
+        // 基金名稱對照表：名稱關鍵字 -> Morningstar 代號（查不到代碼的基金加在這裡）
+        const FUND_CODE_MAP = [
+            { match: ['施羅德台灣樂活中小', 'TISA'], code: '0P0001WE5R', name: '【TISA級別】施羅德台灣樂活中小基金' },
+            { match: ['A42126'], code: '0P0001WE5R', name: '【TISA級別】施羅德台灣樂活中小基金' }
+        ];
+
+        async function fetchFundPrice(symbol) {
+            const raw = String(symbol || '').trim();
+            if (!raw) return 0;
+            let code = '';
+            if (/^0P[0-9A-Z]+$/i.test(raw)) {
+                code = raw.toUpperCase();
+            } else {
+                const upper = raw.toUpperCase();
+                const hit = FUND_CODE_MAP.find(f => f.match.every(k => upper.includes(k.toUpperCase())));
+                if (hit) code = hit.code;
+            }
+            if (!code) return fetchYahooPrice(raw.toUpperCase());
+            const url = `https://ww2.money-link.com.tw/Fund/FundBasicData.aspx?FundCode=${code}`;
+            const urls = [url, `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`];
+            for (const u of urls) {
+                try {
+                    const res = await fetch(u);
+                    if (!res.ok) continue;
+                    const html = await res.text();
+                    const m = html.match(/20\d\d\/\d\d\/\d\d<\/td>\s*<td[^>]*>\s*([0-9]+\.[0-9]+)/)
+                        || html.match(/淨值新台幣\s*([0-9]+(?:\.[0-9]+)?)/);
+                    const price = m && Number(m[1]);
+                    if (price > 0) return price;
+                } catch (e) {}
+            }
+            return 0;
+        }
+
+        async function saveHolding(e) {
             e.preventDefault();
             const accId = document.getElementById('holdAccountId').value;
             const holdId = document.getElementById('holdEditId').value;
@@ -3392,62 +3520,100 @@
             const acc = (appData.accounts || []).find(a => a.id === accId);
             if (!acc) return;
             if (!Array.isArray(acc.holdings)) acc.holdings = [];
+            const applyBalance = document.getElementById('holdApplyBalanceInput').checked;
+            // 不填單價：股數 + 扣款金額（含手續費）；目前總值以最新淨值為準，選填
+            const inputTotal = Number(document.getElementById('holdPriceInput').value) || 0;
+            const inputAmount = Number(document.getElementById('holdAdjustAmountInput').value) || 0;
 
             if (mode === 'adjust' && holdId) {
                 const target = acc.holdings.find(x => x.id === holdId);
+                let dealAmount = 0;
                 if (target) {
+                    const latestPrice = await fetchHoldingPrice(target.market, target.symbol);
+                    if (latestPrice > 0) target.price = latestPrice;
                     const deltaShares = Number(document.getElementById('holdSharesInput').value) || 0;
-                    const newPrice = Number(document.getElementById('holdPriceInput').value);
-                    const dealAmount = Number(document.getElementById('holdAdjustAmountInput').value) || 0;
-                    target.shares = Math.max(0, Number(((Number(target.shares) || 0) + deltaShares).toFixed(8)));
-                    if (!Number.isNaN(newPrice) && newPrice >= 0) {
-                        target.price = newPrice;
+                    const before = Number(target.shares) || 0;
+                    const oldTotal = before * (Number(target.price) || 0);
+                    target.shares = Math.max(0, Number((before + deltaShares).toFixed(8)));
+                    const actualDelta = target.shares - before;
+                    // 總值：有填且與舊總值不同就用填的（最新淨值）；沒填或沒改，依扣款/加回金額增減
+                    let newTotal;
+                    if (latestPrice > 0 && target.shares > 0) {
+                        newTotal = target.shares * latestPrice;
+                    } else if (inputTotal > 0 && Math.abs(inputTotal - oldTotal) > 0.005) {
+                        newTotal = inputTotal;
+                    } else if (inputAmount > 0) {
+                        const amtInHolding = convertFromAccountCurrency(inputAmount, target.market, acc);
+                        newTotal = Math.max(0, oldTotal + (actualDelta >= 0 ? amtInHolding : -amtInHolding));
+                    } else {
+                        newTotal = oldTotal;
                     }
-                    const effectivePrice = (!Number.isNaN(newPrice) && newPrice > 0) ? newPrice : (Number(target.price) || 0);
-                    const hCurr = (target.market === 'US' || target.market === 'CRYPTO') ? 'USD' : 'TWD';
-                    const autoCostInAccCurr = (Math.abs(deltaShares) * effectivePrice * getRateToTWD(hCurr)) / getRateToTWD(acc.currency);
-                    const finalDeduct = dealAmount > 0 ? dealAmount : autoCostInAccCurr;
-                    if (finalDeduct > 0 && deltaShares !== 0) {
-                        acc.balance = deltaShares > 0
-                            ? Number(((Number(acc.balance) || 0) - finalDeduct).toFixed(4))
-                            : Number(((Number(acc.balance) || 0) + finalDeduct).toFixed(4));
+                    if (target.shares > 0) target.price = newTotal / target.shares;
+                    if (applyBalance && actualDelta !== 0) {
+                        const unitValue = target.shares > 0 ? target.price : (Number(target.price) || 0);
+                        dealAmount = applyHoldingBalanceChange(acc, target.market, actualDelta, unitValue, inputAmount > 0 ? String(inputAmount) : '');
                     }
                 }
                 saveData();
                 closeModal('holdingModal');
                 renderAll();
-                showToast('已更新庫存與帳戶現金餘額');
+                showToast(dealAmount > 0 ? '已更新庫存與總值，並調整帳戶餘額' : '已更新庫存與總值');
                 return;
             }
 
-            const dealAmount = Number(document.getElementById('holdAdjustAmountInput')?.value) || 0;
-            const market = document.getElementById('holdMarketInput').value;
             const shares = Number(document.getElementById('holdSharesInput').value) || 0;
-            const price = Number(document.getElementById('holdPriceInput').value) || 0;
+            const marketInput = document.getElementById('holdMarketInput').value;
+            const symbolInput = document.getElementById('holdSymbolInput').value.trim().toUpperCase();
+            const latestPrice = shares > 0 ? await fetchHoldingPrice(marketInput, symbolInput) : 0;
+            const existing = holdId ? acc.holdings.find(x => x.id === holdId) : null;
+            const oldShares = existing ? (Number(existing.shares) || 0) : 0;
+            const oldTotal = existing ? oldShares * (Number(existing.price) || 0) : 0;
+            const deltaShares = shares - oldShares;
+            if (!existing && shares > 0 && inputAmount <= 0 && inputTotal <= 0 && latestPrice <= 0) {
+                showToast('請填扣款金額（含手續費）');
+                return;
+            }
+            // 目前總值（最新淨值）：有填用填的；沒填依扣款/加回金額推算
+            let totalValue;
+            if (latestPrice > 0 && shares > 0) {
+                totalValue = shares * latestPrice;
+            } else if (inputTotal > 0 && (!existing || Math.abs(inputTotal - oldTotal) > 0.005 || deltaShares === 0)) {
+                totalValue = inputTotal;
+            } else if (inputAmount > 0) {
+                const amtInHolding = convertFromAccountCurrency(inputAmount, document.getElementById('holdMarketInput').value, acc);
+                totalValue = Math.max(0, oldTotal + (deltaShares >= 0 ? amtInHolding : -amtInHolding));
+            } else {
+                totalValue = oldTotal;
+            }
             const item = {
                 id: holdId || ('hold_' + Date.now()),
-                market,
-                symbol: document.getElementById('holdSymbolInput').value.trim().toUpperCase(),
-                shares,
-                price
+                market: marketInput,
+                symbol: symbolInput,
+                shares: shares,
+                price: shares > 0 ? totalValue / shares : 0
             };
 
-            if (holdId) {
+            let dealAmount = 0;
+            if (existing) {
                 const idx = acc.holdings.findIndex(x => x.id === holdId);
-                if (idx !== -1) acc.holdings[idx] = item;
+                if (idx !== -1) {
+                    const unitValue = item.shares > 0 ? item.price : (Number(existing.price) || 0);
+                    acc.holdings[idx] = item;
+                    // 股數不變只更新總值 = 漲跌，不動餘額；增股扣款、減股加回
+                    if (applyBalance && deltaShares !== 0) {
+                        dealAmount = applyHoldingBalanceChange(acc, item.market, deltaShares, unitValue, inputAmount > 0 ? String(inputAmount) : '');
+                    }
+                }
             } else {
                 acc.holdings.push(item);
-                const hCurr = (market === 'US' || market === 'CRYPTO') ? 'USD' : 'TWD';
-                const autoCostInAccCurr = (shares * price * getRateToTWD(hCurr)) / getRateToTWD(acc.currency);
-                const finalDeduct = dealAmount > 0 ? dealAmount : autoCostInAccCurr;
-                if (finalDeduct > 0) {
-                    acc.balance = Number(((Number(acc.balance) || 0) - finalDeduct).toFixed(4));
+                if (applyBalance && item.shares > 0) {
+                    dealAmount = applyHoldingBalanceChange(acc, item.market, item.shares, item.price, inputAmount > 0 ? String(inputAmount) : '');
                 }
             }
             saveData();
             closeModal('holdingModal');
             renderAll();
-            showToast('已儲存投資標的並扣除帳戶現金餘額');
+            showToast(dealAmount > 0 ? '已儲存標的並調整帳戶餘額' : '已儲存投資標的');
         }
 
         function deleteHolding(accId, holdId) {
@@ -4043,160 +4209,16 @@
                     }
                 } catch (e) {}
 
-                // 3. 若投資帳戶有持有加密貨幣，同步更新 USD 現價
-                const cryptoMap = { BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', USDT: 'tether', USDC: 'usd-coin', BNB: 'binancecoin', XRP: 'ripple', DOGE: 'dogecoin' };
-                const heldCryptos = [];
+                // 3. 更新所有投資標的最新單價（台股/美股/基金/加密貨幣）
+                const allHoldings = [];
                 (appData.accounts || []).forEach(acc => {
                     if (acc.category === 'investment' && Array.isArray(acc.holdings)) {
-                        acc.holdings.forEach(h => {
-                            if (h.market === 'CRYPTO' && cryptoMap[h.symbol]) {
-                                heldCryptos.push(h);
-                            }
-                        });
+                        acc.holdings.forEach(h => allHoldings.push(h));
                     }
                 });
-                if (heldCryptos.length > 0) {
-                    try {
-                        const ids = [...new Set(heldCryptos.map(h => cryptoMap[h.symbol]))].join(',');
-                        const cRes = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd`);
-                        if (cRes.ok) {
-                            const cData = await cRes.json();
-                            heldCryptos.forEach(h => {
-                                const cgId = cryptoMap[h.symbol];
-                                if (cData[cgId] && cData[cgId].usd) {
-                                    h.price = Number(cData[cgId].usd);
-                                }
-                            });
-                        }
-                    } catch (e) {}
-                }
-
-                // 4. 平行更新台股、美股與基富通基金最新市價／淨值（多重公開代理競速備援）
-                const parseProxyJson = (rawText) => {
-                    const txt = String(rawText || '').trim();
-                    if (!txt) return null;
-                    const obj = JSON.parse(txt);
-                    if (obj && typeof obj.contents === 'string') {
-                        return JSON.parse(obj.contents);
-                    }
-                    return obj;
-                };
-
-                const fetchJsonWithFallback = async (targetUrl) => {
-                    const proxyUrls = [
-                        `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`,
-                        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
-                        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
-                    ];
-                    const attempts = proxyUrls.map(async (pUrl) => {
-                        const ctrl = new AbortController();
-                        const timer = setTimeout(() => ctrl.abort(), 3200);
-                        try {
-                            const res = await fetch(pUrl, { signal: ctrl.signal });
-                            if (!res.ok) throw new Error('HTTP ' + res.status);
-                            const rawText = await res.text();
-                            const parsed = parseProxyJson(rawText);
-                            if (!parsed) throw new Error('Empty');
-                            return parsed;
-                        } finally {
-                            clearTimeout(timer);
-                        }
-                    });
-                    try {
-                        return await Promise.any(attempts);
-                    } catch (e) {
-                        return null;
-                    }
-                };
-
-                const fetchFastPrice = async (ticker) => {
-                    const urls = [
-                        `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=1d`,
-                        `https://query2.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(ticker)}`
-                    ];
-                    for (const targetUrl of urls) {
-                        const sData = await fetchJsonWithFallback(targetUrl);
-                        const meta = sData?.chart?.result?.[0]?.meta;
-                        const p1 = meta?.regularMarketPrice || meta?.previousClose || meta?.chartPreviousClose;
-                        if (p1 && Number(p1) > 0) return Number(p1);
-
-                        const qRes = sData?.quoteResponse?.result?.[0];
-                        const p2 = qRes?.regularMarketPrice || qRes?.regularMarketPreviousClose || qRes?.navPrice;
-                        if (p2 && Number(p2) > 0) return Number(p2);
-                    }
-                    return 0;
-                };
-
-                const fetchFundrichNav = async (code) => {
-                    const cleanCode = String(code || '').trim().toUpperCase();
-                    if (!cleanCode) return 0;
-
-                    // 直接向基富通基金頁與國內基金淨值頁抓取最新淨值
-                    const urls = [
-                        `https://www.fundrich.com.tw/fundCenter/fundOverview/fundContent/${encodeURIComponent(cleanCode)}`,
-                        `https://tbb.moneydj.com/w/wr/wr02_${encodeURIComponent(cleanCode)}-.djhtm`
-                    ];
-
-                    for (const targetUrl of urls) {
-                        const proxyUrls = [
-                            `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
-                            `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-                            `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`
-                        ];
-                        try {
-                            const htmlText = await Promise.any(proxyUrls.map(async (pUrl) => {
-                                const ctrl = new AbortController();
-                                const timer = setTimeout(() => ctrl.abort(), 3500);
-                                try {
-                                    const res = await fetch(pUrl, { signal: ctrl.signal });
-                                    if (!res.ok) throw new Error('HTTP ' + res.status);
-                                    const txt = await res.text();
-                                    if (!txt || txt.length < 100) throw new Error('Empty');
-                                    return txt;
-                                } finally {
-                                    clearTimeout(timer);
-                                }
-                            }));
-
-                            const navMatch =
-                                htmlText.match(/最新淨值[：:\s<>/a-zA-Z"=-]*?(\d+\.\d{2,4})/) ||
-                                htmlText.match(/淨值\s*\(TWD\)[\s\S]{0,120}?(\d+\.\d{2,4})/) ||
-                                htmlText.match(/(\d{2,3}\.\d{4})\s*（?TWD）?/);
-                            if (navMatch && Number(navMatch[1]) > 0) {
-                                return Number(navMatch[1]);
-                            }
-                        } catch (e) {}
-                    }
-                    return 0;
-                };
-
-                const stockTasks = [];
-                for (const acc of (appData.accounts || [])) {
-                    if (acc.category === 'investment' && Array.isArray(acc.holdings)) {
-                        for (const h of acc.holdings) {
-                            if (h.market === 'CRYPTO') continue;
-                            const sym = String(h.symbol || '').trim().toUpperCase();
-                            if (!sym) continue;
-                            stockTasks.push((async () => {
-                                if (h.market === 'FUND') {
-                                    const nav = await fetchFundrichNav(sym);
-                                    if (nav > 0) { h.price = nav; }
-                                    return;
-                                }
-                                if (h.market === 'TW') {
-                                    const pTw = await fetchFastPrice(`${sym}.TW`);
-                                    if (pTw > 0) { h.price = pTw; return; }
-                                    const pTwo = await fetchFastPrice(`${sym}.TWO`);
-                                    if (pTwo > 0) { h.price = pTwo; return; }
-                                }
-                                const pRaw = await fetchFastPrice(sym);
-                                if (pRaw > 0) h.price = pRaw;
-                            })());
-                        }
-                    }
-                }
-                if (stockTasks.length > 0) {
-                    await Promise.allSettled(stockTasks);
+                for (const h of allHoldings) {
+                    const price = await fetchHoldingPrice(h.market, h.symbol);
+                    if (price > 0) h.price = price;
                 }
 
                 const now = new Date();
