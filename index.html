@@ -3556,7 +3556,7 @@
             try {
                 let cache = {};
                 try { cache = JSON.parse(localStorage.getItem('senhuo_tokenized_ids') || '{}'); } catch (e) {}
-                const knownIds = { 'BRK.B':'berkshire-hathaway-xstock', 'BRK-B':'berkshire-hathaway-xstock', 'NVDA':'nvidia-xstock', 'TSLA':'tesla-xstock', 'VOO':'vanguard-s-p-500-xstock', 'AAPL':'apple-xstock', 'MSFT':'microsoft-xstock', 'AMZN':'amazon-xstock', 'GOOGL':'alphabet-xstock', 'META':'meta-xstock', 'SPY':'spdr-s-p-500-etf-xstock', 'QQQ':'invesco-qqq-xstock' };
+                const knownIds = { 'BRK.B':'berkshire-hathaway-xstock', 'BRK-B':'berkshire-hathaway-xstock', 'NVDA':'nvidia-xstock', 'TSLA':'tesla-xstock', 'VOO':'vanguard-s-p-500-xstock', 'AAPL':'apple-xstock', 'MSFT':'microsoft-xstock', 'AMZN':'amazon-xstock', 'GOOGL':'alphabet-xstock', 'META':'meta-xstock', 'SPY':'spdr-s-p-500-etf-xstock', 'QQQ':'invesco-qqq-xstock', 'IAU':'ishares-gold-trust-ondo-tokenized-stock', 'GLD':'spdr-gold-shares-ondo-tokenized-stock', 'TLT':'ishares-20-year-treasury-bond-ondo-tokenized-stock', 'AGG':'ishares-core-us-aggregate-bond-ondo-tokenized-stock' };
                 let id = knownIds[sym] || cache[sym];
                 if (!id) {
                     const res = await fetchWithTimeout(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(sym)}`, 15000);
@@ -3564,7 +3564,10 @@
                     const data = await res.json();
                     const coins = (data && data.coins) || [];
                     const hit = coins.find(c => String(c.symbol).toUpperCase() === sym + 'X' && /xstock/i.test(c.id))
-                        || coins.find(c => String(c.symbol).toUpperCase() === sym + 'X');
+                        || coins.find(c => String(c.symbol).toUpperCase() === sym + 'X')
+                        || coins.find(c => String(c.symbol).toUpperCase() === sym + 'ON' && /tokenized/i.test(c.id))
+                        || coins.find(c => String(c.symbol).toUpperCase() === sym && /tokenized/i.test(c.id))
+                        || coins.find(c => String(c.symbol).toUpperCase() === 'R' + sym && /tokenized/i.test(c.id));
                     if (!hit) return 0;
                     id = hit.id;
                     cache[sym] = id;
@@ -4503,16 +4506,20 @@
                         acc.holdings.forEach(h => allHoldings.push(h));
                     }
                 });
+                let updatedCount = 0;
                 for (const h of allHoldings) {
                     const price = await fetchHoldingPrice(h.market, h.symbol);
                     if (price > 0) {
                         h.price = price;
                         h.priceUpdatedAt = getTodayStr();
                         h.priceStale = false;
+                        updatedCount++;
                     } else {
                         h.priceStale = true;
                     }
+                    renderAll();
                 }
+                if (manual) showToast(`單價更新完成：${updatedCount}/${allHoldings.length} 檔`);
 
                 const now = new Date();
                 appData.lastRateSync = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
