@@ -173,7 +173,7 @@
     </div>
 
     <!-- 頂部導覽列 -->
-    <header class="sticky top-0 z-30 bg-linen-50/95 backdrop-blur-md border-b border-linen-300">
+    <header class="bg-linen-50 border-b border-linen-300">
         <div class="max-w-4xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-11 h-11 rounded-2xl bg-[#0F2A1D] flex items-center justify-center shrink-0 shadow-md border border-[#E6B85C]/45">
@@ -209,8 +209,9 @@
             </div>
         </div>
 
+    </header>
         <!-- 分頁切換標籤 -->
-        <nav class="max-w-4xl mx-auto px-3 sm:px-6 pb-2.5">
+        <nav class="sticky top-0 z-30 max-w-4xl mx-auto px-3 sm:px-6 py-2 bg-linen-50/95 backdrop-blur-md">
             <div class="grid grid-cols-5 gap-1 bg-linen-100 p-1 rounded-2xl border border-linen-300/80">
                 <button type="button" id="tab-overview" onclick="switchTab('overview')" class="tab-active py-2.5 sm:py-2 px-1 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition" title="總覽">
                     <i data-lucide="layout-dashboard" class="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0"></i>
@@ -234,8 +235,8 @@
                 </button>
             </div>
         </nav>
-    </header>
 
+    <button type="button" onclick="openQuickTxModal('living')" class="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-forest-950 hover:bg-forest-800 active:scale-95 text-linen-50 text-2xl shadow-lg flex items-center justify-center" title="記一筆" aria-label="記一筆">+</button>
     <!-- 主內容區 -->
     <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
 
@@ -315,7 +316,7 @@
                                 <i data-lucide="plus" class="w-4 h-4 pointer-events-none"></i>
                             </button>
                         </div>
-                        <p class="text-xs text-forest-700 leading-relaxed">每週一至週日獨立結算，控管日常餐飲與交通開銷。</p>
+                        <p class="text-xs text-forest-700 leading-relaxed">每週六至週五獨立結算，控管日常餐飲與交通開銷。</p>
                     </div>
 
                     <div class="bg-linen-50 rounded-2xl p-3.5 border border-linen-300/80 space-y-2">
@@ -1456,21 +1457,27 @@
             for (const modelName of models) {
                 const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
                 try {
-                    const res = await fetch(url, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'x-goog-api-key': cleanKey
-                        },
-                        body: JSON.stringify(payloadBody)
-                    });
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 20000);
+                    let res;
+                    try {
+                        res = await fetch(url, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'x-goog-api-key': cleanKey
+                            },
+                            body: JSON.stringify(payloadBody),
+                            signal: controller.signal
+                        });
+                    } finally { clearTimeout(timer); }
                     const data = await res.json();
                     if (res.ok && data?.candidates?.[0]?.content?.parts?.[0]?.text) {
                         return { ok: true, text: data.candidates[0].content.parts[0].text.trim() };
                     }
                     lastErr = data?.error?.message || `HTTP ${res.status}`;
                 } catch (e) {
-                    lastErr = e.message || '連線異常';
+                    lastErr = (e && e.name === 'AbortError') ? 'Gemini 連線逾時' : (e.message || '連線異常');
                 }
             }
             return { ok: false, error: lastErr };
@@ -1837,7 +1844,7 @@
             return `${y}-${String(m - 1).padStart(2, '0')}`;
         }
 
-        function showToast(msg) {
+        function showToast(msg, duration = 3000) {
             const box = document.getElementById('toastBox');
             const txt = document.getElementById('toastText');
             if (!box || !txt) return;
@@ -1846,7 +1853,7 @@
             clearTimeout(window._toastTimer);
             window._toastTimer = setTimeout(() => {
                 box.classList.add('hidden');
-            }, 3000);
+            }, duration);
         }
 
         function closeModal(id) {
@@ -1946,11 +1953,11 @@
         function getWeekRangeInfo() {
             const now = new Date();
             const day = now.getDay();
-            const diffToMon = day === 0 ? -6 : 1 - day;
-            const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+            const diffToSat = -((day + 1) % 7);
+            const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToSat);
             const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
             const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            const label = `${mon.getMonth() + 1}/${mon.getDate()}（週一）～ ${sun.getMonth() + 1}/${sun.getDate()}（週日）`;
+            const label = `${mon.getMonth() + 1}/${mon.getDate()}（週六）～ ${sun.getMonth() + 1}/${sun.getDate()}（週五）`;
             return { startStr: fmt(mon), endStr: fmt(sun), label };
         }
 
@@ -3581,6 +3588,56 @@
             } catch (e) { return 0; }
         }
 
+        // Gemini 回傳代號格式不一（0050.TW、TW:0050、BRK-B），正規化後再對照，避免查到卻對不上被丟掉
+        function normalizePriceSymbol(sym) {
+            return String(sym || '').trim().toUpperCase()
+                .replace(/^(TW|US):/, '')
+                .replace(/\.(TW|TWO)$/, '')
+                .replace(/-/g, '.');
+        }
+        function lookupGeminiPrice(prices, symbol) {
+            if (!prices || typeof prices !== 'object') return 0;
+            const target = normalizePriceSymbol(symbol);
+            for (const [k, v] of Object.entries(prices)) {
+                if (normalizePriceSymbol(k) === target) {
+                    const n = Number(String(v).replace(/[^0-9.\-]/g, ''));
+                    if (n > 0) return n;
+                }
+            }
+            return 0;
+        }
+        function shortPriceError(err) {
+            const t = String(err || '');
+            if (/quota|rate|429|RESOURCE_EXHAUSTED/i.test(t)) return 'Gemini 額度/限流';
+            if (/api key|API_KEY|permission|403|400/i.test(t)) return 'Gemini 金鑰或權限問題';
+            if (/逾時|abort/i.test(t)) return 'Gemini 連線逾時';
+            return t ? 'Gemini 未回傳可用價格' : '';
+        }
+
+        // 查價合理性檢查：新價跟原單價差太多就不寫入（防查錯價把總值灌水，如 BNDW 67 變 134）。
+        // 若連續兩次更新都查到相近的新價（誤差 3% 內），視為原單價本身已錯，第二次接受修正。
+        function applyFetchedPrice(h, price) {
+            price = Number(price);
+            if (!(price > 0) || !isFinite(price)) return false;
+            const old = Number(h.price) || 0;
+            const ref = old > 0 ? old
+                : ((Number(h.costTotal) > 0 && Number(h.shares) > 0) ? Number(h.costTotal) / Number(h.shares) : 0);
+            const limit = h.market === 'CRYPTO' ? 0.5 : 0.3;
+            if (ref > 0 && Math.abs(price - ref) / ref > limit) {
+                const prev = Number(h.priceRejectCandidate) || 0;
+                if (!(prev > 0 && Math.abs(price - prev) / prev <= 0.03)) {
+                    h.priceRejectCandidate = price;
+                    h.priceStale = true;
+                    return false;
+                }
+            }
+            h.price = price;
+            h.priceUpdatedAt = getTodayStr();
+            h.priceStale = false;
+            delete h.priceRejectCandidate;
+            return true;
+        }
+
         async function fetchHoldingPrice(market, symbol) {
             const sym = String(symbol || '').trim().toUpperCase();
             if (!sym) return 0;
@@ -3684,11 +3741,7 @@
             const h = acc && (acc.holdings || []).find(x => x.id === holdId);
             if (!h) return;
             fetchHoldingPrice(h.market, h.symbol).then(price => {
-                if (price > 0) {
-                    h.price = price;
-                    h.priceUpdatedAt = getTodayStr();
-                    h.priceStale = false;
-                } else {
+                if (!applyFetchedPrice(h, price)) {
                     h.priceStale = true;
                 }
                 saveData(true);
@@ -4506,6 +4559,9 @@
                         acc.holdings.forEach(h => allHoldings.push(h));
                     }
                 });
+                let geminiUpdatedCount = 0;
+                let fallbackUpdatedCount = 0;
+                let geminiErrorNote = '';
                 // Gemini 一次批次查詢台股美股最新價（需已填金鑰）
                 try {
                     const geminiKey = getGeminiApiKey();
@@ -4521,15 +4577,18 @@
                             if (m) {
                                 const prices = JSON.parse(m[0]);
                                 stockHoldings.forEach(h => {
-                                    const price = Number(prices[h.symbol]) || 0;
-                                    if (price > 0 && !(Number(h.price) > 0 && Math.abs(price - Number(h.price)) / Number(h.price) > 0.3)) {
-                                        h.price = price; h.priceUpdatedAt = getTodayStr(); h.priceStale = false; h.__batchUpdated = true;
-                                    }
+                                    const price = lookupGeminiPrice(prices, h.symbol);
+                                    if (applyFetchedPrice(h, price)) { h.__batchUpdated = true; geminiUpdatedCount++; }
                                 });
+                                if (!geminiUpdatedCount) geminiErrorNote = 'Gemini 有回覆但代號/價格對不上';
+                            } else {
+                                geminiErrorNote = 'Gemini 回覆不是價格表';
                             }
+                        } else {
+                            geminiErrorNote = shortPriceError(result.error);
                         }
                     }
-                } catch (e) {}
+                } catch (e) { geminiErrorNote = geminiErrorNote || 'Gemini 批次查詢失敗'; }
                 // 美股代幣價一次批次抓取，避免逐檔請求被限流
                 try {
                     const knownIds = { 'BRK.B':'berkshire-hathaway-xstock', 'BRK-B':'berkshire-hathaway-xstock', 'NVDA':'nvidia-xstock', 'TSLA':'tesla-xstock', 'VOO':'vanguard-s-p-500-xstock', 'AAPL':'apple-xstock', 'MSFT':'microsoft-xstock', 'AMZN':'amazon-xstock', 'GOOGL':'alphabet-xstock', 'META':'meta-xstock', 'SPY':'spdr-s-p-500-etf-xstock', 'QQQ':'invesco-qqq-xstock', 'IAU':'ishares-gold-trust-ondo-tokenized-stock' };
@@ -4544,34 +4603,41 @@
                         if (res.ok) {
                             const data = await res.json();
                             usHoldings.forEach(h => {
+                                if (h.__batchUpdated) return; // Gemini 已更新的不再被代幣價覆蓋，避免兩來源互相打架
                                 const sym = String(h.symbol).trim().toUpperCase();
                                 const price = idMap[sym] && data[idMap[sym]] && Number(data[idMap[sym]].usd);
-                                if (price > 0) { h.price = price; h.priceUpdatedAt = getTodayStr(); h.priceStale = false; h.__batchUpdated = true; }
+                                if (applyFetchedPrice(h, price)) { h.__batchUpdated = true; fallbackUpdatedCount++; }
                             });
                         }
                     }
                 } catch (e) {}
                 let updatedCount = 0;
-                await Promise.all(allHoldings.map(async (h) => {
-                    if (h.__batchUpdated) { delete h.__batchUpdated; updatedCount++; return; }
+                const staleSymbols = [];
+                for (const h of allHoldings) {
+                    if (h.__batchUpdated) { delete h.__batchUpdated; updatedCount++; continue; }
+                    // 逐檔查備援，不同時打 FinMind/CoinGecko，避免免費來源限流整批失敗
                     const price = await fetchHoldingPrice(h.market, h.symbol);
-                    if (price > 0) {
-                        h.price = price;
-                        h.priceUpdatedAt = getTodayStr();
-                        h.priceStale = false;
+                    if (applyFetchedPrice(h, price)) {
                         updatedCount++;
+                        fallbackUpdatedCount++;
                     } else {
                         h.priceStale = true;
+                        staleSymbols.push(h.symbol);
                     }
                     renderAll();
-                }));
-                if (manual) showToast(`單價更新完成：${updatedCount}/${allHoldings.length} 檔`);
+                }
+                if (manual) {
+                    const parts = [`單價更新完成：${updatedCount}/${allHoldings.length} 檔`, `Gemini ${geminiUpdatedCount}`, `備援 ${fallbackUpdatedCount}`];
+                    if (staleSymbols.length) parts.push(`沿用舊價 ${staleSymbols.length}（${staleSymbols.slice(0, 6).join('、')}${staleSymbols.length > 6 ? '…' : ''}）`);
+                    if (geminiErrorNote) parts.push(geminiErrorNote);
+                    showToast(parts.join('；'), 8000);
+                }
 
                 const now = new Date();
                 appData.lastRateSync = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
                 saveData();
                 renderAll();
-                if (manual) showToast('匯率、資產現價與雲端資料已全部更新完成！');
+                // 不再用第二則 toast 蓋掉上面的單價診斷（Gemini/備援/沿用舊價），讓 Chen 看得到結果
             } catch (err) {
                 if (manual) showToast('更新過程發生網路異常，請稍後再試');
             } finally {
