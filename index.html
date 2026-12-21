@@ -501,18 +501,18 @@
             </div>
 
             <!-- 卡片 E（首頁最下方）：上月收支月結 AI 總結與調整建議報告 -->
-            <div id="monthlyReviewSection" class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-2xs space-y-3.5 scroll-mt-24">
-                <div class="flex items-center justify-between gap-2">
+            <div id="monthlyReviewSection" class="bg-linen-100 rounded-2xl p-4 pb-20 sm:p-5 sm:pb-20 border border-linen-300 shadow-2xs space-y-3.5 scroll-mt-24">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div class="w-8 h-8 rounded-xl bg-amber-500 text-linen-50 flex items-center justify-center shrink-0">
                             <i data-lucide="file-bar-chart-2" class="w-4 h-4"></i>
                         </div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <h2 id="monthlyReviewTitle" class="font-serif text-base sm:text-lg font-bold tracking-tight text-forest-950">上月收支月結 AI 建議報告</h2>
+                                <h2 id="monthlyReviewTitle" class="font-serif text-[15px] sm:text-lg whitespace-nowrap font-bold tracking-tight text-forest-950">上月收支月結 AI 建議報告</h2>
                                 <span id="monthlyReviewBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-600 border border-amber-500/30">待閱讀</span>
                             </div>
-                            <p id="monthlyReviewSubtitle" class="text-[11px] text-forest-700 truncate">每月自動結算前一個月花費與AI分類調整建議</p>
+                            <p id="monthlyReviewSubtitle" class="text-[11px] text-forest-700">每月自動結算前一個月花費與AI分類調整建議</p>
                         </div>
                     </div>
                     <button type="button" onclick="refreshMonthlyReviewReport(true)" class="px-3 py-2 rounded-xl bg-linen-200 hover:bg-linen-300 active:scale-95 text-forest-950 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition cursor-pointer" title="重新整理上月分析">
@@ -521,7 +521,7 @@
                     </button>
                 </div>
 
-                <div id="monthlyReviewStatsGrid" class="grid grid-cols-4 gap-1.5 sm:gap-2 text-xs"></div>
+                <div id="monthlyReviewStatsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 text-xs"></div>
                 <div id="monthlyReviewBody" class="bg-linen-50 rounded-2xl p-3.5 sm:p-4 border border-linen-300/80 text-xs sm:text-sm text-forest-900 leading-relaxed space-y-2.5"></div>
 
                 <div id="monthlyReviewActionRow" class="flex items-center justify-between gap-2 pt-1">
@@ -1776,6 +1776,21 @@
                 const remoteData = JSON.parse(fileObj.content);
                 const localUpdated = appData && appData.updatedAt ? new Date(appData.updatedAt).getTime() : 0;
                 const remoteUpdated = remoteData.updatedAt ? new Date(remoteData.updatedAt).getTime() : 0;
+                const lastSyncedAt = localStorage.getItem('senhuo_last_synced_updated_at') || '';
+                const lastSyncedMs = lastSyncedAt ? new Date(lastSyncedAt).getTime() : 0;
+                // 本機與雲端都比上次同步新：兩邊都改過，停下來不互相覆蓋
+                if (lastSyncedMs && localUpdated > lastSyncedMs && remoteUpdated > lastSyncedMs && localUpdated !== remoteUpdated) {
+                    if (manual) {
+                        if (!confirm('本機和雲端都改過（例如助理剛幫你記了一筆），直接下載會蓋掉本機修改。確定要下載雲端版嗎？')) return false;
+                    } else {
+                        showToast('本機和雲端都改過，已暫停自動同步，請到設定手動確認');
+                        return false;
+                    }
+                }
+                // 雲端沒有比上次同步新、本機有未上傳修改：不要下載舊雲端蓋掉本機，改上傳
+                if (!manual && lastSyncedMs && remoteUpdated <= lastSyncedMs && localUpdated > lastSyncedMs) {
+                    return await pushCloudSyncNow(false);
+                }
                 if (localUpdated && remoteUpdated && localUpdated > remoteUpdated + 60000) {
                     if (!confirm('本機資料比雲端新，下載會覆蓋本機較新的修改。確定要下載嗎？')) return false;
                 }
@@ -2424,10 +2439,10 @@
             const statsGrid = document.getElementById('monthlyReviewStatsGrid');
             if (statsGrid) {
                 statsGrid.innerHTML = `
-                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block">上月收入</span><strong class="text-xs sm:text-sm text-emerald-700 tabular-nums">${formatCurrency(inc)}</strong></div>
-                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block">生活支出</span><strong class="text-xs sm:text-sm text-forest-950 tabular-nums">${formatCurrency(liv)}</strong></div>
-                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block">固定帳單</span><strong class="text-xs sm:text-sm text-forest-950 tabular-nums">${formatCurrency(fix)}</strong></div>
-                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block">自由金花費</span><strong class="text-xs sm:text-sm text-amber-600 tabular-nums">${formatCurrency(oth)}</strong></div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block whitespace-nowrap">上月收入</span><strong class="text-xs sm:text-sm text-emerald-700 tabular-nums">${formatCurrency(inc)}</strong></div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block whitespace-nowrap">生活支出</span><strong class="text-xs sm:text-sm text-forest-950 tabular-nums">${formatCurrency(liv)}</strong></div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block whitespace-nowrap">固定帳單</span><strong class="text-xs sm:text-sm text-forest-950 tabular-nums">${formatCurrency(fix)}</strong></div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block whitespace-nowrap">自由金花費</span><strong class="text-xs sm:text-sm text-amber-600 tabular-nums">${formatCurrency(oth)}</strong></div>
                 `;
             }
 
@@ -4800,6 +4815,18 @@
             if (getGithubToken() && getCloudSyncId()) {
                 await pullCloudSyncNow(false);
             }
+
+            // 回到帳本畫面時自動拉最新雲端（例如助理剛幫忙記了一筆），30 秒內不重複拉
+            let lastAutoPullAt = Date.now();
+            const autoPullOnReturn = () => {
+                if (document.visibilityState !== 'visible') return;
+                if (Date.now() - lastAutoPullAt < 30000) return;
+                if (!getGithubToken() || !getCloudSyncId()) return;
+                lastAutoPullAt = Date.now();
+                pullCloudSyncNow(false);
+            };
+            document.addEventListener('visibilitychange', autoPullOnReturn);
+            window.addEventListener('focus', autoPullOnReturn);
         });
     </script>
 </body>
