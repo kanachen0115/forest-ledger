@@ -291,8 +291,8 @@
                     </div>
                     <div class="bg-forest-900/80 rounded-xl sm:rounded-2xl p-2.5 sm:p-3 border border-forest-800 min-w-0">
                         <div class="flex items-center justify-between gap-1">
-                            <span class="text-[11px] sm:text-xs text-linen-300/75 whitespace-nowrap shrink-0">負債帳戶</span>
-                            <span id="bdLiabilitiesPct" class="px-1 py-0.5 rounded-md bg-forest-950/90 text-terracotta-500 font-bold text-[10px] tabular-nums whitespace-nowrap shrink-0">負債比 0%</span>
+                            <span class="text-[10px] sm:text-xs text-linen-300/75 whitespace-nowrap shrink-0">負債帳戶</span>
+                            <span id="bdLiabilitiesPct" class="px-1 py-0.5 rounded-md bg-forest-950/90 text-terracotta-500 font-bold text-[9px] sm:text-[10px] tabular-nums whitespace-nowrap shrink-0">負債比 0%</span>
                         </div>
                         <p id="bdLiabilities" class="font-bold text-xs sm:text-sm text-terracotta-500 mt-1 tabular-nums truncate">-0</p>
                     </div>
@@ -499,6 +499,7 @@
                     </div>
                 </div>
             </div>
+
 
             <!-- 卡片 E（首頁最下方）：上月收支月結 AI 總結與調整建議報告 -->
             <div id="monthlyReviewSection" class="bg-linen-100 rounded-2xl p-4 pb-20 sm:p-5 sm:pb-20 border border-linen-300 shadow-2xs space-y-3.5 scroll-mt-24">
@@ -806,6 +807,92 @@
                         </button>
                     </div>
                 </div>
+            </div>
+
+            <!-- 卡片 F：發薪日 5 個數字 -->
+            <div class="bg-amber-100 rounded-2xl border-2 border-amber-400 shadow-2xs text-forest-950 p-3 sm:p-5 space-y-3.5 min-w-0 overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <h2 class="font-serif text-base sm:text-lg font-bold tracking-tight">💰 發薪日 5 個數字</h2>
+                    <label class="flex items-center gap-1.5 text-xs whitespace-nowrap">月收入 NT$
+                        <input id="fiveNumbersIncome" type="number" inputmode="numeric" min="0" step="1000" value="70000" oninput="updateFiveNumbersIncome(this.value)" class="w-24 min-h-[44px] rounded-lg bg-white border border-amber-400 px-2 py-2 text-base sm:text-sm font-bold tabular-nums text-forest-950 outline-none focus:border-emerald-600">
+                    </label>
+                </div>
+                <div class="space-y-3.5">
+                    <div class="bg-[#fffdf5] border-2 border-stone-900 rounded-[18px] p-4 sm:p-[18px] shadow-[4px_4px_0_#d6d3cd] min-w-0 overflow-hidden">
+                        <div class="flex gap-3 sm:gap-3.5 items-start min-w-0">
+                            <div class="w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-full border-2 border-stone-900 text-white font-extrabold flex items-center justify-center shrink-0" style="background:#7d8c6f;font-size:clamp(22px,6vw,26px)">1</div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-extrabold leading-snug break-words" style="font-size:clamp(19px,5.5vw,22px)">每月先存</p>
+                                <p class="text-stone-500 whitespace-nowrap mt-0.5" style="font-size:clamp(14px,4.2vw,16px)">月薪 × 0.3</p>
+                                <p id="fiveSave" class="font-black tabular-nums whitespace-nowrap leading-tight" style="font-size:clamp(26px,8.5vw,40px);letter-spacing:-0.02em">21,000</p>
+                            </div>
+                        </div>
+                        <div class="border-t-2 border-dashed border-stone-300 mt-3 pt-3 text-[15px] sm:text-base leading-relaxed break-words">每個月先存下來做投資理財的錢。<strong>發薪當天就先轉走，不要等月底剩多少才存。</strong></div>
+                    </div>
+                    <div class="bg-[#fffdf5] border-2 border-stone-900 rounded-[18px] p-4 sm:p-[18px] shadow-[4px_4px_0_#d6d3cd] min-w-0 overflow-hidden">
+                        <div class="flex gap-3 sm:gap-3.5 items-start min-w-0">
+                            <div class="w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-full border-2 border-stone-900 text-white font-extrabold flex items-center justify-center shrink-0" style="background:#7a93a8;font-size:clamp(22px,6vw,26px)">2</div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-extrabold leading-snug break-words" style="font-size:clamp(19px,5.5vw,22px)">生活開支上限</p>
+                                <p class="text-stone-500 whitespace-nowrap mt-0.5" style="font-size:clamp(14px,4.2vw,16px)">月薪 × 0.6</p>
+                                <p id="fiveLiving" class="font-black tabular-nums whitespace-nowrap leading-tight" style="font-size:clamp(26px,8.5vw,40px);letter-spacing:-0.02em">42,000</p>
+                            </div>
+                        </div>
+                        <div class="border-t-2 border-dashed border-stone-300 mt-3 pt-3 text-[15px] sm:text-base leading-relaxed break-words">房租、吃飯、交通、玩樂，全部都算進去。<strong>不要超過這個數字。</strong></div>
+                    </div>
+                    <div class="bg-[#fffdf5] border-2 border-stone-900 rounded-[18px] p-4 sm:p-[18px] shadow-[4px_4px_0_#d6d3cd] min-w-0 overflow-hidden">
+                        <div class="flex gap-3 sm:gap-3.5 items-start min-w-0">
+                            <div class="w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-full border-2 border-stone-900 text-white font-extrabold flex items-center justify-center shrink-0" style="background:#c9a86a;font-size:clamp(22px,6vw,26px)">3</div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-extrabold leading-snug break-words" style="font-size:clamp(19px,5.5vw,22px)">緊急預備金</p>
+                                <p class="text-stone-500 whitespace-nowrap mt-0.5" style="font-size:clamp(14px,4.2vw,16px)">月薪 × 3</p>
+                                <p id="fiveEmergency" class="font-black tabular-nums whitespace-nowrap leading-tight" style="font-size:clamp(26px,8.5vw,40px);letter-spacing:-0.02em">210,000</p>
+                            </div>
+                        </div>
+                        <div class="border-t-2 border-dashed border-stone-300 mt-3 pt-3 text-[15px] sm:text-base leading-relaxed break-words">失業或生病時不用賣投資、不用借錢，先備好三個月。</div>
+                        <div class="w-full h-2.5 bg-amber-100 rounded-full overflow-hidden mt-3"><div id="fiveEmergencyBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width:0%"></div></div>
+                        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-2">
+                            <p id="fiveEmergencyNow" class="text-[13px] leading-relaxed break-words min-w-0 flex-1"></p>
+                            <button type="button" onclick="openFiveAccountModal('emergency')" class="min-h-[44px] px-2 py-2 text-[13px] font-bold text-emerald-800 shrink-0 cursor-pointer">選帳戶 ›</button>
+                        </div>
+                        <p id="fiveEmergencyAccounts" class="text-xs opacity-70 leading-relaxed break-words"></p>
+                    </div>
+                    <div class="bg-[#fffdf5] border-2 border-stone-900 rounded-[18px] p-4 sm:p-[18px] shadow-[4px_4px_0_#d6d3cd] min-w-0 overflow-hidden">
+                        <div class="flex gap-3 sm:gap-3.5 items-start min-w-0">
+                            <div class="w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-full border-2 border-stone-900 text-white font-extrabold flex items-center justify-center shrink-0" style="background:#a87a7a;font-size:clamp(22px,6vw,26px)">4</div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-extrabold leading-snug break-words" style="font-size:clamp(19px,5.5vw,22px)">家庭緊急現金流</p>
+                                <p class="text-stone-500 whitespace-nowrap mt-0.5" style="font-size:clamp(14px,4.2vw,16px)">月薪 × 12 × 5</p>
+                                <p id="fiveFamily" class="font-black tabular-nums whitespace-nowrap leading-tight" style="font-size:clamp(26px,8.5vw,40px);letter-spacing:-0.02em">4,200,000</p>
+                            </div>
+                        </div>
+                        <div class="border-t-2 border-dashed border-stone-300 mt-3 pt-3 text-[15px] sm:text-base leading-relaxed break-words">自己病倒無法工作時，家裡還能撐五年的錢。</div>
+                        <div class="w-full h-2.5 bg-amber-100 rounded-full overflow-hidden mt-3"><div id="fiveFamilyBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width:0%"></div></div>
+                        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-2">
+                            <p id="fiveFamilyNow" class="text-[13px] leading-relaxed break-words min-w-0 flex-1"></p>
+                            <button type="button" onclick="openFiveAccountModal('family')" class="min-h-[44px] px-2 py-2 text-[13px] font-bold text-emerald-800 shrink-0 cursor-pointer">選帳戶 ›</button>
+                        </div>
+                        <p id="fiveFamilyAccounts" class="text-xs opacity-70 leading-relaxed break-words"></p>
+                    </div>
+                    <div class="bg-[#fffdf5] border-2 border-stone-900 rounded-[18px] p-4 sm:p-[18px] shadow-[4px_4px_0_#d6d3cd] min-w-0 overflow-hidden">
+                        <div class="flex gap-3 sm:gap-3.5 items-start min-w-0">
+                            <div class="w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-full border-2 border-stone-900 text-white font-extrabold flex items-center justify-center shrink-0" style="background:#5f7a61;font-size:clamp(22px,6vw,26px)">5</div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-extrabold leading-snug break-words" style="font-size:clamp(19px,5.5vw,22px)">財富自由本金</p>
+                                <p class="text-stone-500 whitespace-nowrap mt-0.5" style="font-size:clamp(14px,4.2vw,16px)">年薪 ÷ 6%</p>
+                                <p id="fiveFreedom" class="font-black tabular-nums whitespace-nowrap leading-tight" style="font-size:clamp(26px,8.5vw,40px);letter-spacing:-0.02em">14,000,000</p>
+                            </div>
+                        </div>
+                        <div class="border-t-2 border-dashed border-stone-300 mt-3 pt-3 text-[15px] sm:text-base leading-relaxed break-words">假設年報酬6%試算，非保證收益。</div>
+                        <div class="w-full h-2.5 bg-amber-100 rounded-full overflow-hidden mt-3"><div id="fiveFreedomBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width:0%"></div></div>
+                        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-2">
+                            <p id="fiveFreedomNow" class="text-[13px] leading-relaxed break-words min-w-0 flex-1"></p>
+                            <button type="button" onclick="openFiveAccountModal('freedom')" class="min-h-[44px] px-2 py-2 text-[13px] font-bold text-emerald-800 shrink-0 cursor-pointer">選帳戶 ›</button>
+                        </div>
+                        <p id="fiveFreedomAccounts" class="text-xs opacity-70 leading-relaxed break-words"></p>
+                    </div>
+                </div>
+                <p class="text-[11px] opacity-75 leading-relaxed px-1">順序：先理債、後理財、最後投資。</p>
             </div>
 
             <!-- 備份與還原 -->
@@ -1318,6 +1405,29 @@
                 <div class="grid grid-cols-2 gap-2.5 pt-1">
                     <button type="button" onclick="closeModal('freeCashSettingModal')" class="py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
                     <button type="submit" class="py-2.5 rounded-xl bg-forest-950 hover:bg-forest-800 text-linen-50 text-sm font-bold">儲存設定</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- ==================== 彈窗：發薪日5個數字 選帳戶 ==================== -->
+    <div id="fiveAccountModal" class="fixed inset-0 z-50 hidden bg-forest-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-linen-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-linen-300 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2">
+                <h3 id="fiveAccountModalTitle" class="font-serif text-lg font-bold text-forest-950">選帳戶</h3>
+                <button type="button" onclick="closeModal('fiveAccountModal')" class="p-2 rounded-xl hover:bg-linen-200 text-forest-800 shrink-0" aria-label="關閉">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveFiveAccountSelection(event)" class="space-y-4">
+                <div>
+                    <label id="fiveAccountModalDesc" class="block text-xs font-semibold text-forest-800 mb-1.5">指定納入計算的帳戶（可多選）</label>
+                    <div id="fiveAccountCheckboxes" class="space-y-2 max-h-[50vh] overflow-y-auto"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button type="button" onclick="closeModal('fiveAccountModal')" class="min-h-[44px] py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
+                    <button type="submit" class="min-h-[44px] py-2.5 rounded-xl bg-forest-950 hover:bg-forest-800 text-linen-50 text-sm font-bold">儲存設定</button>
                 </div>
             </form>
         </div>
@@ -2260,6 +2370,122 @@
             renderOverviewPage();
         }
 
+
+        const FIVE_NUMBERS_INCOME_KEY = 'senhuo_five_numbers_monthly_income';
+        function getFiveNumbersIncome() {
+            const raw = localStorage.getItem(FIVE_NUMBERS_INCOME_KEY);
+            if (raw === null) return 70000;
+            const v = Number(raw);
+            return Number.isFinite(v) && v >= 0 ? v : 70000;
+        }
+        function updateFiveNumbersIncome(value) {
+            const v = Math.max(0, Number(value) || 0);
+            try { localStorage.setItem(FIVE_NUMBERS_INCOME_KEY, String(v)); } catch (e) {}
+            renderFiveNumbers();
+        }
+        const FIVE_ACCOUNT_KEYS = {
+            emergency: 'senhuo_five_numbers_emergency_accounts',
+            freedom: 'senhuo_five_numbers_freedom_accounts',
+            family: 'senhuo_five_numbers_family_accounts'
+        };
+        const FIVE_ACCOUNT_TITLES = {
+            emergency: '緊急預備金設定與指定帳戶',
+            freedom: '財富自由本金設定與指定帳戶',
+            family: '家庭緊急現金流設定與指定帳戶'
+        };
+        let fiveAccountModalKind = 'emergency';
+        function getFiveDefaultIds(kind) {
+            const accounts = (typeof appData !== 'undefined' && appData && appData.accounts) || [];
+            if (kind === 'emergency') {
+                const ids = ((typeof appData !== 'undefined' && appData && appData.emergencyAccountIds) || [])
+                    .filter(id => accounts.some(a => a.id === id));
+                if (ids.length) return ids;
+                return accounts.filter(a => (a.name || '').includes('緊急預備金')).map(a => a.id);
+            }
+            return accounts.filter(a => a.category !== 'liability').map(a => a.id);
+        }
+        function getFiveSelectedIds(kind) {
+            const defaults = getFiveDefaultIds(kind);
+            try {
+                const raw = localStorage.getItem(FIVE_ACCOUNT_KEYS[kind]);
+                if (raw === null) return defaults;
+                const arr = JSON.parse(raw);
+                return Array.isArray(arr) ? arr : defaults;
+            } catch (e) { return defaults; }
+        }
+        function sumFiveSelected(kind) {
+            const selected = getFiveSelectedIds(kind);
+            const accounts = (typeof appData !== 'undefined' && appData && appData.accounts) || [];
+            let sum = 0;
+            const names = [];
+            accounts.forEach(a => {
+                if (!selected.includes(a.id)) return;
+                const val = getAccountValueInTWD(a);
+                sum += a.category === 'liability' ? -val : val;
+                names.push(a.name);
+            });
+            return { sum, names };
+        }
+        function openFiveAccountModal(kind) {
+            fiveAccountModalKind = kind;
+            const title = document.getElementById('fiveAccountModalTitle');
+            if (title) title.textContent = FIVE_ACCOUNT_TITLES[kind] || '選帳戶';
+            const selected = getFiveSelectedIds(kind);
+            const el = document.getElementById('fiveAccountCheckboxes');
+            if (el) {
+                const accounts = (typeof appData !== 'undefined' && appData && appData.accounts) || [];
+                el.innerHTML = accounts.map(a => {
+                    const val = getAccountValueInTWD(a);
+                    return `<label class="flex items-center justify-between gap-2 bg-linen-100 px-3.5 py-3 min-h-[52px] rounded-2xl border border-linen-300 text-sm cursor-pointer min-w-0">
+                        <span class="flex items-center gap-2.5 font-semibold text-forest-950 min-w-0"><input type="checkbox" value="${a.id}" ${selected.includes(a.id) ? 'checked' : ''} class="rounded shrink-0 w-5 h-5 accent-emerald-700"><span class="truncate">${escapeHtml(a.name)}</span></span>
+                        <span class="text-forest-700 tabular-nums whitespace-nowrap shrink-0">${a.category === 'liability' ? '-' : ''}${formatCurrency(val)}</span>
+                    </label>`;
+                }).join('');
+            }
+            document.getElementById('fiveAccountModal').classList.remove('hidden');
+        }
+        function saveFiveAccountSelection(event) {
+            event.preventDefault();
+            const ids = Array.from(document.querySelectorAll('#fiveAccountCheckboxes input:checked')).map(cb => cb.value);
+            try { localStorage.setItem(FIVE_ACCOUNT_KEYS[fiveAccountModalKind], JSON.stringify(ids)); } catch (e) {}
+            closeModal('fiveAccountModal');
+            renderFiveNumbers();
+        }
+        function renderFiveNumbers() {
+            const income = getFiveNumbersIncome();
+            const input = document.getElementById('fiveNumbersIncome');
+            if (input && document.activeElement !== input) input.value = income;
+            const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+            const hint = (id, names) => set(id, names.length ? `指定帳戶：${names.join('、')}` : '未指定帳戶');
+            const plain = v => Math.round(v).toLocaleString('en-US');
+            set('fiveSave', plain(income * 0.3));
+            set('fiveLiving', plain(income * 0.6));
+            const emg = sumFiveSelected('emergency');
+            const emgTarget = income * 3;
+            set('fiveEmergency', plain(emgTarget));
+            const emgPct = emgTarget > 0 ? (emg.sum / emgTarget) * 100 : 0;
+            set('fiveEmergencyNow', `目前 ${formatCurrency(emg.sum)} · 達成 ${emgPct.toFixed(1)}% · 尚差 ${formatCurrency(Math.max(0, emgTarget - emg.sum))}`);
+            hint('fiveEmergencyAccounts', emg.names);
+            const bar = document.getElementById('fiveEmergencyBar');
+            if (bar) bar.style.width = `${Math.max(0, Math.min(100, emgPct))}%`;
+            const free = sumFiveSelected('freedom');
+            const freedom = income * 12 / 0.06;
+            set('fiveFreedom', plain(freedom));
+            const freePct = freedom > 0 ? (free.sum / freedom * 100) : 0;
+            set('fiveFreedomNow', `目前 ${formatCurrency(free.sum)} · 達成 ${freePct.toFixed(1)}%`);
+            const freeBar = document.getElementById('fiveFreedomBar');
+            if (freeBar) freeBar.style.width = `${Math.max(0, Math.min(100, freePct))}%`;
+            hint('fiveFreedomAccounts', free.names);
+            const fam = sumFiveSelected('family');
+            const family = income * 12 * 5;
+            set('fiveFamily', plain(family));
+            const famPct = family > 0 ? (fam.sum / family * 100) : 0;
+            set('fiveFamilyNow', `目前 ${formatCurrency(fam.sum)} · 達成 ${famPct.toFixed(1)}%`);
+            const famBar = document.getElementById('fiveFamilyBar');
+            if (famBar) famBar.style.width = `${Math.max(0, Math.min(100, famPct))}%`;
+            hint('fiveFamilyAccounts', fam.names);
+        }
+
         function renderOverviewPage() {
             renderTopAlertsBanner();
 
@@ -2407,6 +2633,7 @@
             document.getElementById('emergencyStageSubLabel').textContent = `第一階段${Math.round(stg1 / 10000)}萬 → 第二階段${Math.round(stg2 / 10000)}萬`;
             document.getElementById('emergencyGapText').textContent = emgGap > 0 ? `尚差 ${formatCurrency(emgGap)}` : '已達成全部防線目標！';
 
+            renderFiveNumbers();
             renderMonthlyReviewCard();
         }
 
