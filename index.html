@@ -3734,6 +3734,60 @@
             if (sym === 'TSMX') return { market:'US', symbol:'TSM' }; // 代幣化台積電 1:1 用 TSM 股票查，避免同名2倍ETF
             return { market:(h && h.market) || 'US', symbol:sym };
         }
+
+        // 加密主來源：Binance 公開行情鏡像（免金鑰、允許跨網域、一次批次查多檔）。
+        // CoinGecko 免金鑰在瀏覽器常被限流（429），只作備援查 Binance 沒有的（如 CRCLX、USDT）。
+        const BINANCE_USDT_SYMBOLS = { BTC:'BTCUSDT', ETH:'ETHUSDT', SOL:'SOLUSDT', BNB:'BNBUSDT', XRP:'XRPUSDT', DOGE:'DOGEUSDT', MOVE:'MOVEUSDT' };
+        async function fetchBinanceCryptoPrices(symbols) {
+            const out = {};
+            const pairs = symbols.map(sym => BINANCE_USDT_SYMBOLS[sym]).filter(Boolean);
+            if (!pairs.length) return out;
+            const q = encodeURIComponent(JSON.stringify(pairs));
+            for (const host of ['https://data-api.binance.vision', 'https://api.binance.com']) {
+                try {
+                    const res = await fetchWithTimeout(`${host}/api/v3/ticker/price?symbols=${q}`, 10000);
+                    if (!res.ok) continue;
+                    const rows = await res.json();
+                    (Array.isArray(rows) ? rows : [rows]).forEach(r => {
+                        const sym = Object.keys(BINANCE_USDT_SYMBOLS).find(k => BINANCE_USDT_SYMBOLS[k] === r.symbol);
+                        const price = Number(r.price);
+                        if (sym && price > 0) out[sym] = price;
+                    });
+                    if (Object.keys(out).length) return out;
+                } catch (e) {}
+            }
+            return out;
+        }
+        async function fetchCoinGeckoCryptoPrices(symbols) {
+            const out = {};
+            const idToSym = {};
+            symbols.forEach(sym => { const id = CRYPTO_SYMBOL_IDS[sym]; if (id) idToSym[id] = sym; });
+            const ids = Object.keys(idToSym);
+            if (!ids.length) return out;
+            try {
+                const res = await fetchWithTimeout(`https://api.coingecko.com/api/v3/simple/price?ids=${ids.join(',')}&vs_currencies=usd`, 10000);
+                if (res.ok) {
+                    const data = await res.json();
+                    ids.forEach(id => {
+                        const price = data && data[id] && Number(data[id].usd);
+                        if (price > 0) out[idToSym[id]] = price;
+                    });
+                }
+            } catch (e) {}
+            return out;
+        }
+        // 一次批次查所有加密持倉：Binance 先、CoinGecko 補缺；與 Gemini 股票批次完全獨立
+        async function fetchCryptoBatchPrices(cryptoHoldings) {
+            const symbols = [...new Set(cryptoHoldings.map(h => effectivePriceTarget(h).symbol))];
+            let prices = await fetchBinanceCryptoPrices(symbols);
+            const missing = symbols.filter(sym => !(prices[sym] > 0));
+            if (missing.length) {
+                const cg = await fetchCoinGeckoCryptoPrices(missing);
+                prices = { ...cg, ...prices };
+            }
+            return prices;
+        }
+
         function fixKnownHoldingClassification(h) {
             const t = effectivePriceTarget(h);
             if (t.market !== h.market) h.market = t.market;
@@ -3784,17 +3838,10 @@
             market = target.market;
             const querySym = target.symbol;
             if (market === 'CRYPTO') {
-                const id = CRYPTO_SYMBOL_IDS[querySym] || CRYPTO_SYMBOL_IDS[sym];
-                if (!id) return 0;
-                try {
-                    const res = await fetchWithTimeout(`https://api.coingecko.com/api/v3/simple/price?ids=${id}&vs_currencies=usd`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        const price = data && data[id] && Number(data[id].usd);
-                        if (price > 0) return price;
-                    }
-                } catch (e) {}
-                return 0;
+                const binance = await fetchBinanceCryptoPrices([querySym]);
+                if (binance[querySym] > 0) return binance[querySym];
+                const cg = await fetchCoinGeckoCryptoPrices([querySym]);
+                return cg[querySym] || 0;
             }
             if (market === 'TW') {
                 return (await fetchFinMindPrice('TaiwanStockPrice', querySym))
@@ -4728,6 +4775,21 @@
                         }
                     }
                 } catch (e) { geminiErrorNote = geminiErrorNote || 'Gemini 批次查詢失敗'; }
+                // 加密批次先查（Binance 主、CoinGecko 補缺），不跟美股代幣批次搶 CoinGecko 額度，
+                // Gemini 失敗也不影響加密更新
+                let cryptoUpdatedCount = 0;
+                let cryptoErrorNote = '';
+                const cryptoHoldings = allHoldings.filter(h => h.market === 'CRYPTO');
+                try {
+                    if (cryptoHoldings.length) {
+                        const cryptoPrices = await fetchCryptoBatchPrices(cryptoHoldings);
+                        cryptoHoldings.forEach(h => {
+                            const price = cryptoPrices[effectivePriceTarget(h).symbol];
+                            if (applyFetchedPrice(h, price)) { h.__batchUpdated = true; cryptoUpdatedCount++; }
+                        });
+                        if (!cryptoUpdatedCount) cryptoErrorNote = '加密來源未回傳價格';
+                    }
+                } catch (e) { cryptoErrorNote = '加密查詢失敗'; }
                 // 美股代幣價一次批次抓取，避免逐檔請求被限流
                 try {
                     const knownIds = { 'BRK.B':'berkshire-hathaway-xstock', 'BRK-B':'berkshire-hathaway-xstock', 'NVDA':'nvidia-xstock', 'TSLA':'tesla-xstock', 'VOO':'vanguard-s-p-500-xstock', 'AAPL':'apple-xstock', 'MSFT':'microsoft-xstock', 'AMZN':'amazon-xstock', 'GOOGL':'alphabet-xstock', 'META':'meta-xstock', 'SPY':'spdr-s-p-500-etf-xstock', 'IAU':'ishares-gold-trust-ondo-tokenized-stock' };
@@ -4766,9 +4828,11 @@
                     renderAll();
                 }
                 if (manual) {
-                    const parts = [`單價更新完成：${updatedCount}/${allHoldings.length} 檔`, `Gemini ${geminiUpdatedCount}`, `備援 ${fallbackUpdatedCount}`];
+                    const parts = [`單價更新完成：${updatedCount}/${allHoldings.length} 檔`, `股票 Gemini ${geminiUpdatedCount}、備援 ${fallbackUpdatedCount}`];
+                    if (cryptoHoldings.length) parts.push(`加密 ${cryptoUpdatedCount}/${cryptoHoldings.length}`);
                     if (staleSymbols.length) parts.push(`沿用舊價 ${staleSymbols.length}（${staleSymbols.slice(0, 6).join('、')}${staleSymbols.length > 6 ? '…' : ''}）`);
                     if (geminiErrorNote) parts.push(geminiErrorNote);
+                    if (cryptoErrorNote) parts.push(cryptoErrorNote);
                     showToast(parts.join('；'), 8000);
                 }
 
