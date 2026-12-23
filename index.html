@@ -850,12 +850,6 @@
                             </div>
                         </div>
                         <div class="border-t-2 border-dashed border-stone-300 mt-3 pt-3 text-[15px] sm:text-base leading-relaxed break-words">失業或生病時不用賣投資、不用借錢，先備好三個月。</div>
-                        <div class="w-full h-2.5 bg-amber-100 rounded-full overflow-hidden mt-3"><div id="fiveEmergencyBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width:0%"></div></div>
-                        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-2">
-                            <p id="fiveEmergencyNow" class="text-[13px] leading-relaxed break-words min-w-0 flex-1"></p>
-                            <button type="button" onclick="openFiveAccountModal('emergency')" class="min-h-[44px] px-2 py-2 text-[13px] font-bold text-emerald-800 shrink-0 cursor-pointer">選帳戶 ›</button>
-                        </div>
-                        <p id="fiveEmergencyAccounts" class="text-xs opacity-70 leading-relaxed break-words"></p>
                     </div>
                     <div class="bg-[#fffdf5] border-2 border-stone-900 rounded-[18px] p-4 sm:p-[18px] shadow-[4px_4px_0_#d6d3cd] min-w-0 overflow-hidden">
                         <div class="flex gap-3 sm:gap-3.5 items-start min-w-0">
@@ -867,12 +861,6 @@
                             </div>
                         </div>
                         <div class="border-t-2 border-dashed border-stone-300 mt-3 pt-3 text-[15px] sm:text-base leading-relaxed break-words">自己病倒無法工作時，家裡還能撐五年的錢。</div>
-                        <div class="w-full h-2.5 bg-amber-100 rounded-full overflow-hidden mt-3"><div id="fiveFamilyBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width:0%"></div></div>
-                        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-2">
-                            <p id="fiveFamilyNow" class="text-[13px] leading-relaxed break-words min-w-0 flex-1"></p>
-                            <button type="button" onclick="openFiveAccountModal('family')" class="min-h-[44px] px-2 py-2 text-[13px] font-bold text-emerald-800 shrink-0 cursor-pointer">選帳戶 ›</button>
-                        </div>
-                        <p id="fiveFamilyAccounts" class="text-xs opacity-70 leading-relaxed break-words"></p>
                     </div>
                     <div class="bg-[#fffdf5] border-2 border-stone-900 rounded-[18px] p-4 sm:p-[18px] shadow-[4px_4px_0_#d6d3cd] min-w-0 overflow-hidden">
                         <div class="flex gap-3 sm:gap-3.5 items-start min-w-0">
@@ -884,12 +872,6 @@
                             </div>
                         </div>
                         <div class="border-t-2 border-dashed border-stone-300 mt-3 pt-3 text-[15px] sm:text-base leading-relaxed break-words">假設年報酬6%試算，非保證收益。</div>
-                        <div class="w-full h-2.5 bg-amber-100 rounded-full overflow-hidden mt-3"><div id="fiveFreedomBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width:0%"></div></div>
-                        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-2">
-                            <p id="fiveFreedomNow" class="text-[13px] leading-relaxed break-words min-w-0 flex-1"></p>
-                            <button type="button" onclick="openFiveAccountModal('freedom')" class="min-h-[44px] px-2 py-2 text-[13px] font-bold text-emerald-800 shrink-0 cursor-pointer">選帳戶 ›</button>
-                        </div>
-                        <p id="fiveFreedomAccounts" class="text-xs opacity-70 leading-relaxed break-words"></p>
                     </div>
                 </div>
                 <p class="text-[11px] opacity-75 leading-relaxed px-1">順序：先理債、後理財、最後投資。</p>
@@ -1410,28 +1392,6 @@
         </div>
     </div>
 
-
-    <!-- ==================== 彈窗：發薪日5個數字 選帳戶 ==================== -->
-    <div id="fiveAccountModal" class="fixed inset-0 z-50 hidden bg-forest-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-linen-50 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-linen-300 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between gap-2">
-                <h3 id="fiveAccountModalTitle" class="font-serif text-lg font-bold text-forest-950">選帳戶</h3>
-                <button type="button" onclick="closeModal('fiveAccountModal')" class="p-2 rounded-xl hover:bg-linen-200 text-forest-800 shrink-0" aria-label="關閉">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <form onsubmit="saveFiveAccountSelection(event)" class="space-y-4">
-                <div>
-                    <label id="fiveAccountModalDesc" class="block text-xs font-semibold text-forest-800 mb-1.5">指定納入計算的帳戶（可多選）</label>
-                    <div id="fiveAccountCheckboxes" class="space-y-2 max-h-[50vh] overflow-y-auto"></div>
-                </div>
-                <div class="grid grid-cols-2 gap-2.5 pt-1">
-                    <button type="button" onclick="closeModal('fiveAccountModal')" class="min-h-[44px] py-2.5 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-900 text-sm font-semibold">取消</button>
-                    <button type="submit" class="min-h-[44px] py-2.5 rounded-xl bg-forest-950 hover:bg-forest-800 text-linen-50 text-sm font-bold">儲存設定</button>
-                </div>
-            </form>
-        </div>
-    </div>
 
     <!-- ==================== 彈窗 10：設定 4 位數隱私 PIN 碼 ==================== -->
     <div id="pinSetupModal" class="fixed inset-0 z-50 hidden bg-forest-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -2383,107 +2343,17 @@
             try { localStorage.setItem(FIVE_NUMBERS_INCOME_KEY, String(v)); } catch (e) {}
             renderFiveNumbers();
         }
-        const FIVE_ACCOUNT_KEYS = {
-            emergency: 'senhuo_five_numbers_emergency_accounts',
-            freedom: 'senhuo_five_numbers_freedom_accounts',
-            family: 'senhuo_five_numbers_family_accounts'
-        };
-        const FIVE_ACCOUNT_TITLES = {
-            emergency: '緊急預備金設定與指定帳戶',
-            freedom: '財富自由本金設定與指定帳戶',
-            family: '家庭緊急現金流設定與指定帳戶'
-        };
-        let fiveAccountModalKind = 'emergency';
-        function getFiveDefaultIds(kind) {
-            const accounts = (typeof appData !== 'undefined' && appData && appData.accounts) || [];
-            if (kind === 'emergency') {
-                const ids = ((typeof appData !== 'undefined' && appData && appData.emergencyAccountIds) || [])
-                    .filter(id => accounts.some(a => a.id === id));
-                if (ids.length) return ids;
-                return accounts.filter(a => (a.name || '').includes('緊急預備金')).map(a => a.id);
-            }
-            return accounts.filter(a => a.category !== 'liability').map(a => a.id);
-        }
-        function getFiveSelectedIds(kind) {
-            const defaults = getFiveDefaultIds(kind);
-            try {
-                const raw = localStorage.getItem(FIVE_ACCOUNT_KEYS[kind]);
-                if (raw === null) return defaults;
-                const arr = JSON.parse(raw);
-                return Array.isArray(arr) ? arr : defaults;
-            } catch (e) { return defaults; }
-        }
-        function sumFiveSelected(kind) {
-            const selected = getFiveSelectedIds(kind);
-            const accounts = (typeof appData !== 'undefined' && appData && appData.accounts) || [];
-            let sum = 0;
-            const names = [];
-            accounts.forEach(a => {
-                if (!selected.includes(a.id)) return;
-                const val = getAccountValueInTWD(a);
-                sum += a.category === 'liability' ? -val : val;
-                names.push(a.name);
-            });
-            return { sum, names };
-        }
-        function openFiveAccountModal(kind) {
-            fiveAccountModalKind = kind;
-            const title = document.getElementById('fiveAccountModalTitle');
-            if (title) title.textContent = FIVE_ACCOUNT_TITLES[kind] || '選帳戶';
-            const selected = getFiveSelectedIds(kind);
-            const el = document.getElementById('fiveAccountCheckboxes');
-            if (el) {
-                const accounts = (typeof appData !== 'undefined' && appData && appData.accounts) || [];
-                el.innerHTML = accounts.map(a => {
-                    const val = getAccountValueInTWD(a);
-                    return `<label class="flex items-center justify-between gap-2 bg-linen-100 px-3.5 py-3 min-h-[52px] rounded-2xl border border-linen-300 text-sm cursor-pointer min-w-0">
-                        <span class="flex items-center gap-2.5 font-semibold text-forest-950 min-w-0"><input type="checkbox" value="${a.id}" ${selected.includes(a.id) ? 'checked' : ''} class="rounded shrink-0 w-5 h-5 accent-emerald-700"><span class="truncate">${escapeHtml(a.name)}</span></span>
-                        <span class="text-forest-700 tabular-nums whitespace-nowrap shrink-0">${a.category === 'liability' ? '-' : ''}${formatCurrency(val)}</span>
-                    </label>`;
-                }).join('');
-            }
-            document.getElementById('fiveAccountModal').classList.remove('hidden');
-        }
-        function saveFiveAccountSelection(event) {
-            event.preventDefault();
-            const ids = Array.from(document.querySelectorAll('#fiveAccountCheckboxes input:checked')).map(cb => cb.value);
-            try { localStorage.setItem(FIVE_ACCOUNT_KEYS[fiveAccountModalKind], JSON.stringify(ids)); } catch (e) {}
-            closeModal('fiveAccountModal');
-            renderFiveNumbers();
-        }
         function renderFiveNumbers() {
             const income = getFiveNumbersIncome();
             const input = document.getElementById('fiveNumbersIncome');
             if (input && document.activeElement !== input) input.value = income;
             const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
-            const hint = (id, names) => set(id, names.length ? `指定帳戶：${names.join('、')}` : '未指定帳戶');
             const plain = v => Math.round(v).toLocaleString('en-US');
             set('fiveSave', plain(income * 0.3));
             set('fiveLiving', plain(income * 0.6));
-            const emg = sumFiveSelected('emergency');
-            const emgTarget = income * 3;
-            set('fiveEmergency', plain(emgTarget));
-            const emgPct = emgTarget > 0 ? (emg.sum / emgTarget) * 100 : 0;
-            set('fiveEmergencyNow', `目前 ${formatCurrency(emg.sum)} · 達成 ${emgPct.toFixed(1)}% · 尚差 ${formatCurrency(Math.max(0, emgTarget - emg.sum))}`);
-            hint('fiveEmergencyAccounts', emg.names);
-            const bar = document.getElementById('fiveEmergencyBar');
-            if (bar) bar.style.width = `${Math.max(0, Math.min(100, emgPct))}%`;
-            const free = sumFiveSelected('freedom');
-            const freedom = income * 12 / 0.06;
-            set('fiveFreedom', plain(freedom));
-            const freePct = freedom > 0 ? (free.sum / freedom * 100) : 0;
-            set('fiveFreedomNow', `目前 ${formatCurrency(free.sum)} · 達成 ${freePct.toFixed(1)}%`);
-            const freeBar = document.getElementById('fiveFreedomBar');
-            if (freeBar) freeBar.style.width = `${Math.max(0, Math.min(100, freePct))}%`;
-            hint('fiveFreedomAccounts', free.names);
-            const fam = sumFiveSelected('family');
-            const family = income * 12 * 5;
-            set('fiveFamily', plain(family));
-            const famPct = family > 0 ? (fam.sum / family * 100) : 0;
-            set('fiveFamilyNow', `目前 ${formatCurrency(fam.sum)} · 達成 ${famPct.toFixed(1)}%`);
-            const famBar = document.getElementById('fiveFamilyBar');
-            if (famBar) famBar.style.width = `${Math.max(0, Math.min(100, famPct))}%`;
-            hint('fiveFamilyAccounts', fam.names);
+            set('fiveEmergency', plain(income * 3));
+            set('fiveFamily', plain(income * 12 * 5));
+            set('fiveFreedom', plain(income * 12 / 0.06));
         }
 
         function renderOverviewPage() {
@@ -3755,7 +3625,7 @@
         }
 
         // 抓價逾時保護：最多等 5 秒，逾時就放棄用既有價格，避免儲存卡住
-        async function fetchWithTimeout(url, ms = 3000) {
+        async function fetchWithTimeout(url, ms = 8000) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), ms);
             try {
@@ -3805,7 +3675,7 @@
             try {
                 let cache = {};
                 try { cache = JSON.parse(localStorage.getItem('senhuo_tokenized_ids') || '{}'); } catch (e) {}
-                const knownIds = window.__tokenizedKnownIds || { 'BRK.B':'berkshire-hathaway-xstock', 'BRK-B':'berkshire-hathaway-xstock', 'NVDA':'nvidia-xstock', 'TSLA':'tesla-xstock', 'VOO':'vanguard-s-p-500-xstock', 'AAPL':'apple-xstock', 'MSFT':'microsoft-xstock', 'AMZN':'amazon-xstock', 'GOOGL':'alphabet-xstock', 'META':'meta-xstock', 'SPY':'spdr-s-p-500-etf-xstock', 'QQQ':'invesco-qqq-xstock', 'IAU':'ishares-gold-trust-ondo-tokenized-stock', 'GLD':'spdr-gold-shares-ondo-tokenized-stock', 'TLT':'ishares-20-year-treasury-bond-ondo-tokenized-stock', 'AGG':'ishares-core-us-aggregate-bond-ondo-tokenized-stock' };
+                const knownIds = window.__tokenizedKnownIds || { 'BRK.B':'berkshire-hathaway-xstock', 'BRK-B':'berkshire-hathaway-xstock', 'NVDA':'nvidia-xstock', 'TSLA':'tesla-xstock', 'VOO':'vanguard-s-p-500-xstock', 'AAPL':'apple-xstock', 'MSFT':'microsoft-xstock', 'AMZN':'amazon-xstock', 'GOOGL':'alphabet-xstock', 'META':'meta-xstock', 'SPY':'spdr-s-p-500-etf-xstock', 'IAU':'ishares-gold-trust-ondo-tokenized-stock', 'GLD':'spdr-gold-shares-ondo-tokenized-stock', 'TLT':'ishares-20-year-treasury-bond-ondo-tokenized-stock', 'AGG':'ishares-core-us-aggregate-bond-ondo-tokenized-stock' };
                 let id = knownIds[sym] || cache[sym];
                 if (!id) {
                     const res = await fetchWithTimeout(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(sym)}`, 15000);
@@ -3856,6 +3726,20 @@
             return t ? 'Gemini 未回傳可用價格' : '';
         }
 
+        // 已知分類修正：避免既有持倉市場別設錯被送去查錯市場
+        const CRYPTO_SYMBOL_IDS = { BTC:'bitcoin', ETH:'ethereum', SOL:'solana', USDT:'tether', UCDT:'tether', USDC:'usd-coin', BNB:'binancecoin', XRP:'ripple', DOGE:'dogecoin', CRCLX:'circle-xstock', MOVE:'movement' };
+        function effectivePriceTarget(h) {
+            const sym = String((h && h.symbol) || '').trim().toUpperCase();
+            if (CRYPTO_SYMBOL_IDS[sym]) return { market:'CRYPTO', symbol:(sym==='UCDT'?'USDT':sym) };
+            if (sym === 'TSMX') return { market:'US', symbol:'TSM' }; // 代幣化台積電 1:1 用 TSM 股票查，避免同名2倍ETF
+            return { market:(h && h.market) || 'US', symbol:sym };
+        }
+        function fixKnownHoldingClassification(h) {
+            const t = effectivePriceTarget(h);
+            if (t.market !== h.market) h.market = t.market;
+            return t;
+        }
+
         // 查價合理性檢查：新價跟原單價差太多就不寫入（防查錯價把總值灌水，如 BNDW 67 變 134）。
         // 若連續兩次更新都查到相近的新價（誤差 3% 內），視為原單價本身已錯，第二次接受修正。
         function applyFetchedPrice(h, price) {
@@ -3865,7 +3749,16 @@
             const ref = old > 0 ? old
                 : ((Number(h.costTotal) > 0 && Number(h.shares) > 0) ? Number(h.costTotal) / Number(h.shares) : 0);
             const limit = h.market === 'CRYPTO' ? 0.5 : 0.3;
-            if (ref > 0 && Math.abs(price - ref) / ref > limit) {
+            const costRef = (Number(h.costTotal) > 0 && Number(h.shares) > 0) ? Number(h.costTotal) / Number(h.shares) : 0;
+            // 舊價已被寫成近0且新價與成本參考相符時，允許修正回來（如 SOL 近0 -> 約59）
+            const oldClearlyWrong = old > 0 && old < 0.01 && price > 1 && (!costRef || Math.abs(price - costRef) / costRef <= 0.5);
+            if (!oldClearlyWrong && ref > 0 && Math.abs(price - ref) / ref > 0.5) {
+                // 極端偏離永遠不放行，連續兩次相同也不接受
+                h.priceRejectCandidate = price;
+                h.priceStale = true;
+                return false;
+            }
+            if (!oldClearlyWrong && ref > 0 && Math.abs(price - ref) / ref > limit) {
                 const prev = Number(h.priceRejectCandidate) || 0;
                 if (!(prev > 0 && Math.abs(price - prev) / prev <= 0.03)) {
                     h.priceRejectCandidate = price;
@@ -3887,9 +3780,11 @@
             if (typeof FUND_CODE_MAP !== 'undefined' && FUND_CODE_MAP.some(f => f.match.every(k => sym.includes(k.toUpperCase())))) {
                 return fetchFundPrice(symbol);
             }
+            const target = effectivePriceTarget({ market, symbol: sym });
+            market = target.market;
+            const querySym = target.symbol;
             if (market === 'CRYPTO') {
-                const cryptoMap = { BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', USDT: 'tether', USDC: 'usd-coin', BNB: 'binancecoin', XRP: 'ripple', DOGE: 'dogecoin' };
-                const id = cryptoMap[sym];
+                const id = CRYPTO_SYMBOL_IDS[querySym] || CRYPTO_SYMBOL_IDS[sym];
                 if (!id) return 0;
                 try {
                     const res = await fetchWithTimeout(`https://api.coingecko.com/api/v3/simple/price?ids=${id}&vs_currencies=usd`);
@@ -3902,16 +3797,17 @@
                 return 0;
             }
             if (market === 'TW') {
-                return (await fetchFinMindPrice('TaiwanStockPrice', sym))
-                    || (await fetchYahooPrice(sym + '.TW'))
-                    || (await fetchYahooPrice(sym + '.TWO'));
+                return (await fetchFinMindPrice('TaiwanStockPrice', querySym))
+                    || (await fetchYahooPrice(querySym + '.TW'))
+                    || (await fetchYahooPrice(querySym + '.TWO'));
             }
             if (market === 'FUND') {
                 return fetchFundPrice(symbol);
             }
             // US：FinMind 美股收盤價優先，Yahoo 備援
-            const usSym = sym.replace('.', '-');
-            return (await fetchTokenizedUsPrice(sym))
+            const usSym = querySym.replace('.', '-');
+            if (sym === 'TSMX') return (await fetchFinMindPrice('USStockPrice', 'TSM')) || (await fetchYahooPrice('TSM'));
+            return (await fetchTokenizedUsPrice(querySym))
                 || (await fetchFinMindPrice('USStockPrice', usSym))
                 || (await fetchYahooPrice(usSym));
         }
@@ -4801,6 +4697,7 @@
                         acc.holdings.forEach(h => allHoldings.push(h));
                     }
                 });
+                allHoldings.forEach(h => fixKnownHoldingClassification(h));
                 let geminiUpdatedCount = 0;
                 let fallbackUpdatedCount = 0;
                 let geminiErrorNote = '';
@@ -4809,7 +4706,7 @@
                     const geminiKey = getGeminiApiKey();
                     const stockHoldings = allHoldings.filter(h => h.market === 'TW' || h.market === 'US');
                     if (geminiKey && stockHoldings.length) {
-                        const list = stockHoldings.map(h => `${h.market}:${h.symbol}`).join(', ');
+                        const list = stockHoldings.map(h => { const t = effectivePriceTarget(h); return `${t.market}:${t.symbol}`; }).join(', ');
                         const result = await callGeminiWithAutoFallback(geminiKey, {
                             contents: [{ role: 'user', parts: [{ text: `查詢以下股票/ETF目前最新成交價（盤中即時價，休市則最新收盤價）。TW為台灣上市櫃，US為美國市場。只回傳JSON物件，key用代號原文（不含TW:/US:），value為數字價格，不要其他文字：${list}` }] }],
                             tools: [{ google_search: {} }]
@@ -4819,7 +4716,7 @@
                             if (m) {
                                 const prices = JSON.parse(m[0]);
                                 stockHoldings.forEach(h => {
-                                    const price = lookupGeminiPrice(prices, h.symbol);
+                                    const price = lookupGeminiPrice(prices, effectivePriceTarget(h).symbol);
                                     if (applyFetchedPrice(h, price)) { h.__batchUpdated = true; geminiUpdatedCount++; }
                                 });
                                 if (!geminiUpdatedCount) geminiErrorNote = 'Gemini 有回覆但代號/價格對不上';
@@ -4833,7 +4730,7 @@
                 } catch (e) { geminiErrorNote = geminiErrorNote || 'Gemini 批次查詢失敗'; }
                 // 美股代幣價一次批次抓取，避免逐檔請求被限流
                 try {
-                    const knownIds = { 'BRK.B':'berkshire-hathaway-xstock', 'BRK-B':'berkshire-hathaway-xstock', 'NVDA':'nvidia-xstock', 'TSLA':'tesla-xstock', 'VOO':'vanguard-s-p-500-xstock', 'AAPL':'apple-xstock', 'MSFT':'microsoft-xstock', 'AMZN':'amazon-xstock', 'GOOGL':'alphabet-xstock', 'META':'meta-xstock', 'SPY':'spdr-s-p-500-etf-xstock', 'QQQ':'invesco-qqq-xstock', 'IAU':'ishares-gold-trust-ondo-tokenized-stock' };
+                    const knownIds = { 'BRK.B':'berkshire-hathaway-xstock', 'BRK-B':'berkshire-hathaway-xstock', 'NVDA':'nvidia-xstock', 'TSLA':'tesla-xstock', 'VOO':'vanguard-s-p-500-xstock', 'AAPL':'apple-xstock', 'MSFT':'microsoft-xstock', 'AMZN':'amazon-xstock', 'GOOGL':'alphabet-xstock', 'META':'meta-xstock', 'SPY':'spdr-s-p-500-etf-xstock', 'IAU':'ishares-gold-trust-ondo-tokenized-stock' };
                     let cache = {};
                     try { cache = JSON.parse(localStorage.getItem('senhuo_tokenized_ids') || '{}'); } catch (e) {}
                     const usHoldings = allHoldings.filter(h => h.market === 'US');
