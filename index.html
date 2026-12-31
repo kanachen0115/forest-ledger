@@ -703,6 +703,8 @@
                         <option value="fixed">固定支出</option>
                         <option value="annual">年支出</option>
                         <option value="other">自由金支出</option>
+                        <option value="misc">其他（支出）</option>
+                        <option value="miscin">其他（收入）</option>
                         <option value="income">收入</option>
                         <option value="transfer">內部轉帳</option>
                     </select>
@@ -915,6 +917,8 @@
                         <option value="fixed">固定支出</option>
                         <option value="annual">年支出</option>
                         <option value="other">自由金支出</option>
+                        <option value="misc">其他（支出）</option>
+                        <option value="miscin">其他（收入）</option>
                         <option value="income">收入</option>
                         <option value="transfer">轉帳</option>
                     </select>
@@ -1115,6 +1119,7 @@
                         <select id="accCategoryInput" onchange="onAccCategoryChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
                             <option value="liquid">流動資產</option>
                             <option value="savings">儲蓄資產</option>
+                            <option value="joint">共同資產（只計你的份額）</option>
                             <option value="investment">投資帳戶</option>
                             <option value="liability">負債帳戶</option>
                         </select>
@@ -1133,6 +1138,16 @@
                 <div>
                     <label id="accBalanceLabel" class="block text-xs font-semibold text-forest-800 mb-1">現金餘額（原幣別）</label>
                     <input type="number" id="accBalanceInput" required step="any" value="0" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-base font-bold">
+                </div>
+                <div id="accJointSharesWrapper" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-forest-800 mb-1">你的份額（計入個人淨資產）</label>
+                        <input type="number" id="accChenShareInput" step="any" value="0" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-forest-800 mb-1">Linda份額（不計入個人淨資產）</label>
+                        <input type="number" id="accLindaShareInput" step="any" value="0" class="w-full px-3.5 py-2.5 rounded-xl bg-linen-100 border border-linen-300 text-sm">
+                    </div>
                 </div>
                 <div id="accCreditCardDatesWrapper" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -1429,6 +1444,20 @@
         const APP_LOCK_PIN_KEY = 'senhuo_app_lock_pin';
         const APP_LOCK_BIO_KEY = 'senhuo_app_lock_bio_id';
         const DISMISSED_MONTHLY_REPORT_KEY = 'senhuo_dismissed_monthly_report_ym';
+        const DISMISSED_ALERTS_KEY = 'senhuo_dismissed_alerts_v1';
+
+        function getLocalDismissedAlerts() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(DISMISSED_ALERTS_KEY) || '{}');
+                return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+            } catch (e) { return {}; }
+        }
+
+        function mergeLocalDismissedAlerts() {
+            if (!appData) return;
+            if (!appData.dismissedAlerts || typeof appData.dismissedAlerts !== 'object') appData.dismissedAlerts = {};
+            Object.assign(appData.dismissedAlerts, getLocalDismissedAlerts());
+        }
 
         let appData = null;
         let expandedInvestAccounts = {};
@@ -1793,6 +1822,7 @@
                     if (!Array.isArray(appData.transactions)) appData.transactions = [];
                     if (!appData.dismissedAlertMonths || typeof appData.dismissedAlertMonths !== 'object') appData.dismissedAlertMonths = {};
                     if (!appData.dismissedAlerts || typeof appData.dismissedAlerts !== 'object') appData.dismissedAlerts = {};
+                    mergeLocalDismissedAlerts();
                 } else {
                     appData = getDefaultAppData();
                     saveData(true);
@@ -1865,6 +1895,7 @@
                     if (!confirm('本機資料比雲端新，下載會覆蓋本機較新的修改。確定要下載嗎？')) return false;
                 }
                 appData = { ...getDefaultAppData(), ...remoteData };
+                mergeLocalDismissedAlerts();
                 if (remoteData.geminiApiKey) {
                     localStorage.setItem(GEMINI_API_KEY_STORAGE, remoteData.geminiApiKey);
                     updateLockedConnectionsVault({ geminiApiKey: remoteData.geminiApiKey });
@@ -2126,6 +2157,9 @@
         function dismissTopAlertItem(alertKey) {
             if (!appData.dismissedAlerts) appData.dismissedAlerts = {};
             appData.dismissedAlerts[alertKey] = true;
+            const localDismissed = getLocalDismissedAlerts();
+            localDismissed[alertKey] = true;
+            try { localStorage.setItem(DISMISSED_ALERTS_KEY, JSON.stringify(localDismissed)); } catch (e) {}
             if (alertKey.startsWith('monthly_report_')) {
                 const ym = alertKey.replace('monthly_report_', '');
                 localStorage.setItem(`${DISMISSED_MONTHLY_REPORT_KEY}_${ym}`, '1');
@@ -2143,6 +2177,7 @@
             const listEl = document.getElementById('topAlertsList');
             if (!container || !listEl) return;
 
+            mergeLocalDismissedAlerts();
             const curYm = getCurrentYearMonth();
             const prevYm = getPrevYearMonth(curYm);
             const alerts = [];
@@ -2165,10 +2200,14 @@
                 if (!isRuleActiveInMonth(r, curYm)) return;
                 const alertKey = `rule_${curYm}_${r.id}`;
                 if (appData.dismissedAlerts && appData.dismissedAlerts[alertKey]) return;
-                const alreadyRecorded = (appData.transactions || []).some(t =>
-                    (t.date || '').startsWith(curYm) &&
-                    (t.ruleId === r.id || (t.title === r.title && Number(t.amount) === Number(r.amount)))
-                );
+                const alreadyRecorded = (appData.transactions || []).some(t => {
+                    if (!(t.date || '').startsWith(curYm)) return false;
+                    if (t.ruleId === r.id) return true;
+                    const txTitle = String(t.title || '').trim();
+                    const ruleTitle = String(r.title || '').trim();
+                    const titleMatches = txTitle && ruleTitle && (txTitle === ruleTitle || txTitle.includes(ruleTitle) || ruleTitle.includes(txTitle));
+                    return titleMatches && Number(t.amount) === Number(r.amount);
+                });
                 if (!alreadyRecorded && Math.abs(todayDate - (Number(r.day) || 1)) <= 3) {
                     alerts.push({
                         key: alertKey,
@@ -2203,7 +2242,8 @@
                                 <p class="text-[11px] text-forest-700 truncate">${a.desc}</p>
                             </div>
                         </div>
-                        <div class="flex items-center shrink-0">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="dismissTopAlertItem('${a.key}')" class="px-2 py-1.5 rounded-lg border border-amber-500/40 text-forest-700 text-[11px] font-bold transition">略過</button>
                             <button type="button" onclick="${a.onClick}" class="px-3 py-1.5 rounded-lg bg-forest-950 hover:bg-forest-800 text-linen-50 text-[11px] font-bold transition">${a.actionText}</button>
                         </div>
                     </div>
@@ -2365,6 +2405,7 @@
                 const val = getAccountValueInTWD(acc);
                 if (acc.category === 'liquid') liquid += val;
                 else if (acc.category === 'savings') savings += val;
+                else if (acc.category === 'joint') savings += (Number(acc.chenShare) || 0) * getRateToTWD(acc.currency);
                 else if (acc.category === 'investment') invest += val;
                 else if (acc.category === 'liability') liabilities += val;
             });
@@ -2579,6 +2620,7 @@
             const categories = [
                 { key: 'liquid', title: '流動資產帳戶', badge: 'bg-forest-950 text-linen-50' },
                 { key: 'savings', title: '儲蓄與專款帳戶', badge: 'bg-amber-500 text-linen-50' },
+                { key: 'joint', title: '共同資產帳戶', badge: 'bg-teal-700 text-linen-50' },
                 { key: 'investment', title: '投資與證券帳戶', badge: 'bg-emerald-700 text-linen-50' },
                 { key: 'liability', title: '信用卡與負債帳戶', badge: 'bg-terracotta-600 text-linen-50' }
             ];
@@ -2641,6 +2683,9 @@
                                                     </p>
                                                     ${acc.currency !== 'TWD'
                                                         ? `<p class="text-[11px] text-forest-700 tabular-nums">原幣 ${formatCurrency(acc.balance, acc.currency, true)}</p>`
+                                                        : ''}
+                                                    ${acc.category === 'joint'
+                                                        ? `<p class="text-[11px] text-teal-800 font-semibold tabular-nums">你的份額 ${formatCurrency(Number(acc.chenShare) || 0)} · Linda份額 ${formatCurrency(Number(acc.lindaShare) || 0)}</p><p class="text-[10px] text-forest-700">個人淨資產只計你的份額</p>`
                                                         : ''}
                                                     `}
                                                 </div>
@@ -3086,6 +3131,8 @@
                 fixed: { label: '固定支出', cls: 'bg-terracotta-500/15 text-terracotta-600' },
                 annual: { label: '年支出', cls: 'bg-amber-500/20 text-amber-600' },
                 other: { label: '自由金', cls: 'bg-emerald-700/15 text-emerald-700' },
+                misc: { label: '其他', cls: 'bg-linen-300 text-forest-950' },
+                miscin: { label: '其他', cls: 'bg-linen-300 text-forest-950' },
                 income: { label: '收入', cls: 'bg-emerald-700 text-linen-50' },
                 transfer: { label: '轉帳', cls: 'bg-linen-300 text-forest-950' }
             };
@@ -3094,8 +3141,8 @@
                 const acc = (appData.accounts || []).find(a => a.id === t.accountId);
                 const toAcc = t.toAccountId ? (appData.accounts || []).find(a => a.id === t.toAccountId) : null;
                 const accDesc = (t.type === 'transfer' && toAcc && toAcc.id !== t.accountId) ? `${acc ? acc.name : ''} → ${toAcc.name}` : (acc ? acc.name : '');
-                const sign = t.type === 'income' ? '+' : (t.type === 'transfer' ? '' : '-');
-                const amtColor = t.type === 'income' ? 'text-emerald-700' : (t.type === 'transfer' ? 'text-forest-900' : 'text-terracotta-600');
+                const sign = (t.type === 'income' || t.type === 'miscin') ? '+' : (t.type === 'transfer' ? '' : '-');
+                const amtColor = (t.type === 'income' || t.type === 'miscin') ? 'text-emerald-700' : (t.type === 'transfer' ? 'text-forest-900' : 'text-terracotta-600');
                 return `
                     <div class="bg-linen-50 px-3.5 py-3 rounded-xl border border-linen-200 space-y-2 text-xs">
                         <div class="space-y-1 min-w-0">
@@ -3138,21 +3185,28 @@
             const rate = getRateToTWD(acc.currency);
             const origAmt = amt / rate;
 
-            if (tx.type === 'income') {
+            if (tx.type === 'income' || tx.type === 'miscin') {
                 if (acc.category === 'liability') acc.balance = (Number(acc.balance) || 0) - origAmt;
                 else acc.balance = (Number(acc.balance) || 0) + origAmt;
+                if (acc.category === 'joint') acc.lindaShare = (Number(acc.lindaShare) || 0) + origAmt;
             } else if (tx.type === 'transfer') {
                 acc.balance = (Number(acc.balance) || 0) - origAmt;
+                if (acc.category === 'joint') acc.chenShare = (Number(acc.chenShare) || 0) - origAmt;
                 const toAcc = (appData.accounts || []).find(a => a.id === tx.toAccountId);
                 if (toAcc) {
                     const toRate = getRateToTWD(toAcc.currency);
                     const toOrig = amt / toRate;
                     if (toAcc.category === 'liability') toAcc.balance = (Number(toAcc.balance) || 0) - toOrig;
                     else toAcc.balance = (Number(toAcc.balance) || 0) + toOrig;
+                    if (toAcc.category === 'joint') toAcc.chenShare = (Number(toAcc.chenShare) || 0) + toOrig;
                 }
             } else {
                 if (acc.category === 'liability') acc.balance = (Number(acc.balance) || 0) + origAmt;
                 else acc.balance = (Number(acc.balance) || 0) - origAmt;
+                if (acc.category === 'joint') {
+                    acc.chenShare = (Number(acc.chenShare) || 0) - origAmt / 2;
+                    acc.lindaShare = (Number(acc.lindaShare) || 0) - origAmt / 2;
+                }
             }
         }
 
@@ -3215,7 +3269,7 @@
             const presetWrap = document.getElementById('txFixedPresetWrapper');
             const presetSel = document.getElementById('txFixedPresetSelect');
 
-            if (lbl) lbl.textContent = type === 'income' ? '入帳帳戶' : (type === 'transfer' ? '轉出帳戶' : '扣款帳戶');
+            if (lbl) lbl.textContent = (type === 'income' || type === 'miscin') ? '入帳帳戶' : (type === 'transfer' ? '轉出帳戶' : '扣款帳戶');
             if (toWrap) toWrap.classList.toggle('hidden', type !== 'transfer');
 
             const matchingRules = (appData.rules || []).filter(r =>
@@ -3437,6 +3491,8 @@
                 document.getElementById('accCategoryInput').value = acc.category;
                 document.getElementById('accCurrencyInput').value = acc.currency;
                 document.getElementById('accBalanceInput').value = acc.balance;
+                document.getElementById('accChenShareInput').value = Number(acc.chenShare) || 0;
+                document.getElementById('accLindaShareInput').value = Number(acc.lindaShare) || 0;
                 document.getElementById('accNoteInput').value = acc.note || '';
                 document.getElementById('accBillingDayInput').value = acc.billingDay || '';
                 document.getElementById('accDueDayInput').value = acc.dueDay || '';
@@ -3448,6 +3504,8 @@
                 document.getElementById('accCategoryInput').value = 'liquid';
                 document.getElementById('accCurrencyInput').value = 'TWD';
                 document.getElementById('accBalanceInput').value = '0';
+                document.getElementById('accChenShareInput').value = '0';
+                document.getElementById('accLindaShareInput').value = '0';
                 document.getElementById('accNoteInput').value = '';
                 document.getElementById('accBillingDayInput').value = '';
                 document.getElementById('accDueDayInput').value = '';
@@ -3462,6 +3520,8 @@
             const cat = document.getElementById('accCategoryInput').value;
             document.getElementById('accBalanceLabel').textContent = cat === 'liability' ? '目前待繳負債金額（原幣別）' : '現金餘額（原幣別）';
             document.getElementById('accCreditCardDatesWrapper').classList.toggle('hidden', cat !== 'liability');
+            document.getElementById('accJointSharesWrapper').classList.toggle('hidden', cat !== 'joint');
+            if (cat === 'joint') document.getElementById('accBalanceLabel').textContent = '共同帳戶總餘額（原幣別）';
         }
 
         function previewAccLogoFromInput() {
@@ -3514,6 +3574,8 @@
                     acc.category = document.getElementById('accCategoryInput').value;
                     acc.currency = document.getElementById('accCurrencyInput').value;
                     acc.balance = Number(document.getElementById('accBalanceInput').value) || 0;
+                    acc.chenShare = Number(document.getElementById('accChenShareInput').value) || 0;
+                    acc.lindaShare = Number(document.getElementById('accLindaShareInput').value) || 0;
                     acc.note = document.getElementById('accNoteInput').value.trim();
                     acc.billingDay = document.getElementById('accBillingDayInput').value;
                     acc.dueDay = document.getElementById('accDueDayInput').value;
@@ -3526,6 +3588,8 @@
                     category: document.getElementById('accCategoryInput').value,
                     currency: document.getElementById('accCurrencyInput').value,
                     balance: Number(document.getElementById('accBalanceInput').value) || 0,
+                    chenShare: Number(document.getElementById('accChenShareInput').value) || 0,
+                    lindaShare: Number(document.getElementById('accLindaShareInput').value) || 0,
                     note: document.getElementById('accNoteInput').value.trim(),
                     billingDay: document.getElementById('accBillingDayInput').value,
                     dueDay: document.getElementById('accDueDayInput').value,
