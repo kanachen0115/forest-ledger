@@ -1923,8 +1923,16 @@
                 if (!manual && lastSyncedMs && remoteUpdated <= lastSyncedMs && localUpdated > lastSyncedMs) {
                     return await pushCloudSyncNow(false);
                 }
-                if (localUpdated && remoteUpdated && localUpdated > remoteUpdated + 60000) {
+                // 開啟自動同步（manual=false）不跳 confirm：
+                // 同步標記為空（從未同步）或雲端比上次同步新，直接自動下載雲端，
+                // 不因本機 updatedAt 較新（本機任何存檔都會更新它）就擋下。
+                // 只有手動下載且本機明顯較新時才詢問。
+                if (manual && localUpdated && remoteUpdated && localUpdated > remoteUpdated + 60000) {
                     if (!confirm('本機資料比雲端新，下載會覆蓋本機較新的修改。確定要下載嗎？')) return false;
+                }
+                // 自動下載覆蓋本機前，先留一份本機備份（內容相同時自動略過）
+                if (!manual) {
+                    try { writeLocalAutoBackup('before-autopull'); } catch (e) {}
                 }
                 appData = { ...getDefaultAppData(), ...remoteData };
                 mergeLocalDismissedAlerts();
@@ -1942,10 +1950,13 @@
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
                 localStorage.setItem('senhuo_last_backup_at', new Date().toISOString());
                 if (remoteData.updatedAt) localStorage.setItem('senhuo_last_synced_updated_at', remoteData.updatedAt);
+                // 已下載雲端最新版，舊的待補傳標記作廢，避免下次開啟把舊本機補傳上去
+                localStorage.removeItem(AUTO_BACKUP_PENDING_CLOUD_KEY);
                 updateCloudSyncUI('已從雲端同步最新資料');
                 updateGeminiKeyUI();
                 renderAll();
                 if (manual) showToast('已成功從雲端下載並覆蓋最新帳務！');
+                else if (!lastSyncedMs || remoteUpdated > lastSyncedMs) showToast('已自動同步雲端最新資料');
                 return true;
             } catch (e) {
                 console.error(e);
