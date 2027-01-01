@@ -900,7 +900,8 @@
             <!-- 備份與還原 -->
             <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 space-y-3">
                 <h2 class="font-serif text-base font-bold text-forest-950">本機檔案備份與還原</h2>
-                <p class="text-xs text-forest-700">所有帳務資料也同步儲存於您的裝置瀏覽器中，建議定期匯出備份檔保存。</p>
+                <p class="text-xs text-forest-700">所有帳務資料也同步儲存於您的裝置瀏覽器中，建議定期匯出備份檔保存。關閉或切到背景時會自動備份（本機留最近 3 份，雲端同步上傳）。</p>
+                <p id="autoBackupStatus" class="text-xs text-forest-700">關閉自動備份：尚無紀錄</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <button type="button" onclick="exportBackupJSON()" class="py-2.5 px-4 rounded-xl bg-forest-950 hover:bg-forest-800 text-linen-50 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
                         <i data-lucide="download" class="w-4 h-4"></i>
@@ -911,6 +912,16 @@
                         <span>匯入 JSON 還原資料</span>
                         <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
                     </label>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button type="button" onclick="restoreAutoBackup()" class="py-2.5 px-4 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-950 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="history" class="w-4 h-4"></i>
+                        <span>還原關閉自動備份</span>
+                    </button>
+                    <button type="button" onclick="exportAutoBackupJSON()" class="py-2.5 px-4 rounded-xl bg-linen-200 hover:bg-linen-300 text-forest-950 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>下載自動備份檔</span>
+                    </button>
                 </div>
             </div>
         </section>
@@ -1463,6 +1474,9 @@
         const APP_LOCK_BIO_KEY = 'senhuo_app_lock_bio_id';
         const DISMISSED_MONTHLY_REPORT_KEY = 'senhuo_dismissed_monthly_report_ym';
         const DISMISSED_ALERTS_KEY = 'senhuo_dismissed_alerts_v1';
+        const AUTO_BACKUP_KEY = 'senhuo_auto_backup_v1';
+        const AUTO_BACKUP_HASH_KEY = 'senhuo_auto_backup_hash';
+        const AUTO_BACKUP_PENDING_CLOUD_KEY = 'senhuo_auto_backup_pending_cloud';
 
         function getLocalDismissedAlerts() {
             try {
@@ -5032,6 +5046,168 @@
             }
         }
 
+
+        // ==================== 關閉時自動備份 ====================
+        // 手機 beforeunload 不可靠：visibilitychange(hidden) + pagehide + beforeunload 三路觸發。
+        // 本機備份同步寫 localStorage（關閉當下保證完成）；雲端用 fetch keepalive 上傳，
+        // 若被瀏覽器取消或失敗，留 pending 標記，下次開啟先補傳再下載。
+        let lastAutoBackupCloudAt = 0;
+
+        function autoBackupHash(data) {
+            const copy = { ...data };
+            delete copy.updatedAt;
+            delete copy.geminiApiKey;
+            const str = JSON.stringify(copy);
+            let h1 = 5381, h2 = 52711;
+            for (let i = 0; i < str.length; i++) {
+                const c = str.charCodeAt(i);
+                h1 = ((h1 << 5) + h1 + c) >>> 0;
+                h2 = ((h2 << 5) + h2) ^ c;
+                h2 = h2 >>> 0;
+            }
+            return h1.toString(36) + '-' + h2.toString(36) + '-' + str.length;
+        }
+
+        function getAutoBackups() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || 'null');
+                if (parsed && Array.isArray(parsed.snapshots)) return parsed.snapshots;
+            } catch (e) {}
+            return [];
+        }
+
+        function updateAutoBackupUI() {
+            const el = document.getElementById('autoBackupStatus');
+            if (!el) return;
+            const snaps = getAutoBackups();
+            if (!snaps.length) {
+                el.textContent = '關閉自動備份：尚無紀錄';
+                return;
+            }
+            const last = snaps[snaps.length - 1];
+            const t = new Date(last.savedAt);
+            const pad = n => String(n).padStart(2, '0');
+            const when = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`;
+            const pending = localStorage.getItem(AUTO_BACKUP_PENDING_CLOUD_KEY) === '1';
+            el.textContent = `關閉自動備份：最近一次 ${when}（本機留 ${snaps.length} 份${pending ? '，雲端待補傳' : ''}）`;
+        }
+
+        function writeLocalAutoBackup(reason) {
+            if (!appData) return false;
+            const hash = autoBackupHash(appData);
+            if (localStorage.getItem(AUTO_BACKUP_HASH_KEY) === hash && getAutoBackups().length) {
+                return false; // 資料沒變，不重複備份
+            }
+            const safeData = { ...appData, geminiApiKey: '' };
+            let snaps = getAutoBackups();
+            snaps.push({ savedAt: new Date().toISOString(), reason: reason || '', hash, data: safeData });
+            snaps = snaps.slice(-3);
+            try {
+                localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify({ version: 1, snapshots: snaps }));
+            } catch (e) {
+                // 空間不足時只留最新一份再試
+                try {
+                    localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify({ version: 1, snapshots: snaps.slice(-1) }));
+                } catch (e2) {
+                    return false;
+                }
+            }
+            localStorage.setItem(AUTO_BACKUP_HASH_KEY, hash);
+            localStorage.setItem('senhuo_last_backup_at', new Date().toISOString());
+            return true;
+        }
+
+        function cloudBackupOnClose() {
+            const token = getGithubToken();
+            const syncId = getCloudSyncId();
+            if (!token || !syncId || !appData) return;
+            const lastSynced = localStorage.getItem('senhuo_last_synced_updated_at') || '';
+            const dirty = !lastSynced || (appData.updatedAt && appData.updatedAt > lastSynced);
+            if (!dirty) return;
+            const now = Date.now();
+            if (now - lastAutoBackupCloudAt < 5000) return; // 節流，避免切換洗版
+            lastAutoBackupCloudAt = now;
+            // 先標 pending：上傳被關閉取消時，下次開啟補傳
+            localStorage.setItem(AUTO_BACKUP_PENDING_CLOUD_KEY, '1');
+            const payload = { ...appData, geminiApiKey: getGeminiApiKey() || appData.geminiApiKey || '' };
+            try {
+                fetch(`https://api.github.com/gists/${encodeURIComponent(syncId)}`, {
+                    method: 'PATCH',
+                    keepalive: true,
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/vnd.github+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        files: { 'forest_ledger_sync.json': { content: JSON.stringify(payload) } }
+                    })
+                }).then(res => {
+                    if (res.ok) {
+                        localStorage.removeItem(AUTO_BACKUP_PENDING_CLOUD_KEY);
+                        localStorage.setItem('senhuo_last_backup_at', new Date().toISOString());
+                        if (payload.updatedAt) localStorage.setItem('senhuo_last_synced_updated_at', payload.updatedAt);
+                        updateAutoBackupUI();
+                    }
+                }).catch(() => { /* pending 標記保留，下次開啟補傳 */ });
+            } catch (e) { /* 同上 */ }
+        }
+
+        function autoBackupOnClose(reason) {
+            try {
+                const wrote = writeLocalAutoBackup(reason);
+                cloudBackupOnClose();
+                if (wrote) updateAutoBackupUI();
+            } catch (e) { console.error(e); }
+        }
+
+        async function flushPendingCloudBackup() {
+            if (localStorage.getItem(AUTO_BACKUP_PENDING_CLOUD_KEY) !== '1') return;
+            if (!getGithubToken() || !getCloudSyncId()) return;
+            const ok = await pushCloudSyncNow(false);
+            if (ok) {
+                localStorage.removeItem(AUTO_BACKUP_PENDING_CLOUD_KEY);
+                updateAutoBackupUI();
+                showToast('已補傳上次關閉時的自動備份到雲端');
+            }
+        }
+
+        function restoreAutoBackup() {
+            const snaps = getAutoBackups();
+            if (!snaps.length) {
+                showToast('尚無關閉自動備份可還原');
+                return;
+            }
+            const last = snaps[snaps.length - 1];
+            const t = new Date(last.savedAt);
+            if (!confirm(`還原 ${t.toLocaleString('zh-TW')} 的關閉自動備份？目前資料會被覆蓋。`)) return;
+            const keepKey = getGeminiApiKey();
+            appData = { ...getDefaultAppData(), ...last.data, geminiApiKey: keepKey || '' };
+            mergeLocalDismissedAlerts();
+            localStorage.setItem(AUTO_BACKUP_HASH_KEY, autoBackupHash(appData));
+            saveData();
+            renderAll();
+            updateAutoBackupUI();
+            showToast('已還原關閉自動備份');
+        }
+
+        function exportAutoBackupJSON() {
+            const snaps = getAutoBackups();
+            if (!snaps.length) {
+                showToast('尚無關閉自動備份可下載');
+                return;
+            }
+            const last = snaps[snaps.length - 1];
+            const blob = new Blob([JSON.stringify(last.data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Kの記帳自動備份_${getTodayStr()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('已下載自動備份檔（不含金鑰）');
+        }
+
         function exportBackupJSON() {
             const safeData = { ...appData, geminiApiKey: '' };
             const blob = new Blob([JSON.stringify(safeData, null, 2)], { type: 'application/json' });
@@ -5155,6 +5331,7 @@
             updateCloudSyncUI();
             updateGeminiKeyUI();
             updateAppLockUI();
+            updateAutoBackupUI();
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
@@ -5172,7 +5349,16 @@
                 openQuickTxModal(quickType);
             }
 
+            // 關閉/切背景自動備份（手機與電腦）
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') autoBackupOnClose('hidden');
+            });
+            window.addEventListener('pagehide', () => autoBackupOnClose('pagehide'));
+            window.addEventListener('beforeunload', () => autoBackupOnClose('beforeunload'));
+            updateAutoBackupUI();
+
             if (getGithubToken() && getCloudSyncId()) {
+                await flushPendingCloudBackup();
                 await pullCloudSyncNow(false);
             }
 
