@@ -796,6 +796,7 @@
                     <span id="cloudSyncStatusBadge" class="text-xs font-bold text-emerald-300">尚未綁定</span>
                 </div>
                 <p class="text-xs text-linen-300/85 leading-relaxed">透過你自己的 GitHub 帳號私密空間（Private Gist）自動同步，任何瀏覽器與手機都 100% 穩定連線！只需第一次設定：</p>
+                <p id="cloudSyncLastResult" class="text-xs font-semibold text-linen-200/90 leading-relaxed">最近同步：尚無紀錄</p>
                 <div class="space-y-2.5">
                     <div class="space-y-1">
                         <div class="flex items-center justify-between">
@@ -1658,6 +1659,99 @@
             }
         }
 
+
+        const CLOUD_SYNC_RESULT_KEY = 'senhuo_last_sync_result';
+        let cloudSyncInFlight = false;
+
+        function formatSyncTime(iso) {
+            const t = new Date(iso);
+            if (isNaN(t.getTime())) return '';
+            const pad = n => String(n).padStart(2, '0');
+            return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`;
+        }
+
+        // 同步結果永遠看得見：設定頁狀態列 + 失敗 toast，不再靜默
+        function setCloudSyncResult(ok, msg, showToastMsg = false) {
+            const at = new Date().toISOString();
+            try { localStorage.setItem(CLOUD_SYNC_RESULT_KEY, JSON.stringify({ ok: !!ok, msg, at })); } catch (e) {}
+            const el = document.getElementById('cloudSyncLastResult');
+            if (el) {
+                el.textContent = `最近同步：${ok ? '成功' : '失敗'} ${formatSyncTime(at)}｜${msg}`;
+                el.className = 'text-xs font-semibold leading-relaxed ' + (ok ? 'text-emerald-300' : 'text-red-300');
+            }
+            if (showToastMsg) showToast(msg, ok ? 3000 : 6000);
+        }
+
+        function renderCloudSyncResult() {
+            const el = document.getElementById('cloudSyncLastResult');
+            if (!el) return;
+            try {
+                const r = JSON.parse(localStorage.getItem(CLOUD_SYNC_RESULT_KEY) || 'null');
+                if (r && r.msg) {
+                    el.textContent = `最近同步：${r.ok ? '成功' : '失敗'} ${formatSyncTime(r.at)}｜${r.msg}`;
+                    el.className = 'text-xs font-semibold leading-relaxed ' + (r.ok ? 'text-emerald-300' : 'text-red-300');
+                    return;
+                }
+            } catch (e) {}
+            el.textContent = '最近同步：尚無紀錄';
+        }
+
+        function describeSyncHttpError(status, action) {
+            if (status === 401 || status === 403) return `${action}失敗：Token 失效或沒有 gist 權限（HTTP ${status}）`;
+            if (status === 404) return `${action}失敗：雲端房間 ID 錯誤或房間不存在（HTTP 404）`;
+            if (status === 429) return `${action}失敗：GitHub 限流，請稍後再開一次（HTTP 429）`;
+            return `${action}失敗：GitHub 回應 HTTP ${status}`;
+        }
+
+        function describeSyncFetchError(e, action) {
+            if (e && e.syncMessage) return e.syncMessage;
+            return `${action}失敗：網路連不上 GitHub，請檢查網路後再開一次`;
+        }
+
+        function syncError(message) {
+            const err = new Error(message);
+            err.syncMessage = message;
+            return err;
+        }
+
+        // 兩邊都改過時合併，不暫停、不跳窗、不刪任何一邊：
+        // 交易/規則/帳戶以 id 聯集；同 id 以較新一邊為準（餘額才對得上）；
+        // 設定/預算以 updatedAt 較新一邊為準；另一邊獨有的交易補套用餘額效果。
+        function mergeLedgerData(localData, remoteData) {
+            const localMs = localData && localData.updatedAt ? new Date(localData.updatedAt).getTime() : 0;
+            const remoteMs = remoteData && remoteData.updatedAt ? new Date(remoteData.updatedAt).getTime() : 0;
+            const baseIsRemote = remoteMs >= localMs;
+            const base = baseIsRemote ? remoteData : localData;
+            const other = baseIsRemote ? localData : remoteData;
+            const merged = { ...getDefaultAppData(), ...JSON.parse(JSON.stringify(base || {})) };
+
+            const mergeById = (baseArr, otherArr) => {
+                const out = Array.isArray(baseArr) ? JSON.parse(JSON.stringify(baseArr)) : [];
+                const seen = new Set(out.map(x => x && x.id).filter(Boolean));
+                const added = [];
+                (Array.isArray(otherArr) ? otherArr : []).forEach(x => {
+                    if (x && x.id && !seen.has(x.id)) { out.push(JSON.parse(JSON.stringify(x))); seen.add(x.id); added.push(x); }
+                    else if (x && !x.id) { out.push(JSON.parse(JSON.stringify(x))); added.push(x); }
+                });
+                return { out, added };
+            };
+
+            const accMerge = mergeById(merged.accounts, other && other.accounts);
+            merged.accounts = accMerge.out;
+            const ruleMerge = mergeById(merged.rules, other && other.rules);
+            merged.rules = ruleMerge.out;
+            const txMerge = mergeById(merged.transactions, other && other.transactions);
+            merged.transactions = txMerge.out;
+            // 交易照日期新到舊排，跟平常畫面一致
+            merged.transactions.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+            merged.dismissedAlerts = { ...((other && other.dismissedAlerts) || {}), ...(merged.dismissedAlerts || {}) };
+            merged.dismissedAlertMonths = { ...((other && other.dismissedAlertMonths) || {}), ...(merged.dismissedAlertMonths || {}) };
+            if (!merged.geminiApiKey && other && other.geminiApiKey) merged.geminiApiKey = other.geminiApiKey;
+
+            return { merged, addedTx: txMerge.added, addedCount: txMerge.added.length + ruleMerge.added.length + accMerge.added.length, baseIsRemote };
+        }
+
         function updateCloudSyncUI(customStatus = '') {
             const token = getGithubToken();
             const syncId = getCloudSyncId();
@@ -1675,6 +1769,7 @@
                     badge.textContent = '尚未綁定';
                 }
             }
+                    renderCloudSyncResult();
         }
 
         function copyCloudSyncId() {
@@ -1752,56 +1847,68 @@
             const token = getGithubToken();
             const syncId = getCloudSyncId();
             if (!token || !syncId) {
-                if (manual) showToast('請先填妥 GitHub Token 與房間 ID');
+                const msg = '同步失敗：尚未綁定 Token 或雲端房間 ID';
+                setCloudSyncResult(false, msg, manual);
                 return false;
             }
             try {
-                // 上傳前檢查：雲端若已被其他裝置更新，先停下避免舊資料覆蓋新資料
+                // 上傳前檢查：雲端若已被其他裝置更新，自動模式改走合併下載，不暫停、不覆蓋
                 const lastSynced = localStorage.getItem('senhuo_last_synced_updated_at') || '';
                 if (lastSynced) {
-                    const checkRes = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncId)}?t=${Date.now()}`, {
-                        headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json' }
-                    });
-                    if (checkRes.ok) {
-                        const gist = await checkRes.json();
-                        const fileObj = gist.files && (gist.files['forest_ledger_sync.json'] || Object.values(gist.files)[0]);
-                        if (fileObj && fileObj.content) {
-                            const remote = JSON.parse(fileObj.content);
-                            if (remote.updatedAt && remote.updatedAt > lastSynced) {
-                                if (manual) {
-                                    if (!confirm('雲端資料已被其他裝置更新，本機是舊資料。直接上傳會覆蓋新資料，確定要上傳嗎？建議先下載同步。')) return false;
-                                } else {
-                                    showToast('雲端有其他裝置的新資料，已暫停自動上傳，請先下載同步');
-                                    return false;
-                                }
+                    let checkRes;
+                    try {
+                        checkRes = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncId)}?t=${Date.now()}`, {
+                            headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json' }
+                        });
+                    } catch (e) {
+                        throw syncError(describeSyncFetchError(e, '雲端上傳'));
+                    }
+                    if (!checkRes.ok) throw syncError(describeSyncHttpError(checkRes.status, '雲端上傳'));
+                    const gist = await checkRes.json();
+                    const fileObj = gist.files && (gist.files['forest_ledger_sync.json'] || Object.values(gist.files)[0]);
+                    if (fileObj && fileObj.content) {
+                        const remote = JSON.parse(fileObj.content);
+                        if (remote.updatedAt && remote.updatedAt > lastSynced) {
+                            if (manual) {
+                                if (!confirm('雲端資料已被其他裝置更新，本機是舊資料。直接上傳會覆蓋新資料，確定要上傳嗎？建議先下載同步（會自動合併兩邊）。')) return false;
+                            } else {
+                                return await pullCloudSyncNow(false);
                             }
                         }
                     }
                 }
                 const payload = { ...appData, geminiApiKey: getGeminiApiKey() || appData.geminiApiKey || '' };
-                const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncId)}`, {
-                    method: 'PATCH',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Accept': 'application/vnd.github+json',
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        files: {
-                            'forest_ledger_sync.json': {
-                                content: JSON.stringify(payload)
+                let res;
+                try {
+                    res = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncId)}`, {
+                        method: 'PATCH',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Accept': 'application/vnd.github+json',
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            files: {
+                                'forest_ledger_sync.json': {
+                                    content: JSON.stringify(payload)
+                                }
                             }
-                        }
-                    })
-                });
-                if (!res.ok) throw new Error('上傳失敗');
+                        })
+                    });
+                } catch (e) {
+                    throw syncError(describeSyncFetchError(e, '雲端上傳'));
+                }
+                if (!res.ok) throw syncError(describeSyncHttpError(res.status, '雲端上傳'));
                 localStorage.setItem('senhuo_last_backup_at', new Date().toISOString());
                 if (payload.updatedAt) localStorage.setItem('senhuo_last_synced_updated_at', payload.updatedAt);
+                localStorage.removeItem(AUTO_BACKUP_PENDING_CLOUD_KEY);
+                updateAutoBackupUI();
                 updateCloudSyncUI('已同步至雲端');
-                if (manual) showToast('已立即上傳覆蓋雲端資料！');
+                setCloudSyncResult(true, manual ? '已立即上傳覆蓋雲端資料' : '已上傳最新資料到雲端', manual);
                 return true;
             } catch (e) {
-                if (manual) showToast('雲端上傳失敗，請檢查 Token 或網路連線');
+                console.error(e);
+                setCloudSyncResult(false, describeSyncFetchError(e, '雲端上傳'), true);
                 return false;
             }
         }
@@ -1891,54 +1998,55 @@
             const token = getGithubToken();
             const syncId = getCloudSyncId();
             if (!token || !syncId) {
-                if (manual) showToast('請先填妥 GitHub Token 與雲端房間 ID');
+                const msg = '同步失敗：尚未綁定 Token 或雲端房間 ID';
+                setCloudSyncResult(false, msg, manual);
                 return false;
             }
+            if (cloudSyncInFlight) return false;
+            cloudSyncInFlight = true;
             try {
-                const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncId)}?t=${Date.now()}`, {
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Accept': 'application/vnd.github+json'
-                    }
-                });
-                if (!res.ok) throw new Error('讀取失敗');
+                let res;
+                try {
+                    res = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncId)}?t=${Date.now()}`, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Accept': 'application/vnd.github+json'
+                        }
+                    });
+                } catch (e) {
+                    throw syncError(describeSyncFetchError(e, '雲端下載'));
+                }
+                if (!res.ok) throw syncError(describeSyncHttpError(res.status, '雲端下載'));
                 const gist = await res.json();
                 const fileObj = gist.files && (gist.files['forest_ledger_sync.json'] || Object.values(gist.files)[0]);
-                if (!fileObj || !fileObj.content) throw new Error('雲端檔案無內容');
-                const remoteData = JSON.parse(fileObj.content);
+                if (!fileObj || !fileObj.content) throw syncError('雲端下載失敗：雲端房間裡沒有帳本檔案');
+                let remoteData;
+                try { remoteData = JSON.parse(fileObj.content); }
+                catch (e) { throw syncError('雲端下載失敗：雲端帳本檔案格式損壞'); }
+
                 const localUpdated = appData && appData.updatedAt ? new Date(appData.updatedAt).getTime() : 0;
                 const remoteUpdated = remoteData.updatedAt ? new Date(remoteData.updatedAt).getTime() : 0;
                 const lastSyncedAt = localStorage.getItem('senhuo_last_synced_updated_at') || '';
                 const lastSyncedMs = lastSyncedAt ? new Date(lastSyncedAt).getTime() : 0;
-                // 本機與雲端都比上次同步新：兩邊都改過，停下來不互相覆蓋
-                if (lastSyncedMs && localUpdated > lastSyncedMs && remoteUpdated > lastSyncedMs && localUpdated !== remoteUpdated) {
-                    if (manual) {
-                        if (!confirm('本機和雲端都改過（例如助理剛幫你記了一筆），直接下載會蓋掉本機修改。確定要下載雲端版嗎？')) return false;
-                    } else {
-                        showToast('本機和雲端都改過，已暫停自動同步，請到設定手動確認');
-                        return false;
-                    }
-                }
-                // 雲端沒有比上次同步新、本機有未上傳修改：不要下載舊雲端蓋掉本機，改上傳
-                if (!manual && lastSyncedMs && remoteUpdated <= lastSyncedMs && localUpdated > lastSyncedMs) {
+                const pending = localStorage.getItem(AUTO_BACKUP_PENDING_CLOUD_KEY) === '1';
+                const bothChanged = !!(lastSyncedMs && localUpdated > lastSyncedMs && remoteUpdated > lastSyncedMs && localUpdated !== remoteUpdated);
+
+                // 本機有未上傳修改、雲端沒更新、也沒有待補傳：直接上傳，不下載舊雲端
+                if (!manual && !pending && lastSyncedMs && remoteUpdated <= lastSyncedMs && localUpdated > lastSyncedMs) {
+                    cloudSyncInFlight = false;
                     return await pushCloudSyncNow(false);
                 }
-                // 開啟自動同步（manual=false）不跳 confirm：
-                // 同步標記為空（從未同步）或雲端比上次同步新，直接自動下載雲端，
-                // 不因本機 updatedAt 較新（本機任何存檔都會更新它）就擋下。
-                // 只有手動下載且本機明顯較新時才詢問。
-                if (manual && localUpdated && remoteUpdated && localUpdated > remoteUpdated + 60000) {
-                    if (!confirm('本機資料比雲端新，下載會覆蓋本機較新的修改。確定要下載嗎？')) return false;
-                }
-                // 自動下載覆蓋本機前，先留一份本機備份（內容相同時自動略過）
-                if (!manual) {
-                    try { writeLocalAutoBackup('before-autopull'); } catch (e) {}
-                }
-                appData = { ...getDefaultAppData(), ...remoteData };
+
+                // 合併兩邊（兩邊都改過、待補傳、手動下載都走這裡）：不跳窗、不暫停、不刪任何一邊
+                try { writeLocalAutoBackup('before-merge-pull'); } catch (e) {}
+                const { merged, addedTx, addedCount, baseIsRemote } = mergeLedgerData(appData, remoteData);
+                appData = merged;
                 mergeLocalDismissedAlerts();
-                if (remoteData.geminiApiKey) {
-                    localStorage.setItem(GEMINI_API_KEY_STORAGE, remoteData.geminiApiKey);
-                    updateLockedConnectionsVault({ geminiApiKey: remoteData.geminiApiKey });
+                // 另一邊獨有的交易，補套用餘額效果（較新一邊的餘額本來不含這些筆）
+                addedTx.forEach(tx => { try { applyTransactionEffect(tx, 1); } catch (e) {} });
+                if (appData.geminiApiKey) {
+                    localStorage.setItem(GEMINI_API_KEY_STORAGE, appData.geminiApiKey);
+                    updateLockedConnectionsVault({ geminiApiKey: appData.geminiApiKey });
                 }
                 if (appData.dismissedAlertMonths) {
                     Object.keys(appData.dismissedAlertMonths).forEach(ym => {
@@ -1947,21 +2055,43 @@
                         }
                     });
                 }
+
+                const mergedDiffersFromRemote = addedCount > 0 || !baseIsRemote;
+                if (mergedDiffersFromRemote) {
+                    // 合併結果比雲端多東西：標記先對齊雲端版本，再上傳合併版（防覆蓋檢查不會擋）
+                    appData.updatedAt = new Date().toISOString();
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                    if (remoteData.updatedAt) localStorage.setItem('senhuo_last_synced_updated_at', remoteData.updatedAt);
+                    localStorage.removeItem(AUTO_BACKUP_PENDING_CLOUD_KEY);
+                    renderAll();
+                    cloudSyncInFlight = false;
+                    const pushed = await pushCloudSyncNow(false);
+                    if (pushed) {
+                        updateCloudSyncUI('已自動合併並同步');
+                        setCloudSyncResult(true, bothChanged || pending ? '兩邊資料已自動合併並同步到雲端' : '已自動合併並同步到雲端', !manual ? false : true);
+                        if (!manual) showToast('已自動合併兩邊資料並同步');
+                    }
+                    return pushed;
+                }
+
+                // 合併結果就是雲端版：直接採用，不用再上傳
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
                 localStorage.setItem('senhuo_last_backup_at', new Date().toISOString());
                 if (remoteData.updatedAt) localStorage.setItem('senhuo_last_synced_updated_at', remoteData.updatedAt);
-                // 已下載雲端最新版，舊的待補傳標記作廢，避免下次開啟把舊本機補傳上去
                 localStorage.removeItem(AUTO_BACKUP_PENDING_CLOUD_KEY);
+                updateAutoBackupUI();
                 updateCloudSyncUI('已從雲端同步最新資料');
+                setCloudSyncResult(true, '已從雲端同步最新資料', manual);
                 updateGeminiKeyUI();
                 renderAll();
-                if (manual) showToast('已成功從雲端下載並覆蓋最新帳務！');
-                else if (!lastSyncedMs || remoteUpdated > lastSyncedMs) showToast('已自動同步雲端最新資料');
+                if (!manual && (!lastSyncedMs || remoteUpdated > lastSyncedMs)) showToast('已自動同步雲端最新資料');
                 return true;
             } catch (e) {
                 console.error(e);
-                if (manual) showToast('從雲端下載失敗，請檢查 Token 與房間 ID');
+                setCloudSyncResult(false, describeSyncFetchError(e, '雲端下載'), true);
                 return false;
+            } finally {
+                cloudSyncInFlight = false;
             }
         }
 
@@ -5197,17 +5327,11 @@
         async function flushPendingCloudBackup() {
             if (localStorage.getItem(AUTO_BACKUP_PENDING_CLOUD_KEY) !== '1') return;
             if (!getGithubToken() || !getCloudSyncId()) return;
-            // 從未同步過：無法判斷本機是否最新，不補傳覆蓋雲端，清掉 pending 只保留本機備份
-            if (!localStorage.getItem('senhuo_last_synced_updated_at')) {
-                localStorage.removeItem(AUTO_BACKUP_PENDING_CLOUD_KEY);
-                updateAutoBackupUI();
-                return;
-            }
-            const ok = await pushCloudSyncNow(false);
+            // 待補傳時先合併下載：雲端較新也合併兩邊，不卡住、不覆蓋
+            const ok = await pullCloudSyncNow(false);
             if (ok) {
                 localStorage.removeItem(AUTO_BACKUP_PENDING_CLOUD_KEY);
                 updateAutoBackupUI();
-                showToast('已補傳上次關閉時的自動備份到雲端');
             }
         }
 
