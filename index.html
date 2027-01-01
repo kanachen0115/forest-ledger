@@ -2687,7 +2687,7 @@
                 const emgBal = balOf(emgIds), annBal = balOf(annIds);
                 const invBal = (appData.accounts || []).filter(a => a.category === 'investment').reduce((s, a) => s + getAccountValueInTWD(a), 0);
 
-                const livingBudget = Math.round((Number(appData.weeklyLivingBudget) || 3000) * 52 / 12);
+                const livingBudget = (Number(appData.weeklyLivingBudget) || 3000) * 5;
                 const livTxs = prevTxs.filter(t => t.type === 'living');
                 const fixTxs = prevTxs.filter(t => t.type === 'fixed');
                 const othTxs = prevTxs.filter(t => t.type === 'other');
