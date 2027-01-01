@@ -514,7 +514,7 @@
                 </div>
                 <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                     <span id="advanceOutstandingAmount" class="text-2xl sm:text-3xl font-bold text-terracotta-600 tabular-nums whitespace-nowrap">NT$ 0</span>
-                    <span id="advanceSummaryLabel" class="text-xs text-forest-700 whitespace-nowrap">代墊出去 NT$ 0・已收回 NT$ 0</span>
+                    <span id="advanceSummaryLabel" class="text-xs text-forest-700 whitespace-nowrap"></span>
                 </div>
                 <div id="advanceList" class="space-y-1.5"></div>
             </div>
@@ -2747,20 +2747,19 @@
             const badge = document.getElementById('advanceOutstandingBadge');
             if (badge) badge.textContent = outstanding > 0 ? `未收回 ${formatCurrency(outstanding)}` : '全部收回';
             const sumEl = document.getElementById('advanceSummaryLabel');
-            if (sumEl) sumEl.textContent = `代墊出去 ${formatCurrency(outTotal)}・已收回 ${formatCurrency(inTotal)}`;
+            if (sumEl) sumEl.textContent = outstanding > 0 ? '只列還欠的' : '';
 
-            // 收回金額由最舊的代墊先沖銷，逐筆標示狀態
+            // 收回金額由最舊的代墊先沖銷；明細只列還欠的，還完的不出現（2027-01-01 Chen 要求）
             let pool = inTotal;
-            const outRows = outs.map(t => {
+            const rows = outs.map(t => {
                 const amt = Math.abs(Number(t.amount) || 0);
                 const covered = Math.min(pool, amt);
                 pool -= covered;
-                const status = covered >= amt ? '已收回' : (covered > 0 ? `部分收回 ${formatCurrency(covered)}` : '未收回');
-                const cls = covered >= amt ? 'bg-emerald-700/10 text-emerald-700' : 'bg-terracotta-600/10 text-terracotta-600';
-                return { date: t.date || '', title: t.title || '（無標題）', amt, sign: '-', status, cls };
-            });
-            const inRows = ins.map(t => ({ date: t.date || '', title: t.title || '（無標題）', amt: Math.abs(Number(t.amount) || 0), sign: '+', status: '收回', cls: 'bg-emerald-700/10 text-emerald-700' }));
-            const rows = outRows.concat(inRows).sort((a, b) => b.date.localeCompare(a.date));
+                const remaining = amt - covered;
+                if (remaining <= 0) return null;
+                const status = covered > 0 ? '部分收回・還欠' : '未收回';
+                return { date: t.date || '', title: t.title || '（無標題）', amt: remaining, sign: '-', status, cls: 'bg-terracotta-600/10 text-terracotta-600' };
+            }).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date));
             listEl.innerHTML = rows.length ? rows.map(r => `
                 <div class="flex items-center gap-2 bg-linen-50 border border-linen-200 rounded-xl px-3 py-2 text-xs">
                     <span class="text-forest-700 tabular-nums whitespace-nowrap shrink-0">${escapeHtml(r.date)}</span>
@@ -2768,7 +2767,7 @@
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 ${r.cls}">${escapeHtml(r.status)}</span>
                     <span class="font-bold tabular-nums whitespace-nowrap shrink-0 ${r.sign === '+' ? 'text-emerald-700' : 'text-terracotta-600'}">${r.sign}${formatCurrency(r.amt)}</span>
                 </div>`).join('')
-                : '<p class="text-xs text-forest-700">目前沒有代墊紀錄</p>';
+                : '<p class="text-xs text-forest-700">目前沒有還欠的代墊</p>';
 
         }
 
@@ -2851,7 +2850,7 @@
                     ${hasSalary ? '' : `<p class="text-terracotta-600 font-semibold">⚠ 資料不完整：上月沒有薪水入帳紀錄，收入 ${formatCurrency(inc)} 不能當全部收入看，不要用它算結餘。</p>`}
                     <p><strong>有存的</strong>：緊急預備金本月撥入 ${formatCurrency(emgIn)}，現額 ${formatCurrency(emgBal)}；年支撥入 ${formatCurrency(annIn)}、動用 ${formatCurrency(annOut)}，現額 ${formatCurrency(annBal)}；投資撥入 ${formatCurrency(invIn)}，投資帳戶現額約 ${formatCurrency(invBal)}。</p>
                     <p><strong>花多的</strong>：生活支出 ${formatCurrency(liv)}／預算 ${formatCurrency(livingBudget)}${liv <= livingBudget ? '，在預算內' : `，超 ${formatCurrency(liv - livingBudget)}`}，最大筆：${top(livTxs, 3) || '無'}。固定帳單 ${formatCurrency(fix)}，最大筆：${top(fixTxs, 3) || '無'}。自由金花 ${formatCurrency(oth)}${medical > 0 ? `，其中醫療 ${formatCurrency(medical)}` : ''}，主要項目：${top(othTxs, 3) || '無'}。</p>
-                    <p><strong>代墊</strong>：代墊出去 ${formatCurrency(advOut)}、已收回 ${formatCurrency(advIn)}、<strong>未收回 ${formatCurrency(advDue)}</strong>；另有無標題／餘額調整紀錄 ${unknown.length} 筆（與代墊無關，是早期沒寫標題的紀錄）。</p>
+                    <p><strong>代墊</strong>：${advDue > 0 ? `還欠 <strong>${formatCurrency(advDue)}</strong> 沒收回` : '全部收回，沒有還欠的'}；另有無標題／餘額調整紀錄 ${unknown.length} 筆（與代墊無關，是早期沒寫標題的紀錄）。</p>
                     <p><strong>調整建議</strong>：${advice.map(escapeHtml).join(' ')}</p>
                 `;
             }
