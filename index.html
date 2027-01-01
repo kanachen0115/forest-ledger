@@ -5117,18 +5117,40 @@
             return true;
         }
 
-        function cloudBackupOnClose() {
+        async function cloudBackupOnClose() {
             const token = getGithubToken();
             const syncId = getCloudSyncId();
             if (!token || !syncId || !appData) return;
             const lastSynced = localStorage.getItem('senhuo_last_synced_updated_at') || '';
-            const dirty = !lastSynced || (appData.updatedAt && appData.updatedAt > lastSynced);
+            // 從未同步過（標記為空）：無法判斷本機是否為最新，只做本機備份，絕不上傳覆蓋雲端
+            if (!lastSynced) return;
+            const dirty = appData.updatedAt && appData.updatedAt > lastSynced;
             if (!dirty) return;
             const now = Date.now();
             if (now - lastAutoBackupCloudAt < 5000) return; // 節流，避免切換洗版
             lastAutoBackupCloudAt = now;
-            // 先標 pending：上傳被關閉取消時，下次開啟補傳
+            // 先標 pending：檢查或上傳被關閉取消時，下次開啟補傳（補傳走 pushCloudSyncNow 同樣有防覆蓋檢查）
             localStorage.setItem(AUTO_BACKUP_PENDING_CLOUD_KEY, '1');
+            // 上傳前檢查（與 pushCloudSyncNow 一致）：雲端已被其他裝置更新就停下，
+            // 只保留本機備份，不上傳，避免本機舊資料整份覆蓋雲端新資料
+            try {
+                const checkRes = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncId)}?t=${Date.now()}`, {
+                    keepalive: true,
+                    headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json' }
+                });
+                if (!checkRes.ok) return; // 查不到雲端狀態就不上傳，pending 留待下次開啟補傳時再檢查
+                const gist = await checkRes.json();
+                const fileObj = gist.files && (gist.files['forest_ledger_sync.json'] || Object.values(gist.files)[0]);
+                if (fileObj && fileObj.content) {
+                    const remote = JSON.parse(fileObj.content);
+                    if (remote.updatedAt && (remote.updatedAt > lastSynced || remote.updatedAt > appData.updatedAt)) {
+                        localStorage.removeItem(AUTO_BACKUP_PENDING_CLOUD_KEY);
+                        return;
+                    }
+                }
+            } catch (e) {
+                return; // 檢查失敗不上傳，pending 保留
+            }
             const payload = { ...appData, geminiApiKey: getGeminiApiKey() || appData.geminiApiKey || '' };
             try {
                 fetch(`https://api.github.com/gists/${encodeURIComponent(syncId)}`, {
@@ -5164,6 +5186,12 @@
         async function flushPendingCloudBackup() {
             if (localStorage.getItem(AUTO_BACKUP_PENDING_CLOUD_KEY) !== '1') return;
             if (!getGithubToken() || !getCloudSyncId()) return;
+            // 從未同步過：無法判斷本機是否最新，不補傳覆蓋雲端，清掉 pending 只保留本機備份
+            if (!localStorage.getItem('senhuo_last_synced_updated_at')) {
+                localStorage.removeItem(AUTO_BACKUP_PENDING_CLOUD_KEY);
+                updateAutoBackupUI();
+                return;
+            }
             const ok = await pushCloudSyncNow(false);
             if (ok) {
                 localStorage.removeItem(AUTO_BACKUP_PENDING_CLOUD_KEY);
