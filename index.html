@@ -338,12 +338,12 @@
 
                     <div class="bg-linen-50 border border-linen-300/80 rounded-xl p-2.5 flex items-start gap-2 text-[11px] text-forest-900 leading-snug">
                         <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5"></i>
-                        <span id="weeklyAiTip">AI 建議：目前生活費餘額充裕，維持每日花費節奏即可。</span>
+                        <span id="weeklyAiTip">本週剩餘會顯示在這裡。</span>
                     </div>
                 </div>
 
-                <!-- 卡片 F：累計自由金池 -->
-                <div class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-2xs flex flex-col justify-between space-y-3.5">
+                <!-- 卡片 F：自由金已併入生活費，不顯示 -->
+                <div class="hidden bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-2xs flex flex-col justify-between space-y-3.5">
                     <div class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                             <h2 class="font-serif text-base sm:text-lg font-bold tracking-tight text-forest-950 flex items-center gap-2 whitespace-nowrap">
@@ -495,7 +495,7 @@
                     </div>
                     <div class="mt-1 bg-linen-50 border border-linen-300 rounded-xl p-2.5 flex items-start gap-2 text-[11px] text-forest-900 leading-snug">
                         <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5"></i>
-                        <span id="emergencyAiTip">AI 建議：目前每月穩定撥入，距離第一階段22萬目標越來越近！</span>
+                        <span id="emergencyAiTip">每月穩定撥入中。</span>
                     </div>
                 </div>
             </div>
@@ -533,8 +533,8 @@
                 <div class="grid grid-cols-2 gap-1.5 sm:gap-2 text-xs">
                     <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block">固定費總額</span><strong id="fixedTotalAmount" class="text-sm text-forest-950 tabular-nums">NT$ 0</strong></div>
                     <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block">已付／已記</span><strong id="fixedPaidAmount" class="text-sm text-emerald-700 tabular-nums">NT$ 0</strong></div>
-                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block">本月真正能花</span><strong id="trueFreeAmount" class="text-sm tabular-nums">NT$ 0</strong></div>
-                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block">扣已花自由金後</span><strong id="trueFreeAfterSpent" class="text-sm tabular-nums">NT$ 0</strong></div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block">本月生活費總額</span><strong id="trueFreeAmount" class="text-sm tabular-nums">NT$ 0</strong></div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block">每週生活費（÷5）</span><strong id="trueFreeAfterSpent" class="text-sm tabular-nums">NT$ 0</strong></div>
                 </div>
                 <p id="trueFreeFormula" class="text-[11px] text-forest-700 leading-relaxed break-words"></p>
                 <div id="fixedUnpaidList" class="space-y-1.5"></div>
@@ -548,7 +548,7 @@
                 </div>
             </div>
 
-            <!-- 卡片 E（首頁最下方）：上月收支月結 AI 總結與調整建議報告 -->
+            <!-- 卡片 E（首頁最下方）：上月收支月結報告 -->
             <div id="monthlyReviewSection" class="bg-linen-100 rounded-2xl p-4 pb-20 sm:p-5 sm:pb-20 border border-linen-300 shadow-2xs space-y-3.5 scroll-mt-24">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -557,10 +557,10 @@
                         </div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <h2 id="monthlyReviewTitle" class="font-serif text-[15px] sm:text-lg whitespace-nowrap font-bold tracking-tight text-forest-950">上月收支月結 AI 建議報告</h2>
+                                <h2 id="monthlyReviewTitle" class="font-serif text-[15px] sm:text-lg whitespace-nowrap font-bold tracking-tight text-forest-950">上月收支月結報告</h2>
                                 <span id="monthlyReviewBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-600 border border-amber-500/30">待閱讀</span>
                             </div>
-                            <p id="monthlyReviewSubtitle" class="text-[11px] text-forest-700">每月自動結算前一個月花費與AI分類調整建議</p>
+                            <p id="monthlyReviewSubtitle" class="text-[11px] text-forest-700">每月自動結算前一個月花費</p>
                         </div>
                     </div>
                     <button type="button" onclick="refreshMonthlyReviewReport(true)" class="px-3 py-2 rounded-xl bg-linen-200 hover:bg-linen-300 active:scale-95 text-forest-950 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition cursor-pointer" title="重新整理上月分析">
@@ -749,7 +749,7 @@
                         <option value="living">生活支出</option>
                         <option value="fixed">固定支出</option>
                         <option value="annual">年支出</option>
-                        <option value="other">自由金支出</option>
+                        <option value="other">生活費（其他）</option>
                         <option value="misc">其他（支出）</option>
                         <option value="miscin">其他（收入）</option>
                         <option value="income">收入</option>
@@ -975,7 +975,7 @@
                         <option value="living">生活支出</option>
                         <option value="fixed">固定支出</option>
                         <option value="annual">年支出</option>
-                        <option value="other">自由金支出</option>
+                        <option value="other">生活費（其他）</option>
                         <option value="misc">其他（支出）</option>
                         <option value="miscin">其他（收入）</option>
                         <option value="income">收入</option>
@@ -2259,15 +2259,18 @@
                 }
             });
 
-            const livingBudget = (Number(appData.weeklyLivingBudget) || 3000) * 5;
             const transferAlloc = annualAlloc + savingsAlloc + investAlloc + jointAlloc + otherAlloc;
-            const allocatedBeforeFree = livingBudget + fixedExpense + transferAlloc;
-            const freeCashRaw = totalIncome - allocatedBeforeFree;
-            const freeCash = Math.max(0, freeCashRaw);
+            // 生活費餘額制（2027-01-02 Chen 定）：扣完全部固定費、存完全部撥款，剩下全是生活費，沒有上限；每週＝餘額÷5
+            const livingBudget = totalIncome - fixedExpense - transferAlloc;
+            const weeklyLivingBudget = livingBudget / 5;
+            const allocatedBeforeFree = fixedExpense + transferAlloc;
+            const freeCashRaw = 0;
+            const freeCash = 0;
 
             return {
                 totalIncome,
                 livingBudget,
+                weeklyLivingBudget,
                 fixedExpense,
                 annualAlloc,
                 savingsAlloc,
@@ -2403,7 +2406,7 @@
                     key: `monthly_report_${prevYm}`,
                     icon: 'file-bar-chart-2',
                     title: `${prevYm.replace('-', ' 年 ')} 月收支月結 AI 報告已出爐`,
-                    desc: '點擊查看上月花費結構分析與AI預算調整建議',
+                    desc: '點擊查看上月花費結構分析',
                     actionText: '查看月報',
                     onClick: 'handleViewMonthlyReportClick()'
                 });
@@ -2641,9 +2644,9 @@
 
             // 2. 本週生活費預算
             const week = getWeekRangeInfo();
-            const weeklyLimit = Number(appData.weeklyLivingBudget) || 3000;
+            const weeklyLimit = calculateMonthlyPlan(getCurrentYearMonth()).weeklyLivingBudget;
             const weeklySpent = (appData.transactions || [])
-                .filter(t => t.type === 'living' && t.date >= week.startStr && t.date <= week.endStr)
+                .filter(t => (t.type === 'living' || t.type === 'other') && t.date >= week.startStr && t.date <= week.endStr)
                 .reduce((s, t) => s + (Number(t.amount) || 0), 0);
             const weeklyRemain = weeklyLimit - weeklySpent;
             const weeklyPct = Math.max(0, Math.min(100, (weeklyRemain / weeklyLimit) * 100));
@@ -2652,20 +2655,20 @@
             const remEl = document.getElementById('weeklyRemainingAmount');
             remEl.textContent = formatCurrency(weeklyRemain);
             remEl.className = `text-xl sm:text-2xl font-bold tabular-nums whitespace-nowrap ${weeklyRemain < 0 ? 'text-terracotta-600' : 'text-forest-950'}`;
-            document.getElementById('weeklyCycleBadge').textContent = `上限 ${formatCurrency(weeklyLimit)}`;
+            document.getElementById('weeklyCycleBadge').textContent = `本週額度 ${formatCurrency(weeklyLimit)}`;
             const wBar = document.getElementById('weeklyProgressBar');
             wBar.style.width = `${weeklyPct}%`;
             wBar.className = `h-full rounded-full transition-all duration-300 ${weeklyRemain < 0 ? 'bg-terracotta-500' : 'bg-forest-600'}`;
             document.getElementById('weeklyDateRange').textContent = week.label;
             const daysLeft = Math.max(1, Math.round((new Date(week.endStr + 'T00:00:00') - new Date(new Date().toDateString())) / 86400000) + 1);
             document.getElementById('weeklyAiTip').textContent = weeklyRemain < 0
-                ? `AI 提醒：本週已超支 ${formatCurrency(Math.abs(weeklyRemain))}，建議從自由金池調度平衡。`
-                : `AI 建議：本週剩餘 ${formatCurrency(weeklyRemain)}，剩 ${daysLeft} 天，平均每日可用 ${formatCurrency(Math.max(0, Math.floor(weeklyRemain / daysLeft)))}。`;
+                ? `本週已超支 ${formatCurrency(Math.abs(weeklyRemain))}。`
+                : `本週剩餘 ${formatCurrency(weeklyRemain)}，剩 ${daysLeft} 天，平均每日可用 ${formatCurrency(Math.max(0, Math.floor(weeklyRemain / daysLeft)))}。`;
 
             // 3. 自由金支出紀錄
             const curYm = getCurrentYearMonth();
             const curYear = String(new Date().getFullYear());
-            const freePool = calculateCumulativeFreeCashPool();
+            const freePool = { available: 0, totalIn: 0, totalSpent: 0, isDesignated: false };
             const freeAccNames = (appData.freeCashAccountIds || [])
                 .map(id => (appData.accounts || []).find(a => a.id === id)?.name)
                 .filter(Boolean);
@@ -2852,16 +2855,13 @@
             setText('fixedTotalAmount', formatCurrency(plan.fixedExpense));
             setText('fixedPaidAmount', formatCurrency(fixedPaid));
 
-            const monthFreeSpent = (appData.transactions || [])
-                .filter(t => t.type === 'other' && (t.date || '').startsWith(curYm))
-                .reduce((sum, t) => sum + Math.abs(Number(t.amount) || 0), 0);
-            const trueFree = plan.freeCashRaw;
-            const afterSpent = trueFree - monthFreeSpent;
+            const trueFree = plan.livingBudget;
+            const afterSpent = plan.weeklyLivingBudget;
             const trueEl = document.getElementById('trueFreeAmount');
             const afterEl = document.getElementById('trueFreeAfterSpent');
             if (trueEl) { trueEl.textContent = formatCurrency(trueFree); trueEl.className = 'text-sm tabular-nums ' + (trueFree < 0 ? 'text-terracotta-600' : 'text-emerald-700'); }
             if (afterEl) { afterEl.textContent = formatCurrency(afterSpent); afterEl.className = 'text-sm tabular-nums ' + (afterSpent < 0 ? 'text-terracotta-600' : 'text-emerald-700'); }
-            setText('trueFreeFormula', `算法：收入 ${formatCurrency(plan.totalIncome)} − 生活費預算 ${formatCurrency(plan.livingBudget)} − 固定費 ${formatCurrency(plan.fixedExpense)} − 全部撥款 ${formatCurrency(plan.transferAlloc)}（年支 ${formatCurrency(plan.annualAlloc)}、緊急 ${formatCurrency(plan.savingsAlloc)}、投資 ${formatCurrency(plan.investAlloc)}、共同 ${formatCurrency(plan.jointAlloc)}${plan.otherAlloc ? `、其他 ${formatCurrency(plan.otherAlloc)}` : ''}）＝ ${formatCurrency(trueFree)}。`);
+            setText('trueFreeFormula', `算法：收入 ${formatCurrency(plan.totalIncome)} − 固定費 ${formatCurrency(plan.fixedExpense)} − 全部撥款 ${formatCurrency(plan.transferAlloc)}（年支 ${formatCurrency(plan.annualAlloc)}、緊急 ${formatCurrency(plan.savingsAlloc)}、投資 ${formatCurrency(plan.investAlloc)}、共同 ${formatCurrency(plan.jointAlloc)}${plan.otherAlloc ? `、其他 ${formatCurrency(plan.otherAlloc)}` : ''}）＝ 生活費 ${formatCurrency(trueFree)}，每週 ${formatCurrency(plan.weeklyLivingBudget)}。`);
 
             listEl.innerHTML = unpaid.length ? unpaid.map(r => `
                 <div class="flex items-center gap-2 bg-linen-50 border border-linen-200 rounded-xl px-3 py-2 text-xs">
@@ -2924,9 +2924,9 @@
             if (statsGrid) {
                 statsGrid.innerHTML = `
                     <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block whitespace-nowrap">上月收入</span><strong class="text-xs sm:text-sm text-emerald-700 tabular-nums">${formatCurrency(inc)}</strong></div>
-                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block whitespace-nowrap">生活支出</span><strong class="text-xs sm:text-sm text-forest-950 tabular-nums">${formatCurrency(liv)}</strong></div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block whitespace-nowrap">生活費</span><strong class="text-xs sm:text-sm text-forest-950 tabular-nums">${formatCurrency(liv + oth)}</strong></div>
                     <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block whitespace-nowrap">固定帳單</span><strong class="text-xs sm:text-sm text-forest-950 tabular-nums">${formatCurrency(fix)}</strong></div>
-                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block whitespace-nowrap">自由金花費</span><strong class="text-xs sm:text-sm text-amber-600 tabular-nums">${formatCurrency(oth)}</strong></div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block whitespace-nowrap">共 ${prevTxs.length} 筆</span><strong class="text-xs sm:text-sm text-forest-950 tabular-nums">${prevYm.replace('-', ' 年 ')} 月</strong></div>
                 `;
             }
 
@@ -2951,7 +2951,10 @@
                 const emgBal = balOf(emgIds), annBal = balOf(annIds);
                 const invBal = (appData.accounts || []).filter(a => a.category === 'investment').reduce((s, a) => s + getAccountValueInTWD(a), 0);
 
-                const livingBudget = (Number(appData.weeklyLivingBudget) || 3000) * 5;
+                const livingBudget = calculateMonthlyPlan(prevYm).livingBudget;
+                const livTotal = liv + oth;
+                const jointIn = sum(trf.filter(t => (accById(t.toAccountId) || {}).category === 'joint'));
+                const savedTotal = emgIn + annIn + invIn + jointIn;
                 const livTxs = prevTxs.filter(t => t.type === 'living');
                 const fixTxs = prevTxs.filter(t => t.type === 'fixed');
                 const othTxs = prevTxs.filter(t => t.type === 'other');
@@ -2961,25 +2964,38 @@
                 const advOut = sum(allTxs.filter(t => t.type === 'misc'));
                 const advIn = sum(allTxs.filter(t => t.type === 'miscin'));
                 const advDue = Math.max(0, advOut - advIn);
-                const unknown = allTxs.filter(t => !(t.title || '').trim() || (t.title || '').includes('餘額調整'));
 
                 const hasSalary = prevTxs.some(t => t.type === 'income' && (/薪/.test(t.title || '') || Math.abs(Number(t.amount) || 0) >= 30000));
+                const red = v => `<strong class="text-terracotta-600 tabular-nums">${formatCurrency(v)}</strong>`;
+                const green = v => `<strong class="text-emerald-700 tabular-nums">${formatCurrency(v)}</strong>`;
+                const over = livTotal - livingBudget;
                 const advice = [];
-                advice.push(liv <= livingBudget
-                    ? `生活支出在預算內（差 ${formatCurrency(livingBudget - liv)}），不用砍；要省先看最大筆是不是特例。`
-                    : `生活支出超預算 ${formatCurrency(liv - livingBudget)}，先從最大幾筆下手。`);
-                if (advDue > 0) advice.push(`代墊還有 ${formatCurrency(advDue)} 沒收回，別忘記收。`);
-                if (unknown.length) advice.push(`無標題紀錄 ${unknown.length} 筆有空再補標題，不然報表會失真。`);
-                if (medical > 0 && oth > 0 && medical / oth >= 0.5) advice.push(`自由金主要是醫療突發，不是亂花，靠緩衝池吸收就好。`);
-                if (!hasSalary) advice.push(`上月沒有薪水入帳紀錄，收入欄不能看，先補登錄再談結餘。`);
+                advice.push(over <= 0
+                    ? `生活費在額度內，還剩 ${green(Math.abs(over))}，不用砍。`
+                    : `生活費超支 ${red(over)}，先從最大幾筆下手。`);
+                if (advDue > 0) advice.push(`代墊還有 ${red(advDue)} 沒收回，別忘記收。`);
+                if (medical > 0 && oth > 0 && medical / oth >= 0.5) advice.push(`生活費裡醫療占 ${red(medical)}，是突發不是亂花。`);
+                if (!hasSalary) advice.push(`上月沒有薪水入帳紀錄，收入 ${red(inc)} 不能當全部收入，先補登錄再談結餘。`);
 
                 body.innerHTML = `
-                    <p class="font-bold text-forest-950">${prevYm.replace('-', ' 年 ')} 月全體流向整合報告（共 ${prevTxs.length} 筆）：</p>
-                    ${hasSalary ? '' : `<p class="text-terracotta-600 font-semibold">⚠ 資料不完整：上月沒有薪水入帳紀錄，收入 ${formatCurrency(inc)} 不能當全部收入看，不要用它算結餘。</p>`}
-                    <p><strong>有存的</strong>：緊急預備金本月撥入 ${formatCurrency(emgIn)}，現額 ${formatCurrency(emgBal)}；年支撥入 ${formatCurrency(annIn)}、動用 ${formatCurrency(annOut)}，現額 ${formatCurrency(annBal)}；投資撥入 ${formatCurrency(invIn)}，投資帳戶現額約 ${formatCurrency(invBal)}。</p>
-                    <p><strong>花多的</strong>：生活支出 ${formatCurrency(liv)}／預算 ${formatCurrency(livingBudget)}${liv <= livingBudget ? '，在預算內' : `，超 ${formatCurrency(liv - livingBudget)}`}，最大筆：${top(livTxs, 3) || '無'}。固定帳單 ${formatCurrency(fix)}，最大筆：${top(fixTxs, 3) || '無'}。自由金花 ${formatCurrency(oth)}${medical > 0 ? `，其中醫療 ${formatCurrency(medical)}` : ''}，主要項目：${top(othTxs, 3) || '無'}。</p>
-                    <p><strong>代墊</strong>：${advDue > 0 ? `還欠 <strong>${formatCurrency(advDue)}</strong> 沒收回` : '全部收回，沒有還欠的'}；另有無標題／餘額調整紀錄 ${unknown.length} 筆（與代墊無關，是早期沒寫標題的紀錄）。</p>
-                    <p><strong>調整建議</strong>：${advice.map(escapeHtml).join(' ')}</p>
+                    <div>
+                        <p class="font-bold text-forest-950">有存的</p>
+                        <p class="text-2xl font-bold text-emerald-700 tabular-nums">全部完成 ${formatCurrency(savedTotal)}</p>
+                        <p class="text-[11px] text-forest-700 leading-relaxed">緊急 ${formatCurrency(emgIn)}（現額 ${formatCurrency(emgBal)}）・年支 ${formatCurrency(annIn)}（動用 ${formatCurrency(annOut)}，現額 ${formatCurrency(annBal)}）・投資 ${formatCurrency(invIn)}（現額約 ${formatCurrency(invBal)}）${jointIn ? `・共同帳戶 ${formatCurrency(jointIn)}` : ''}</p>
+                    </div>
+                    <div>
+                        <p class="font-bold text-forest-950">生活費</p>
+                        <p class="text-2xl font-bold tabular-nums ${over > 0 ? 'text-terracotta-600' : 'text-emerald-700'}">${over > 0 ? `超支 ${formatCurrency(over)}` : `還剩 ${formatCurrency(Math.abs(over))}`}</p>
+                        <p class="text-[11px] text-forest-700 leading-relaxed">花了 ${formatCurrency(livTotal)}／額度 ${formatCurrency(livingBudget)}，最大筆：${top(livTxs.concat(othTxs), 3) || '無'}。固定帳單 ${formatCurrency(fix)}，最大筆：${top(fixTxs, 3) || '無'}。</p>
+                    </div>
+                    <div>
+                        <p class="font-bold text-forest-950">代墊</p>
+                        <p class="text-2xl font-bold tabular-nums ${advDue > 0 ? 'text-terracotta-600' : 'text-emerald-700'}">${advDue > 0 ? `還欠 ${formatCurrency(advDue)}` : '全部收回'}</p>
+                    </div>
+                    <div class="pt-1 border-t border-linen-200">
+                        <p class="font-bold text-forest-950">調整建議</p>
+                        <p class="text-[11px] sm:text-xs text-forest-700 leading-relaxed">${advice.join(' ')}</p>
+                    </div>
                 `;
             }
         }
@@ -3294,30 +3310,29 @@
             document.getElementById('allocCurrentMonthTitle').textContent = `${curYm.replace('-', ' 年 ')} 月收入結構分配`;
             document.getElementById('allocIncomeSummary').textContent = `當月固定總收入：${formatCurrency(plan.totalIncome)}`;
             document.getElementById('allocPieCenterTotal').textContent = formatCurrency(plan.totalIncome);
-            document.getElementById('weeklyBudgetSubtitle').textContent = `每星期 ${Number(appData.weeklyLivingBudget || 3000).toLocaleString()}（每月預留5週共 ${plan.livingBudget.toLocaleString()}）`;
+            document.getElementById('weeklyBudgetSubtitle').textContent = `扣固定與撥款後餘額 ${formatCurrency(plan.livingBudget)}，每週 ${formatCurrency(plan.weeklyLivingBudget)}（÷5週）`;
 
             const buckets = [
-                { name: '生活支出', amt: plan.livingBudget, color: '#2E6F4E' },
                 { name: '固定支出', amt: plan.fixedExpense, color: '#C85A44' },
                 { name: '年支撥款', amt: plan.annualAlloc, color: '#D49A35' },
                 { name: '儲蓄撥款', amt: plan.savingsAlloc, color: '#E6B85C' },
                 { name: '定期投資', amt: plan.investAlloc, color: '#10B981' },
                 ...(plan.jointAlloc > 0 ? [{ name: '共同帳戶撥款', amt: plan.jointAlloc, color: '#2DD4BF' }] : []),
                 ...(plan.otherAlloc > 0 ? [{ name: '其他撥款', amt: plan.otherAlloc, color: '#94A3B8' }] : []),
-                { name: plan.freeCashRaw < 0 ? '自由金池（不足）' : '自由金池', amt: plan.freeCash, color: '#84CC16' }
+                { name: plan.livingBudget < 0 ? '生活費（不足）' : '生活費（餘額）', amt: Math.max(0, plan.livingBudget), displayAmt: plan.livingBudget, color: '#2E6F4E' }
             ];
 
             const legendEl = document.getElementById('allocFiveBucketsLegend');
             if (legendEl) {
                 legendEl.innerHTML = buckets.map(b => {
-                    const pct = plan.totalIncome > 0 ? Math.round((b.amt / plan.totalIncome) * 100) : 0;
+                    const pct = plan.totalIncome > 0 ? Math.round(((b.displayAmt ?? b.amt) / plan.totalIncome) * 100) : 0;
                     return `
                         <div class="flex items-center justify-between bg-forest-900/75 px-3 py-1.5 rounded-xl border border-forest-800">
                             <span class="flex items-center gap-2 text-linen-100 font-medium">
                                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${b.color}"></span>
                                 <span>${b.name}</span>
                             </span>
-                            <span class="font-bold text-linen-50 tabular-nums">${formatCurrency(b.amt)} <span class="text-amber-400 text-[11px] ml-1">${pct}%</span></span>
+                            <span class="font-bold text-linen-50 tabular-nums">${formatCurrency(b.displayAmt ?? b.amt)} <span class="text-amber-400 text-[11px] ml-1">${pct}%</span></span>
                         </div>
                     `;
                 }).join('');
@@ -3366,7 +3381,7 @@
             const actualIncomeRecorded = monthTxs.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
             const incomeBasis = actualIncomeRecorded > 0 ? actualIncomeRecorded : plan.totalIncome;
 
-            const actualLiving = monthTxs.filter(t => t.type === 'living').reduce((s, t) => s + Number(t.amount || 0), 0);
+            const actualLiving = monthTxs.filter(t => t.type === 'living' || t.type === 'other').reduce((s, t) => s + Number(t.amount || 0), 0);
             const actualFixed = monthTxs.filter(t => t.type === 'fixed').reduce((s, t) => s + Number(t.amount || 0), 0);
             const actualFree = monthTxs.filter(t => t.type === 'other').reduce((s, t) => s + Number(t.amount || 0), 0);
             const actualAnnualSpent = monthTxs.filter(t => t.type === 'annual').reduce((s, t) => s + Number(t.amount || 0), 0);
@@ -3393,14 +3408,13 @@
             document.getElementById('txIncomeBasisSubtitle').textContent = `核算基準總收入：${formatCurrency(incomeBasis)}`;
 
             const sixItems = [
-                { name: '生活支出', kind: 'expense', planAmt: plan.livingBudget, actualAmt: actualLiving },
+                { name: '生活費（餘額）', kind: 'expense', planAmt: plan.livingBudget, actualAmt: actualLiving },
                 { name: '固定支出', kind: 'expense', planAmt: plan.fixedExpense, actualAmt: actualFixed },
                 { name: '年支撥款', kind: 'alloc', planAmt: plan.annualAlloc, actualAmt: actualAnnualAlloc },
                 { name: '儲蓄撥款', kind: 'alloc', planAmt: plan.savingsAlloc, actualAmt: actualSavingsAlloc },
                 { name: '定期投資', kind: 'alloc', planAmt: plan.investAlloc, actualAmt: actualInvestAlloc },
                 ...(plan.jointAlloc > 0 || actualJointAlloc > 0 ? [{ name: '共同帳戶撥款', kind: 'alloc', planAmt: plan.jointAlloc, actualAmt: actualJointAlloc }] : []),
-                ...(plan.otherAlloc > 0 || actualOtherAlloc > 0 ? [{ name: '其他撥款', kind: 'alloc', planAmt: plan.otherAlloc, actualAmt: actualOtherAlloc }] : []),
-                { name: '自由金支出', kind: 'expense', planAmt: plan.freeCash, actualAmt: actualFree }
+                ...(plan.otherAlloc > 0 || actualOtherAlloc > 0 ? [{ name: '其他撥款', kind: 'alloc', planAmt: plan.otherAlloc, actualAmt: actualOtherAlloc }] : [])
             ];
 
             const planPcts = sixItems.map(b => plan.totalIncome > 0 ? Math.round((b.planAmt / plan.totalIncome) * 100) : 0);
@@ -3528,7 +3542,7 @@
                 living: { label: '生活支出', cls: 'bg-forest-800/15 text-forest-900' },
                 fixed: { label: '固定支出', cls: 'bg-terracotta-500/15 text-terracotta-600' },
                 annual: { label: '年支出', cls: 'bg-amber-500/20 text-amber-600' },
-                other: { label: '自由金', cls: 'bg-emerald-700/15 text-emerald-700' },
+                other: { label: '生活費其他', cls: 'bg-emerald-700/15 text-emerald-700' },
                 misc: { label: '其他', cls: 'bg-linen-300 text-forest-950' },
                 miscin: { label: '其他', cls: 'bg-linen-300 text-forest-950' },
                 income: { label: '收入', cls: 'bg-emerald-700 text-linen-50' },
@@ -3812,7 +3826,7 @@
                 }
                 // 3. 自由金支出超過目前累計可用自由金池時，彈出理財分身討論框
                 if (tx.type === 'other') {
-                    const freePool = calculateCumulativeFreeCashPool();
+                    const freePool = { available: 0, totalIn: 0, totalSpent: 0, isDesignated: false };
                     if (tx.amount > freePool.available) {
                         const over = tx.amount - freePool.available;
                         pendingTxDraft = tx;
@@ -4832,7 +4846,7 @@
                     { role: 'ai', text: `這筆年支出「${tx.title || '年支出'}」金額 ${formatCurrency(tx.amount)}，超過目前預存的年支專戶餘額 ${formatCurrency(availAnnual)}（超出 ${formatCurrency(overAmt)}）。建議用自由金分擔超出的部分，避免年支專戶透支喔！` }
                 ];
             } else if (tx.type === 'other') {
-                const freePool = calculateCumulativeFreeCashPool();
+                const freePool = { available: 0, totalIn: 0, totalSpent: 0, isDesignated: false };
                 const availFree = Math.max(0, freePool.available);
                 const overAmt = Math.max(0, (Number(tx.amount) || 0) - availFree);
 
@@ -5022,7 +5036,7 @@
                     .filter(t => t.type === 'living' && t.date >= week.startStr && t.date <= week.endStr)
                     .reduce((s, t) => s + Number(t.amount || 0), 0);
                 const weeklyRemain = Math.max(0, weeklyLimit - weeklySpent);
-                const freePool = calculateCumulativeFreeCashPool();
+                const freePool = { available: 0, totalIn: 0, totalSpent: 0, isDesignated: false };
                 const annualBal = (appData.annualAccountIds || []).reduce((sum, id) => {
                     const acc = (appData.accounts || []).find(a => a.id === id);
                     return sum + (acc ? getAccountValueInTWD(acc) : 0);
