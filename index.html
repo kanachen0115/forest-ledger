@@ -519,6 +519,35 @@
                 <div id="advanceList" class="space-y-1.5"></div>
             </div>
 
+            <!-- 卡片 D3：本月固定費、真正能花與年度累計（2027-01-02 新增） -->
+            <div id="monthForwardSection" class="bg-linen-100 rounded-2xl p-4 sm:p-5 border border-linen-300 shadow-2xs space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="font-serif text-base sm:text-lg font-bold tracking-tight text-forest-950 flex items-center gap-2 whitespace-nowrap">
+                        <span class="w-7 h-7 rounded-xl bg-emerald-700 text-linen-50 flex items-center justify-center shrink-0">
+                            <i data-lucide="list-checks" class="w-4 h-4"></i>
+                        </span>
+                        <span>本月還要付什麼</span>
+                    </h2>
+                    <span id="fixedUnpaidBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-terracotta-600/10 text-terracotta-600 border border-terracotta-600/30 whitespace-nowrap">未付 NT$ 0</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5 sm:gap-2 text-xs">
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block">固定費總額</span><strong id="fixedTotalAmount" class="text-sm text-forest-950 tabular-nums">NT$ 0</strong></div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block">已付／已記</span><strong id="fixedPaidAmount" class="text-sm text-emerald-700 tabular-nums">NT$ 0</strong></div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block">本月真正能花</span><strong id="trueFreeAmount" class="text-sm tabular-nums">NT$ 0</strong></div>
+                    <div class="bg-linen-50 p-2.5 rounded-xl border border-linen-200"><span class="text-[10px] text-forest-700 block">扣已花自由金後</span><strong id="trueFreeAfterSpent" class="text-sm tabular-nums">NT$ 0</strong></div>
+                </div>
+                <p id="trueFreeFormula" class="text-[11px] text-forest-700 leading-relaxed break-words"></p>
+                <div id="fixedUnpaidList" class="space-y-1.5"></div>
+                <div class="pt-2 border-t border-linen-200 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-forest-950">今年累計進度</h3>
+                        <span id="annualPaceBadge" class="text-[11px] font-bold text-emerald-700 whitespace-nowrap"></span>
+                    </div>
+                    <div class="w-full h-2 bg-linen-200 rounded-full overflow-hidden"><div id="annualPaceBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width:0%"></div></div>
+                    <p id="annualPaceText" class="text-[11px] sm:text-xs text-forest-700 leading-relaxed break-words"></p>
+                </div>
+            </div>
+
             <!-- 卡片 E（首頁最下方）：上月收支月結 AI 總結與調整建議報告 -->
             <div id="monthlyReviewSection" class="bg-linen-100 rounded-2xl p-4 pb-20 sm:p-5 sm:pb-20 border border-linen-300 shadow-2xs space-y-3.5 scroll-mt-24">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -2202,6 +2231,8 @@
             let annualAlloc = 0;
             let savingsAlloc = 0;
             let investAlloc = 0;
+            let jointAlloc = 0;
+            let otherAlloc = 0;
 
             rules.forEach(r => {
                 if (!isRuleActiveInMonth(r, ym)) return;
@@ -2220,13 +2251,19 @@
                         savingsAlloc += amt;
                     } else if (toAcc && toAcc.category === 'investment') {
                         investAlloc += amt;
+                    } else if (toAcc && toAcc.category === 'joint') {
+                        jointAlloc += amt;
+                    } else {
+                        otherAlloc += amt;
                     }
                 }
             });
 
             const livingBudget = (Number(appData.weeklyLivingBudget) || 3000) * 5;
-            const allocatedBeforeFree = livingBudget + fixedExpense + annualAlloc + savingsAlloc + investAlloc;
-            const freeCash = Math.max(0, totalIncome - allocatedBeforeFree);
+            const transferAlloc = annualAlloc + savingsAlloc + investAlloc + jointAlloc + otherAlloc;
+            const allocatedBeforeFree = livingBudget + fixedExpense + transferAlloc;
+            const freeCashRaw = totalIncome - allocatedBeforeFree;
+            const freeCash = Math.max(0, freeCashRaw);
 
             return {
                 totalIncome,
@@ -2235,6 +2272,11 @@
                 annualAlloc,
                 savingsAlloc,
                 investAlloc,
+                jointAlloc,
+                otherAlloc,
+                transferAlloc,
+                allocatedBeforeFree,
+                freeCashRaw,
                 freeCash
             };
         }
@@ -2405,17 +2447,17 @@
                         <i data-lucide="eye-off" class="w-4 h-4"></i>
                         <span>放開略過提醒</span>
                     </div>
-                    <div data-alert-key="${a.key}" style="touch-action: pan-y;" class="swipe-top-alert relative bg-linen-50 border border-amber-500/35 rounded-xl p-2.5 flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing">
-                        <div class="flex items-center gap-2 min-w-0 pointer-events-none">
+                    <div data-alert-key="${a.key}" style="touch-action: pan-y;" class="swipe-top-alert relative bg-linen-50 border border-amber-500/35 rounded-xl p-2.5 flex flex-col items-stretch justify-between gap-2 cursor-grab active:cursor-grabbing sm:flex-row sm:items-center">
+                        <div class="flex items-start gap-2 min-w-0 pointer-events-none sm:items-center">
                             <span class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-600 flex items-center justify-center shrink-0">
                                 <i data-lucide="${a.icon}" class="w-4 h-4"></i>
                             </span>
                             <div class="min-w-0">
-                                <p class="text-xs font-bold text-forest-950 truncate">${a.title}</p>
-                                <p class="text-[11px] text-forest-700 truncate">${a.desc}</p>
+                                <p class="text-xs font-bold text-forest-950 break-words leading-snug">${a.title}</p>
+                                <p class="text-[11px] text-forest-700 break-words leading-snug">${a.desc}</p>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
+                        <div class="flex items-center justify-end gap-1.5 shrink-0">
                             <button type="button" onclick="dismissTopAlertItem('${a.key}')" class="px-2 py-1.5 rounded-lg border border-amber-500/40 text-forest-700 text-[11px] font-bold transition">略過</button>
                             <button type="button" onclick="${a.onClick}" class="px-3 py-1.5 rounded-lg bg-forest-950 hover:bg-forest-800 text-linen-50 text-[11px] font-bold transition">${a.actionText}</button>
                         </div>
@@ -2720,6 +2762,7 @@
 
             renderFiveNumbers();
             renderAdvanceCard();
+            renderMonthForwardCard();
             renderMonthlyReviewCard();
         }
 
@@ -2769,6 +2812,91 @@
                 </div>`).join('')
                 : '<p class="text-xs text-forest-700">目前沒有還欠的代墊</p>';
 
+        }
+
+
+        // 本月固定費未付、真正能花、年度累計進度（2027-01-02 新增）
+        function findRuleTransaction(rule, ym) {
+            return (appData.transactions || []).find(t => {
+                if (!(t.date || '').startsWith(ym)) return false;
+                if (t.ruleId === rule.id) return true;
+                if (rule.type && t.type !== rule.type) return false;
+                const txTitle = String(t.title || '').trim();
+                const ruleTitle = String(rule.title || '').trim();
+                return Boolean(txTitle && ruleTitle && (txTitle === ruleTitle || txTitle.includes(ruleTitle) || ruleTitle.includes(txTitle)));
+            });
+        }
+
+        function renderMonthForwardCard() {
+            const listEl = document.getElementById('fixedUnpaidList');
+            if (!listEl) return;
+            const curYm = getCurrentYearMonth();
+            const curYear = curYm.slice(0, 4);
+            const curMonth = Number(curYm.slice(5, 7));
+            const plan = calculateMonthlyPlan(curYm);
+
+            const fixedRules = (appData.rules || [])
+                .filter(r => r.type === 'fixed' && isRuleActiveInMonth(r, curYm))
+                .slice().sort((a, b) => (Number(a.day) || 1) - (Number(b.day) || 1));
+            let fixedPaid = 0;
+            const unpaid = [];
+            fixedRules.forEach(r => {
+                const tx = findRuleTransaction(r, curYm);
+                if (tx) fixedPaid += Math.abs(Number(tx.amount) || 0);
+                else unpaid.push(r);
+            });
+            const fixedUnpaid = unpaid.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+
+            const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+            setText('fixedUnpaidBadge', fixedUnpaid > 0 ? `未付 ${formatCurrency(fixedUnpaid)}` : '固定費都付了');
+            setText('fixedTotalAmount', formatCurrency(plan.fixedExpense));
+            setText('fixedPaidAmount', formatCurrency(fixedPaid));
+
+            const monthFreeSpent = (appData.transactions || [])
+                .filter(t => t.type === 'other' && (t.date || '').startsWith(curYm))
+                .reduce((sum, t) => sum + Math.abs(Number(t.amount) || 0), 0);
+            const trueFree = plan.freeCashRaw;
+            const afterSpent = trueFree - monthFreeSpent;
+            const trueEl = document.getElementById('trueFreeAmount');
+            const afterEl = document.getElementById('trueFreeAfterSpent');
+            if (trueEl) { trueEl.textContent = formatCurrency(trueFree); trueEl.className = 'text-sm tabular-nums ' + (trueFree < 0 ? 'text-terracotta-600' : 'text-emerald-700'); }
+            if (afterEl) { afterEl.textContent = formatCurrency(afterSpent); afterEl.className = 'text-sm tabular-nums ' + (afterSpent < 0 ? 'text-terracotta-600' : 'text-emerald-700'); }
+            setText('trueFreeFormula', `算法：收入 ${formatCurrency(plan.totalIncome)} − 生活費預算 ${formatCurrency(plan.livingBudget)} − 固定費 ${formatCurrency(plan.fixedExpense)} − 全部撥款 ${formatCurrency(plan.transferAlloc)}（年支 ${formatCurrency(plan.annualAlloc)}、緊急 ${formatCurrency(plan.savingsAlloc)}、投資 ${formatCurrency(plan.investAlloc)}、共同 ${formatCurrency(plan.jointAlloc)}${plan.otherAlloc ? `、其他 ${formatCurrency(plan.otherAlloc)}` : ''}）＝ ${formatCurrency(trueFree)}。`);
+
+            listEl.innerHTML = unpaid.length ? unpaid.map(r => `
+                <div class="flex items-center gap-2 bg-linen-50 border border-linen-200 rounded-xl px-3 py-2 text-xs">
+                    <span class="text-forest-700 tabular-nums whitespace-nowrap shrink-0">每月 ${Number(r.day) || 1} 號</span>
+                    <span class="flex-1 min-w-0 break-words text-forest-950">${escapeHtml(r.title || '固定費')}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 bg-terracotta-600/10 text-terracotta-600">未付</span>
+                    <span class="font-bold tabular-nums whitespace-nowrap shrink-0 text-terracotta-600">-${formatCurrency(r.amount)}</span>
+                </div>`).join('')
+                : '<p class="text-xs text-forest-700">本月固定費都已記帳，沒有未付項目。</p>';
+
+            // 年度累計：實際撥款為已存，計畫撥款為進度基準
+            const yearTxs = (appData.transactions || []).filter(t => (t.date || '').startsWith(curYear));
+            const yearIncome = yearTxs.filter(t => t.type === 'income').reduce((sum, t) => sum + Math.abs(Number(t.amount) || 0), 0);
+            const yearSaved = yearTxs.filter(t => {
+                if (t.type !== 'transfer') return false;
+                const toAcc = (appData.accounts || []).find(a => a.id === t.toAccountId);
+                return (appData.annualAccountIds || []).includes(t.toAccountId)
+                    || (appData.emergencyAccountIds || []).includes(t.toAccountId)
+                    || (toAcc && ['savings', 'investment', 'joint'].includes(toAcc.category));
+            }).reduce((sum, t) => sum + Math.abs(Number(t.amount) || 0), 0);
+            let plannedSavedToDate = 0;
+            let plannedSavedRestOfYear = 0;
+            for (let m = 1; m <= 12; m++) {
+                const ym = `${curYear}-${String(m).padStart(2, '0')}`;
+                const alloc = calculateMonthlyPlan(ym).transferAlloc;
+                if (m <= curMonth) plannedSavedToDate += alloc;
+                else plannedSavedRestOfYear += alloc;
+            }
+            const pacePct = plannedSavedToDate > 0 ? Math.round((yearSaved / plannedSavedToDate) * 100) : 0;
+            const savingsRate = yearIncome > 0 ? Math.round((yearSaved / yearIncome) * 100) : null;
+            const projected = yearSaved + plannedSavedRestOfYear;
+            const bar = document.getElementById('annualPaceBar');
+            if (bar) bar.style.width = `${Math.max(0, Math.min(100, pacePct))}%`;
+            setText('annualPaceBadge', plannedSavedToDate > 0 ? `進度 ${pacePct}%` : '');
+            setText('annualPaceText', `今年已撥款存下 ${formatCurrency(yearSaved)}，到本月計畫應存 ${formatCurrency(plannedSavedToDate)}${savingsRate === null ? '；今年尚無收入紀錄，存錢率不計算' : `；存錢率 ${savingsRate}%（已存 ÷ 已記收入 ${formatCurrency(yearIncome)}）`}。照計畫撥款，年底約累計 ${formatCurrency(projected)}。`);
         }
 
         function renderMonthlyReviewCard() {
@@ -3174,7 +3302,9 @@
                 { name: '年支撥款', amt: plan.annualAlloc, color: '#D49A35' },
                 { name: '儲蓄撥款', amt: plan.savingsAlloc, color: '#E6B85C' },
                 { name: '定期投資', amt: plan.investAlloc, color: '#10B981' },
-                { name: '自由金池', amt: plan.freeCash, color: '#84CC16' }
+                ...(plan.jointAlloc > 0 ? [{ name: '共同帳戶撥款', amt: plan.jointAlloc, color: '#2DD4BF' }] : []),
+                ...(plan.otherAlloc > 0 ? [{ name: '其他撥款', amt: plan.otherAlloc, color: '#94A3B8' }] : []),
+                { name: plan.freeCashRaw < 0 ? '自由金池（不足）' : '自由金池', amt: plan.freeCash, color: '#84CC16' }
             ];
 
             const legendEl = document.getElementById('allocFiveBucketsLegend');
@@ -3244,6 +3374,8 @@
             let actualAnnualAlloc = 0;
             let actualSavingsAlloc = 0;
             let actualInvestAlloc = 0;
+            let actualJointAlloc = 0;
+            let actualOtherAlloc = 0;
 
             monthTxs.filter(t => t.type === 'transfer').forEach(t => {
                 const amt = Number(t.amount) || 0;
@@ -3253,6 +3385,8 @@
                 if (isAnnual) actualAnnualAlloc += amt;
                 else if (isEmergency) actualSavingsAlloc += amt;
                 else if (toAcc && toAcc.category === 'investment') actualInvestAlloc += amt;
+                else if (toAcc && toAcc.category === 'joint') actualJointAlloc += amt;
+                else actualOtherAlloc += amt;
             });
 
             document.getElementById('txActualCompTitle').textContent = `${targetYm.replace('-', ' 年 ')} 月預計 vs 實際分配對照`;
@@ -3264,6 +3398,8 @@
                 { name: '年支撥款', kind: 'alloc', planAmt: plan.annualAlloc, actualAmt: actualAnnualAlloc },
                 { name: '儲蓄撥款', kind: 'alloc', planAmt: plan.savingsAlloc, actualAmt: actualSavingsAlloc },
                 { name: '定期投資', kind: 'alloc', planAmt: plan.investAlloc, actualAmt: actualInvestAlloc },
+                ...(plan.jointAlloc > 0 || actualJointAlloc > 0 ? [{ name: '共同帳戶撥款', kind: 'alloc', planAmt: plan.jointAlloc, actualAmt: actualJointAlloc }] : []),
+                ...(plan.otherAlloc > 0 || actualOtherAlloc > 0 ? [{ name: '其他撥款', kind: 'alloc', planAmt: plan.otherAlloc, actualAmt: actualOtherAlloc }] : []),
                 { name: '自由金支出', kind: 'expense', planAmt: plan.freeCash, actualAmt: actualFree }
             ];
 
